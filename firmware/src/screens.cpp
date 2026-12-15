@@ -598,9 +598,10 @@ static String nextEvent(int& days, RGB& col) {   // najbliższe wydarzenie z cfg
     if (dn >= td && dn - td < best) { best = dn - td; nm = e["n"] | ""; const char* k = e["k"] | "event"; col = !strcmp(k, "bday") ? RGB{255,120,180} : !strcmp(k, "trip") ? CY : AMB; } }
   days = best; return nm;
 }
-static void worldW(int x, int y);
+static void worldW(int x, int y); static void uniW(const char* k, int x, int y);
 static void dw(const char* k, const char* a, int x, int y) {
   if (!strcmp(k, "world")) { worldW(x, y); return; }
+  if (!strcmp(k, "clients") || !strcmp(k, "aps") || !strcmp(k, "cam")) { uniW(k, x, y); return; }
   if (!strcmp(k, "clock")) { String s = pad2(now.tm_hour) + (blink() ? ":" : " ") + pad2(now.tm_min); textC(s, x + 32, y + 7, 2, clkCol()); text3C(":" + pad2(now.tm_sec), x + 32, y + 25, RGB{90,90,96}); }
   else if (!strcmp(k, "date")) { text3C(DN(now.tm_wday), x + 32, y + 4, now.tm_wday % 6 == 0 ? RGB{255,90,90} : GRY); String s = String(now.tm_mday) + " " + MS(now.tm_mon); textC(s, x + 32, y + 13, fitK(s, 2, 60), WHT); }
   else if (!strcmp(k, "wx")) { if (!wx.ok) { text3C("POGODA –", x + 32, y + 13, GRY); return; } wxIcon(wxKind(wx.code, wx.day), x + 14, y + 15, 1); textC(deg(wx.t), x + 44, y + 9, 2, tcol(wx.t)); text3C(cityU().substring(0, 9), x + 32, y + 26, RGB{90,90,96}); }
@@ -709,7 +710,7 @@ static const char* D_HOME[] = {"power","who","door","garage","trash","pomo"};
 static const char* D_EVT[]  = {"event","tomorrow","bday","xmas","ny","trade"};
 static const char* D_FIN[]  = {"fx:0","fx:1","fx:2","gold","btc","eth"};
 static const char* D_NET[]  = {"net","wifi","ping","speed","ip","uptime"};
-static const char* D_UNI[]  = {"clients","top","cam","door","who","net"};
+static const char* D_UNI[]  = {"clients","aps","cam","door","who","net"};
 static const char* D_COM[]  = {"dep","dep:1","dep:2","commute","commute","clock"};
 // gotowy dashboard: układ domyślny albo Twoja zmiana z panelu (dashR_<id>, ten sam format co własne)
 static void dashReady(const char* id, const char** def) { String k = String("dashR_") + id; String v = X()[k] | ""; if (v.length()) dashAutoK(k.c_str(), ""); else dashDraw(def); }
@@ -890,7 +891,7 @@ static void ntCal() {
 }
 // ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
 static const char* VC_S = ",d_season,h_hum,h_press,h_window,h_power,h_trash,h_parcel,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,h_alarm,h_vac,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
-static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_last,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,h_heat,h_doors,h_lights,u_aps,u_top,u_poe,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
+static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,h_heat,h_doors,h_lights,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
 static void vShiftCol(int x0, int x1, int sh) { if (!sh) return; for (int x = x0; x < x1; x++) {
     if (sh > 0) for (int y = H - 1; y >= 0; y--) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src < 0) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } }
     else for (int y = 0; y < H; y++) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src >= H) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } } } }

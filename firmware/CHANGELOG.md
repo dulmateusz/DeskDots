@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1345.001
+- Usunięte ekrany bez źródła danych: „Ostatnie kursy”, UniFi „PoE” i „Najwięcej danych teraz” (także kafelek „Najwięcej danych” w dashboardach). W gotowym dashboardzie UniFi zamiast niego kafelek „Punkty WiFi”; kafelki UniFi (urządzenia, punkty WiFi, kamery) działają w dashboardach w urządzeniu.
+- Logowanie: okno na środku strony w pionie i poziomie, większe; bez dopisku o haśle.
+
 ## 26.001512.1342.001
 - Ustawienia ekranów: usunięty opis pod tytułem; zakładki w 4 równych prostokątach (Czas i kalendarz, Pogoda i dom, Dane z sieci, Ekrany i konta), pozycje jedna pod drugą, na węższym ekranie po dwie w rzędzie.
 
