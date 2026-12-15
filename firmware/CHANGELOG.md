@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1342.001
+- Ustawienia ekranów: usunięty opis pod tytułem; zakładki w 4 równych prostokątach (Czas i kalendarz, Pogoda i dom, Dane z sieci, Ekrany i konta), pozycje jedna pod drugą, na węższym ekranie po dwie w rzędzie.
+
 ## 26.001512.1338.001
 - „Ekrany” i „Ustawienia ekranów” znowu osobno. Na „Ekranach” zostały zwarte, rozwijane grupy z oczkiem podglądu; zębatka przy grupie przenosi prosto do jej ustawień. W ustawieniach pod zakładkami linia „Dotyczy ekranów: …” z przyciskiem „Pokaż ekrany”.
 - Spotify: w instrukcji dopisane, że w aplikacji Spotify trzeba dodać swój e-mail w User Management, a Client secret nie jest potrzebny.
