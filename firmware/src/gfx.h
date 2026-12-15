@@ -3,7 +3,7 @@
 #include "app.h"
 struct RGB { uint8_t r, g, b; };
 static const RGB RED{235,35,35}, YEL{255,190,0}, GRN{30,230,70}, WHT{235,235,235}, GRY{120,120,125}, DIM{38,38,40},
-  AMB{255,170,0}, CY{60,190,255}, BLU{120,170,255}, BLK{0,0,0}, WARM{255,236,215};
+  AMB{255,170,0}, CY{60,190,255}, BLU{120,170,255}, BLK{0,0,0}, WARM{255,236,215}, SOFT{110,110,118};
 inline RGB mixc(RGB a, RGB b, float f) { return RGB{uint8_t(a.r + (b.r - a.r) * f), uint8_t(a.g + (b.g - a.g) * f), uint8_t(a.b + (b.b - a.b) * f)}; }
 void gClear();
 void px(int x, int y, RGB c);

@@ -25,7 +25,7 @@ static void tAlert() { if (!ext.alertN) { info(T("UTRUDNIENIA","DISRUPTIONS"), G
     if (tw(t2, 1) > W - 6 && line.length()) { textC(line, W / 2, y, 1, WHT); y += 10; line = word; } else line = t2; } if (line.length() && y < 56) textC(line, W / 2, y, 1, WHT); pgDots(pages, pg, 62); }
 static void tTwo() { Deps* S2[2] = {&deps, &deps2}; if (!deps.ok) { depEmpty(0); return; } int cols = one() ? 1 : 2, cw = W / cols; time_t now_ = time(nullptr);
   for (int k = 0; k < (one() ? 1 : 2); k++) { Deps& D = *S2[one() ? (t / 4000) % 2 : k]; int x0 = cw * k; String nm = D.ok ? D.stop : String(T("DRUGI PRZYSTANEK","2ND STOP")); text3C(fit3(nm, cw - 4), x0 + cw / 2, 2, AMB);
-    if (!D.ok) { text3C(T("DODAJ W ODJAZDACH","ADD IN DEPARTURES"), x0 + cw / 2, 28, DIM); continue; } int r = 0;
+    if (!D.ok) { text3C(T("DODAJ W ODJAZDACH","ADD IN DEPARTURES"), x0 + cw / 2, 28, SOFT); continue; } int r = 0;
     for (int i = 0; i < D.n && r < 4; i++) { int m = (D.d[i].at - now_) / 60; if (m < 0) continue; int y = 12 + r * 12; String l = D.d[i].line, mm = String(m) + "'"; text(l, x0 + 3, y, 1, isRail(l) ? RGB{90,180,255} : WHT); text(mm, x0 + cw - 3 - tw(mm, 1), y, 1, m <= 2 ? AMB : GRN);
       int room = cw - tw(mm, 1) - tw(l, 1) - 12; if (room > 12) text3(fit3(D.d[i].dest, room), x0 + tw(l, 1) + 6, y + 1, GRY); r++; }
     if (k) for (int y = 4; y < 60; y += 3) px(x0, y, DIM); } }

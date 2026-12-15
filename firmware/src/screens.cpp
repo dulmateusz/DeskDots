@@ -39,7 +39,7 @@ static String dateShort() { return DS(now.tm_wday) + " " + pad2(now.tm_mday) + "
 static bool isLeap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
 static int isoWeek() { char b[4]; strftime(b, 4, "%V", &now); return atoi(b); }
 static String cityU() { String c = LOCS[wxi].name; c.toUpperCase(); return c; }
-static void noData() { textC(T("BRAK DANYCH","NO DATA"), W / 2, 22, 1, GRY); textC(cityU().substring(0, 10), W / 2, 36, 1, DIM); }
+static void noData() { textC(T("BRAK DANYCH","NO DATA"), W / 2, 22, 1, GRY); textC(cityU().substring(0, 10), W / 2, 36, 1, SOFT); }
 
 // ---------- ikony ----------
 static void sunI(int cx, int cy, int r) { disc(cx, cy, r, YEL); for (int a = 0; a < 8; a++) { float s = sinf(a * PI / 4), c = cosf(a * PI / 4); for (int d = r + 2; d <= r + 3 + r / 4; d++) px(lroundf(cx + c * d), lroundf(cy + s * d), YEL); } }
@@ -331,13 +331,13 @@ static void sOk() {
 
 // ---------- pogoda: kilka miejsc, odczuwalna ----------
 static void wMulti() {
-  if (locN < 2) { textC(T("DODAJ MIEJSCA","ADD PLACES"), W / 2, 22, 1, GRY); text3C(T("PANEL > POGODA","PANEL > WEATHER"), W / 2, 36, DIM); return; }
+  if (locN < 2) { textC(T("DODAJ MIEJSCA","ADD PLACES"), W / 2, 22, 1, GRY); text3C(T("PANEL > POGODA","PANEL > WEATHER"), W / 2, 36, SOFT); return; }
   int n = one() ? min(locN, 3) : locN, cw = W / n;
   for (int i = 0; i < n; i++) { Weather& w = WX[i]; int c = i * cw + cw / 2; String nm = LOCS[i].name; nm.toUpperCase();
     if (i) for (int y = 4; y < 60; y += 2) px(i * cw, y, DIM);
     if (one()) { text3(nm.substring(0, 7), 2, 3 + i * 21, GRY); if (w.ok) { String d = deg(w.t); text(d, 62 - tw(d, 1), 10 + i * 21, 1, tcol(w.t)); } continue; }
     text3C(nm.substring(0, cw / 4), c, 3, GRY);
-    if (!w.ok) { textC("--", c, 26, 2, DIM); continue; }
+    if (!w.ok) { textC("--", c, 26, 2, SOFT); continue; }
     wxIcon(wxKind(w.code, w.day), c, 20, 1); String d = deg(w.t); int k = fitK(d, 2, cw - 4); textC(d, c, 32, k, tcol(w.t));
     text3C(String((int)lroundf(w.tmin)) + "/" + String((int)lroundf(w.tmax)), c, 55, GRY); }
 }
@@ -345,20 +345,20 @@ static void wFeel() {
   if (!wx.ok) { noData(); return; } String f = deg(wx.feel); int uv = lroundf(wx.uv);
   RGB uc = uv < 3 ? GRN : uv < 6 ? YEL : uv < 8 ? RGB{255,130,0} : RED;
   if (one()) { text3C(T("ODCZUWALNA","FEELS LIKE"), 32, 3, GRY); textC(f, 32, 13, 2, tcol(wx.feel)); text3C(T("RZECZYWISTA ","ACTUAL ") + deg(wx.t), 32, 34, GRY); text3C("UV " + String(uv), 32, 48, uc); return; }
-  text3C(T("ODCZUWALNA","FEELS LIKE"), 48, 4, GRY); textC(f, 48, 16, 3, tcol(wx.feel)); text3C(cityU().substring(0, 12), 48, 52, DIM);
+  text3C(T("ODCZUWALNA","FEELS LIKE"), 48, 4, GRY); textC(f, 48, 16, 3, tcol(wx.feel)); text3C(cityU().substring(0, 12), 48, 52, SOFT);
   int x = W > 128 ? 128 : 100; textC("UV", x, 8, 1, GRY); textC(String(uv), x, 20, 2, uc);
   for (int i = 0; i < 11; i++) rect(x - 22 + i * 4, 42, 3, 4, i <= uv ? (i < 3 ? GRN : i < 6 ? YEL : i < 8 ? RGB{255,130,0} : RED) : DIM);
   if (W > 128) { textC(T("WIATR","WIND"), 172, 8, 1, GRY); textC(String((int)lroundf(wx.wind)), 172, 20, 2, WHT); text3C("KM/H", 172, 42, GRY); }
 }
 // ---------- dom: czujniki ----------
-static void noSensor(const char* pl, const char* en) { textC(T("BRAK CZUJNIKA","NO SENSOR"), W / 2, 18, 1, GRY); text3C(T(pl, en), W / 2, 32, DIM); text3C(T("PANEL > CZUJNIKI","PANEL > SENSORS"), W / 2, 44, DIM); }
+static void noSensor(const char* pl, const char* en) { textC(T("BRAK CZUJNIKA","NO SENSOR"), W / 2, 18, 1, GRY); text3C(T(pl, en), W / 2, 32, SOFT); text3C(T("PANEL > CZUJNIKI","PANEL > SENSORS"), W / 2, 44, SOFT); }
 static void houseI(int cx, int cy, RGB c) { for (int i = 0; i < 9; i++) rect(cx - i, cy - 9 + i, 2 * i + 1, 1, c); rect(cx - 7, cy, 15, 9, c); rect(cx - 2, cy + 3, 4, 6, BLK); }
 static void hTemp() {
   if (isnan(sens.t)) { noSensor("SHT40 / SCD40 / HA","SHT40 / SCD40 / HA"); return; }
   String v = String(sens.t, 1) + "\xC2\xB0";
   if (one()) { text3C(T("W DOMU","INDOOR"), 32, 3, GRY); textC(v, 32, 16, 2, WARM); if (!isnan(sens.h)) text3C(String((int)sens.h) + " %", 32, 44, CY); return; }
   houseI(24, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
-  if (wx.ok && W > 128) text3C(T("NA ZEWNĄTRZ ","OUTSIDE ") + deg(WX[0].t), RF(), 56, DIM);
+  if (wx.ok && W > 128) text3C(T("NA ZEWNĄTRZ ","OUTSIDE ") + deg(WX[0].t), RF(), 56, SOFT);
 }
 static void hHum() {
   if (isnan(sens.h)) { noSensor("SHT40 / SCD40","SHT40 / SCD40"); return; } int h = lroundf(sens.h);
@@ -380,10 +380,10 @@ static void hDesk() {
   if (!sens.mot) { noSensor("PIR / LD2410","PIR / LD2410"); return; }
   textC(sens.present ? T("JESTEŚ","PRESENT") : T("PUSTO","EMPTY"), W / 2, 12, one() ? 1 : 2, sens.present ? GRN : GRY);
   uint32_t ago = (millis() - sens.lastMove) / 60000; text3C(T("RUCH ","MOTION ") + String(ago) + T(" MIN TEMU"," MIN AGO"), W / 2, 40, GRY);
-  if (cfg.offAfter) text3C(T("WYGASZANIE PO ","OFF AFTER ") + String(cfg.offAfter) + " MIN", W / 2, 52, DIM);
+  if (cfg.offAfter) text3C(T("WYGASZANIE PO ","OFF AFTER ") + String(cfg.offAfter) + " MIN", W / 2, 52, SOFT);
 }
 static void hHa() {
-  if (!sens.ha || !sens.haN) { textC("HOME ASSISTANT", W / 2, 18, 1, GRY); text3C(T("NIE POŁĄCZONO","NOT CONNECTED"), W / 2, 34, DIM); return; }
+  if (!sens.ha || !sens.haN) { textC("HOME ASSISTANT", W / 2, 18, 1, GRY); text3C(T("NIE POŁĄCZONO","NOT CONNECTED"), W / 2, 34, SOFT); return; }
   int n = min(sens.haN, one() ? 3 : 4), rh = 60 / n;
   for (int i = 0; i < n; i++) { String a = sens.haName[i]; a.toUpperCase(); text3(a.substring(0, W / 8), 3, 4 + i * rh, GRY);
     String v = sens.haVal[i]; text(v, W - 3 - tw(v, 1), 3 + i * rh, 1, WHT); }
@@ -527,9 +527,9 @@ static void binI(int x, int y, int w, int h, RGB c) { rect(x - 1, y, w + 2, 2, c
 static void hTrash() {
   static int NL = 1; static uint32_t nlAt = 0; if (!nlAt || t - nlAt > 10000) { NL = max(1, trashLocCount()); nlAt = t; }
   int loc = (t / 8000) % NL; String LN = NL > 1 ? trashLocName(loc) : String("");
-  Pick P[16]; int n = trashUpcoming(P, 3, NL > 1 ? loc : -1); if (!n) { textC(T("USTAW ODBIORY","SET COLLECTIONS"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, DIM); return; }
+  Pick P[16]; int n = trashUpcoming(P, 3, NL > 1 ? loc : -1); if (!n) { textC(T("USTAW ODBIORY","SET COLLECTIONS"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
   Pick& u = P[0]; int fi = (t / 2000) % u.n; const Frac& F = frac(u.f[fi]); bool soon = u.dn - today() <= 1; RGB c0 = soon && !blink() ? mixc(F.c, BLK, .3f) : F.c; String nm = en() ? F.en : F.pl;
-  if (one()) { if (NL > 1) { text3C(LN, 32, 0, DIM); binI(23, 8, 18, 24, c0); } else binI(22, 6, 20, 26, c0); textC(trWhen(u.dn), 32, 37, 1, GRY); textC(nm, 32, 48, fitK(nm, 1, 62), F.c);
+  if (one()) { if (NL > 1) { text3C(LN, 32, 0, SOFT); binI(23, 8, 18, 24, c0); } else binI(22, 6, 20, 26, c0); textC(trWhen(u.dn), 32, 37, 1, GRY); textC(nm, 32, 48, fitK(nm, 1, 62), F.c);
     for (int i = 0; i < u.n && u.n > 1; i++) rect(32 - u.n * 3 + i * 6, 59, 4, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); return; }
   binI(21, 14, 22, 36, c0); if (NL > 1) { text3C(LN.substring(0, 11), 32, 4, GRY); for (int k = 0; k < NL; k++) px(32 - NL * 2 + k * 4, 57, k == loc ? WHT : DIM); } int c = RF(), w = rwF(); textC(trWhen(u.dn), c, 4, 1, GRY); { int k = fitK(nm, 2, w); textC(nm, c, k == 2 ? 19 : 22, k, F.c); }
   for (int i = 0; i < u.n && u.n > 1; i++) rect(c - u.n * 4 + i * 8, 35, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f));
@@ -566,12 +566,12 @@ static int badgeS(int x, int y, const String& l) { String lt = lineTxt(l); int b
 static void tNext() {   // następny odjazd – duże minuty
   Dep D[2]; int n = depList(D, 2); if (depEmpty(n)) return; Dep& d = D[0]; int m = d.at; String big = m <= 0 ? ">>" : String(m); RGB col = m <= 2 ? (blink() ? AMB : BLK) : m <= 5 ? AMB : GRN;
   if (one()) { int bw = badgeS(2, 2, d.line); text3(fitTo(d.dest, 60 - bw, false), bw + 4, 3, WHT); textC(big, 32, 17, 3, col); textC("MIN", 32, 41, 1, GRY);
-    if (n > 1) text3C(String(T("POTEM ","NEXT ")) + lineTxt(D[1].line) + " " + String((int)D[1].at) + "'", 32, 55, DIM); return; }
+    if (n > 1) text3C(String(T("POTEM ","NEXT ")) + lineTxt(D[1].line) + " " + String((int)D[1].at) + "'", 32, 55, SOFT); return; }
   badgeB(4, 4, d.line); textC(big, 32, 20, 3, col); textC(m <= 0 ? T("ODJEŻDŻA","LEAVING") : "MIN", 32, 46, 1, GRY);
   int c = RF(), w = rwF(); String ds = fitTo(d.dest, w, true); if (ds.length() < d.dest.length()) text3C(fitTo(d.dest, w, false), c, 7, WHT); else textC(ds, c, 6, 1, WHT);
   text3C(String(T("O GODZ. ","AT ")) + hhmmIn(m + walkMin()) + (d.rt && W > 128 ? T(" · NA ŻYWO"," · LIVE") : ""), c, 20, d.rt ? RGB{60,160,90} : GRY);
   if (walkMin()) text3C(String(T("WYJDŹ ZA ","LEAVE IN ")) + String(max(0, m)) + " MIN", c, 31, AMB);
-  if (n > 1) { int x0 = c - w / 2, bw = badgeB(x0, 46, D[1].line); String s2 = String((int)D[1].at) + "'"; text(s2, c + w / 2 - tw(s2, 1), 47, 1, GRN); text3(fitTo(D[1].dest, w - bw - tw(s2, 1) - 10, false), x0 + bw + 4, 48, DIM); } }
+  if (n > 1) { int x0 = c - w / 2, bw = badgeB(x0, 46, D[1].line); String s2 = String((int)D[1].at) + "'"; text(s2, c + w / 2 - tw(s2, 1), 47, 1, GRN); text3(fitTo(D[1].dest, w - bw - tw(s2, 1) - 10, false), x0 + bw + 4, 48, SOFT); } }
 static void tBoard() {  // tablica z godzinami odjazdu
   Dep D[5]; int n = depList(D, one() ? 4 : 5); if (depEmpty(n)) return; int wl = walkMin();
   if (one()) { for (int i = 0; i < n; i++) { int y = 2 + i * 15; badgeS(1, y, D[i].line); String hh = hhmmIn(D[i].at + wl); text3(hh, 63 - tw3(hh), y + 1, D[i].at <= 2 ? AMB : WHT); text3(fitTo(D[i].dest, 60, false), 2, y + 8, GRY); } return; }
@@ -624,7 +624,7 @@ static void dw(const char* k, const char* a, int x, int y) {
   else if (!strcmp(k, "tomorrow")) { text3C(T("JUTRO","TOMORROW"), x + 32, y + 3, GRY); if (!wx.ok) return; wxIcon(wxKind(wx.dcode[1], true), x + 14, y + 17, 1); textC(deg(wx.dmin[1]) + " " + deg(wx.dmax[1]), x + 42, y + 14, 1, WHT); }
   else if (!strcmp(k, "dep")) { Dep D[2]; int n = depList(D, 2), i = a ? atoi(a) : 0; if (i >= n) { text3C(T("ODJAZDY –","DEPARTURES –"), x + 32, y + 13, GRY); return; } Dep& d = D[i]; String lt = lineTxt(d.line); int bw = max(13, tw(lt, 1) + 4);
     rect(x + 3, y + 4, bw, 9, lineCol(d.line)); text(lt, x + 3 + (bw - tw(lt, 1)) / 2, y + 5, 1, WHT); String m = String((int)d.at); text(m, x + 60 - tw(m, 1), y + 5, 1, d.at <= 3 ? AMB : GRN); text3(d.dest.substring(0, 15), x + 3, y + 20, WHT); }
-  else { text3C(T("WKRÓTCE","SOON"), x + 32, y + 13, DIM); }   // dane jeszcze niedostępne w urządzeniu (odjazdy, krypto, UniFi…)
+  else { text3C(T("WKRÓTCE","SOON"), x + 32, y + 13, SOFT); }   // dane jeszcze niedostępne w urządzeniu (odjazdy, krypto, UniFi…)
 }
 static void dashDraw(const char* const* cols) { int nc = min((int)cfg.panels, 3); for (int c = 0; c < nc; c++) { int x = c * 64; for (int r = 0; r < 2; r++) { String s = cols[c * 2 + r]; int p = s.indexOf(':');
       String k = p < 0 ? s : s.substring(0, p), a = p < 0 ? "" : s.substring(p + 1); dw(k.c_str(), a.length() ? a.c_str() : nullptr, x, r * 32); }
@@ -635,13 +635,13 @@ static void cIcon(const String& k, int x, int y, RGB c) {
   rect(x + 1, y, 12, 14, c); for (int yy = y + 2; yy < y + 12; yy += 3) for (int xx = x + 3; xx < x + 12; xx += 3) rect(xx, yy, 2, 2, BLK); }
 static void hCommute() {   // dojazd do pracy: 1 osoba na środku, 2–4 osoby w równych rzędach wyśrodkowanych w pionie
   int idx[4], n = 0; for (int i = 0; i < comN && n < 4; i++) if (COM[i].n.length()) idx[n++] = i;
-  if (!n) { textC(T("USTAW DOJAZDY","SET COMMUTE"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, DIM); return; }
+  if (!n) { textC(T("USTAW DOJAZDY","SET COMMUTE"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
   bool key = commuteHasKey(); RGB IC = {200,200,210};
   auto col = [](Commute& p) { int l = p.m - p.norm; return l > 8 ? RED : l > 3 ? AMB : GRN; };
   auto val = [&](Commute& p) -> String { if (!key) return T("KLUCZ?","KEY?"); if (p.err.length()) return p.err; if (!p.active) return "--"; if (!p.ok) return "..."; return String(p.m) + " MIN"; };
   auto bar = [&](Commute& p, int y, int th) { if (!p.ok) return; int bw = W - 8; rect(4, y, bw, th, mixc(GRN, BLK, .55f)); rect(4, y, min(bw, bw * p.m / (p.norm * 2)), th, col(p)); };
   auto modeTx = [](Commute& p) -> String { return p.mode == "bus" ? T("KOMUNIKACJĄ","TRANSIT") : p.mode == "bike" ? T("ROWEREM","BY BIKE") : T("AUTEM","BY CAR"); };
-  if (one()) { Commute& p = COM[idx[(t / 4000) % n]]; text3C(T("DOJAZD","COMMUTE"), 32, 3, DIM); cIcon(p.ic, 4, 17, IC); text3(p.n, 22, 17, GRY); String v = val(p);
+  if (one()) { Commute& p = COM[idx[(t / 4000) % n]]; text3C(T("DOJAZD","COMMUTE"), 32, 3, SOFT); cIcon(p.ic, 4, 17, IC); text3(p.n, 22, 17, GRY); String v = val(p);
     if (p.ok && key && p.active) { String m = String(p.m); text(m, 22, 25, 1, col(p)); text3("MIN", 24 + tw(m, 1), 27, GRY); } else text3(v, 22, 27, GRY); bar(p, 44, 2);
     if (n > 1) for (int k = 0; k < n; k++) px(32 - n * 2 + k * 4, 58, k == (t / 4000) % n ? WHT : DIM); return; }
   int h = n == 1 ? 32 : H / n, y0 = n == 1 ? 16 : (H - h * n) / 2;
@@ -656,12 +656,15 @@ static void playIc(int x, int y, RGB c) { for (int j = 0; j < 13; j++) rect(x + 
 static void ytStat(const char* lab, long v, long d0) { RGB YT = {230,40,40};
   if (!ytHasKey() || !yt.ok) { textC("YOUTUBE", W / 2, 18, 1, YT); text3C(!ytHasKey() ? T("PODAJ KLUCZ W PANELU","ADD KEY IN THE PANEL") : (yt.err.length() ? yt.err : String("...")), W / 2, 34, GRY); return; }
   String val = grp(v), dl = (v - d0 >= 0 ? "+" : "") + grp(v - d0) + T(" DZIŚ"," TODAY");
-  if (one()) { text3C("YOUTUBE", 32, 2, YT); playIc(24, 11, YT); textC(val, 32, 28, fitK(val, 2, 62), WHT); text3C(lab, 32, 44, GRY); text3C(dl, 32, 53, GRN); return; }
-  playIc(24, 10, YT); text3C("YOUTUBE", 32, 30, YT); int c = RF(), w = rwF(); text3C(lab, c, 3, GRY); textC(val, c, 13, fitK(val, W > 128 ? 3 : 2, w), WHT); text3C(dl, c, 40, GRN); }
+  long goal = X()["ytGoal"] | 0L; if (!goal) goal = atol(X()["ytGoal"] | "0"); String gl = goal > 0 && lab[0] == 'S' ? String(T("CEL ","GOAL ")) + grp(goal) : String("");
+  if (one()) { int k = fitK(val, 2, 62), h = 5 + 4 + 13 + 5 + 7 * k + 5 + 5 + 4 + 5, y = max(1, (H - h) / 2); text3C("YOUTUBE", 32, y, YT); playIc(24, y + 9, YT); y += 9 + 13 + 5;
+    textC(val, 32, y, k, WHT); y += 7 * k + 5; text3C(lab, 32, y, GRY); y += 9; text3C(dl, 32, y, GRN); return; }
+  playIc(16, 19, YT); text3C("YOUTUBE", 24, 40, YT); int c = RF(), w = rwF(), k = fitK(val, W > 128 ? 3 : 2, w), h = 5 + 6 + 7 * k + 7 + 5 + (gl.length() ? 4 + 5 : 0), y = max(1, (H - h) / 2);
+  text3C(lab, c, y, GRY); y += 11; textC(val, c, y, k, WHT); y += 7 * k + 7; text3C(dl, c, y, GRN); y += 9; if (gl.length()) text3C(gl, c, y, SOFT); }
 static void mYt() { ytStat(T("SUBSKRYBENTÓW","SUBSCRIBERS"), yt.subs, yt.subs0); }
 static void mYtV() { ytStat(T("WYŚWIETLENIA","VIEWS"), yt.views, yt.views0); }
 static void mGoal() { long goal = X()["ytGoal"] | 0; if (!goal) goal = atol(X()["ytGoal"] | "0"); RGB YT = {230,40,40};
-  if (!yt.ok || goal <= 0) { textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 18, 1, GRY); text3C(T("USTAW W PANELU","SET IN THE PANEL"), W / 2, 34, DIM); return; }
+  if (!yt.ok || goal <= 0) { textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 18, 1, GRY); text3C(T("USTAW W PANELU","SET IN THE PANEL"), W / 2, 34, SOFT); return; }
   float p = min(1.0f, (float)yt.subs / goal); String pc = String((int)(p * 100)) + "%";
   if (one()) { text3C("YOUTUBE", 32, 2, YT); textC(pc, 32, 14, 2, WHT); text3C(String(T("DO ","TO ")) + grp(goal), 32, 34, GRY); rect(4, 46, 56, 4, DIM); rect(4, 46, (int)(56 * p), 4, YT); return; }
   textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 3, 1, GRY); String t2 = grp(yt.subs) + " / " + grp(goal); textC(t2, W / 2, 15, fitK(t2, 2, W - 8), WHT);
@@ -681,7 +684,7 @@ static void mSpot() {   // Spotify: okładka, tytuł, wykonawca, postęp
 static void dashAutoK(const char* key, const char* def) {   // własny dashboard: układ liczony sam
   String L = X()[key] | def; String it[6]; int k = 0; L += ",";
   while (L.length() && k < 6) { int c = L.indexOf(','); String w = L.substring(0, c); L = L.substring(c + 1); if (w.length() && w != "-") it[k++] = w; }
-  k = min(k, (int)cfg.panels * 2); if (!k) { textC(T("WYBIERZ KAFELKI","PICK TILES"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, DIM); return; }
+  k = min(k, (int)cfg.panels * 2); if (!k) { textC(T("WYBIERZ KAFELKI","PICK TILES"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
   int cols = min((int)cfg.panels, k), x0 = (cfg.panels - cols) * 32, i = 0;
   for (int c = 0; c < cols; c++) { int inCol = k / cols + (c < k % cols ? 1 : 0), x = x0 + c * 64;
     for (int r = 0; r < inCol; r++) { String s2 = it[i++]; if (s2.indexOf('|') >= 0) { String al[4]; int na = 0; String q = s2 + "|"; while (q.length() && na < 4) { int c2 = q.indexOf('|'); String w2 = q.substring(0, c2); q = q.substring(c2 + 1); if (w2.length() && w2 != "-") al[na++] = w2; } if (na) { int pi = (millis() / 5000) % na; s2 = al[pi]; for (int qq = 0; qq < na; qq++) px(x + 62, (inCol == 1 ? 16 : r * 32) + 12 + qq * 3, qq == pi ? WHT : DIM); } }   // miejsce zmienne: kafelki co 5 s
@@ -708,8 +711,10 @@ static const char* D_FIN[]  = {"fx:0","fx:1","fx:2","gold","btc","eth"};
 static const char* D_NET[]  = {"net","wifi","ping","speed","ip","uptime"};
 static const char* D_UNI[]  = {"clients","top","cam","door","who","net"};
 static const char* D_COM[]  = {"dep","dep:1","dep:2","commute","commute","clock"};
-static void xMain() { dashDraw(D_MAIN); } static void xWx() { dashDraw(D_WX); } static void xSky() { dashDraw(D_SKY); } static void xSens() { dashDraw(D_SENS); } static void xHome() { dashDraw(D_HOME); }
-static void xEvt() { dashDraw(D_EVT); } static void xFin() { dashDraw(D_FIN); } static void xNet() { dashDraw(D_NET); } static void xUni() { dashDraw(D_UNI); } static void xCom() { dashDraw(D_COM); }
+// gotowy dashboard: układ domyślny albo Twoja zmiana z panelu (dashR_<id>, ten sam format co własne)
+static void dashReady(const char* id, const char** def) { String k = String("dashR_") + id; String v = X()[k] | ""; if (v.length()) dashAutoK(k.c_str(), ""); else dashDraw(def); }
+static void xMain() { dashReady("x_main", D_MAIN); } static void xWx() { dashReady("x_wx", D_WX); } static void xSky() { dashReady("x_sky", D_SKY); } static void xSens() { dashReady("x_sens", D_SENS); } static void xHome() { dashReady("x_home", D_HOME); }
+static void xEvt() { dashReady("x_family", D_EVT); } static void xFin() { dashReady("x_fin", D_FIN); } static void xNet() { dashReady("x_net", D_NET); } static void xUni() { dashReady("x_unifi", D_UNI); } static void xCom() { dashReady("x_commute", D_COM); }
 
 // ---------- przejścia między ekranami ----------
 static uint8_t *trPrev = nullptr, *trLast = nullptr;;   // bufory przejść – w PSRAM, gdy jest
@@ -794,7 +799,7 @@ const Screen SCREENS[] = {
   {"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_dress","wx","Jak się ubrać","What to wear",wDress},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_snow","wx","Śnieg","Snow",wSnow},
   {"h_temp","home","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","home","Wilgotność w domu","Indoor humidity",hHum},
   {"h_co2","home","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","home","Światło","Light",hLight},
-  {"h_desk","home","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","home","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","home","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_radar","home","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Wywóz śmieci","Waste collection",hTrash},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","media","Spotify – teraz gra","Spotify – now playing",mSpot},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
+  {"h_desk","home","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","home","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","home","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_radar","home","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Wywóz śmieci","Waste collection",hTrash},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","media","Spotify – teraz gra","Spotify – now playing",mSpot},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
   {"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
   {"a_srv","car","Serwis auta","Car service",aSrv},{"a_ins","car","Ubezpieczenie","Insurance",aIns},{"a_insp","car","Przegląd techniczny","Inspection",aInsp},{"a_oil","car","Wymiana oleju","Oil change",aOil},
   {"a_km","car","Przebieg","Mileage",aKm},{"a_swap","car","Zmiana opon","Tyre change",aSwap},{"a_wash","car","Pogoda na myjnię","Car wash weather",aWash},{"a_frost","car","Szron na szybach","Frost on windows",aFrost},{"a_vign","car","Winiety","Vignettes",aVign},
@@ -852,7 +857,7 @@ static void updScreen(int p) {   // ekran podczas aktualizacji – 4 warianty z 
   String st = updForce.length() ? updForce : String((const char*)(X()["updStyle"] | "s_upd")); updForce = ""; String pct = String(p) + "%"; const char* ver = FW_VERSION; RGB AMB2 = {200,120,0};
   if (st == "s_upd2") { textC(T("AKTUALIZACJA","UPDATING"), W / 2, one() ? 6 : 8, 1, WHT); int w = W - 8, y = one() ? 32 : 34;
     for (int x = 0; x < w; x += 2) { bool on = x * 100 / w < p; rect(4 + x, y, 1, 6, on ? mixc(RGB{210,90,0}, YEL, (float)x / w) : RGB{40,40,46}); } textC(pct, W / 2, y + 12, 1, AMB);
-    if (!one()) text3C(p < 60 ? T("POBIERANIE","DOWNLOADING") : p < 95 ? T("ZAPISYWANIE","WRITING") : "RESTART", W / 2, y + 24, DIM); return; }
+    if (!one()) text3C(p < 60 ? T("POBIERANIE","DOWNLOADING") : p < 95 ? T("ZAPISYWANIE","WRITING") : "RESTART", W / 2, y + 24, SOFT); return; }
   if (st == "s_upd3") { int cx = 32, cy = 32, R = 20; for (int a = 0; a < 120; a++) { float q = a / 120.0f * 6.2832f - 1.5708f; bool on = a * 100 / 120 < p;
       px(cx + (int)(cosf(q) * R), cy + (int)(sinf(q) * R), on ? AMB : RGB{45,45,52}); px(cx + (int)(cosf(q) * (R - 1)), cy + (int)(sinf(q) * (R - 1)), on ? AMB2 : RGB{30,30,36}); }
     textC(pct, cx, cy - 4, 1, WHT); if (one()) return; int c = RF(); textC(T("AKTUALIZACJA","UPDATING"), c, 8, 1, WHT); text3C(ver, c, 30, GRY); text3C(T("NIE WYŁĄCZAJ","DO NOT UNPLUG"), c, 44, AMB); return; }
@@ -883,6 +888,19 @@ static void ntCal() {
   if (now.tm_hour >= 18 && bdayDay != td) { bdayDay = td; int days; RGB col; String nm = nextEvent(days, col); int before = X()["bdayBefore"] | 1; if (nm.length() && (days == before || (before > 1 && days == 1))) { nm.toUpperCase(); notifyShow(days == 1 ? String(T("JUTRO","TOMORROW")) : String(T("ZA ","IN ")) + days + T(" DNI"," DAYS"), nm, "cal.bday", T("KALENDARZ","CALENDAR"), false); } }
   ntCar(); ntFrostCar();
 }
+// ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
+static const char* VC_S = ",d_season,h_hum,h_press,h_window,h_power,h_trash,h_parcel,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,h_alarm,h_vac,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
+static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_last,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,h_heat,h_doors,h_lights,u_aps,u_top,u_poe,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
+static void vShiftCol(int x0, int x1, int sh) { if (!sh) return; for (int x = x0; x < x1; x++) {
+    if (sh > 0) for (int y = H - 1; y >= 0; y--) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src < 0) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } }
+    else for (int y = 0; y < H; y++) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src >= H) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } } } }
+static int vMeasure(int x0, int x1) { int a = H, b = -1; for (int y = 0; y < H; y++) for (int x = x0; x < x1; x++) { uint8_t* q = fb + (y * W + x) * 3; if (q[0] | q[1] | q[2]) { if (y < a) a = y; if (y > b) b = y; break; } }
+  return b < 0 || b - a >= 58 ? 0 : (H - (b - a + 1)) / 2 - a; }
+static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu na ekran i co 5 s – bez drgania przy zmianie treści
+  static String last; static int shL = 0, shR = 0; static uint32_t at = 0; String key = String(",") + id + ","; bool sMode = String(VC_S).indexOf(key) >= 0;
+  if (!sMode && String(VC_A).indexOf(key) < 0) return; bool split = sMode && !one();
+  if (last != id || millis() - at > 5000) { last = id; at = millis(); if (split) { shL = vMeasure(0, 64); shR = vMeasure(64, W); } else { shL = vMeasure(0, W); shR = 0; } }
+  if (split) { vShiftCol(0, 64, shL); vShiftCol(64, W, shR); } else vShiftCol(0, W, shL); }
 void screensLoop() {
   t = millis(); timeOk = ts.synced && getLocalTime(&now, 0); struct timeval tv; gettimeofday(&tv, nullptr); msec = tv.tv_usec / 1000;
   gClear();
@@ -908,7 +926,7 @@ void screensLoop() {
     wxi = cfg.wxCycle && locN > 1 ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody
   } else wxi = 0;
   if (!strcmp(s->id, "w_air")) wxi = 0;
-  currentId = s->id; s->fn();
+  currentId = s->id; s->fn(); vCenter(s->id);
   if (cfg.xmas && inList(SNOWY, s->id)) snow();
   transition(currentId + "|" + wxi);
   overlay();

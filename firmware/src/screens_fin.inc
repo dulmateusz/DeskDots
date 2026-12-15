@@ -10,7 +10,7 @@ static void chartF(const float* v, int n, int x0, int y0, int x1, int y1, RGB c)
   float r = mx - mn; if (r <= 0) r = 1; for (int i = 0; i < n - 1; i++) line(x0 + (x1 - x0) * i / (float)(n - 1), y1 - (y1 - y0) * (v[i] - mn) / r, x0 + (x1 - x0) * (i + 1) / (float)(n - 1), y1 - (y1 - y0) * (v[i + 1] - mn) / r, c); }
 static int pageOf(int n, int per, int* pages = nullptr) { int p = max(1, (n + per - 1) / per); if (pages) *pages = p; return p > 1 ? (int)(t / max(2500, cfg.dur * 1000 / p)) % p : 0; }
 static void pgDots(int pages, int cur, int y) { if (pages < 2) return; int x0 = W / 2 - (pages * 4 - 2) / 2; for (int k = 0; k < pages; k++) rect(x0 + k * 4, y, 2, 2, k == cur ? WHT : RGB{60,60,66}); }
-static void noMkt(const char* pl, const char* en_) { textC(T("CZEKAM NA DANE","WAITING FOR DATA"), W / 2, 22, 1, GRY); text3C(T(pl, en_), W / 2, 36, DIM); }
+static void noMkt(const char* pl, const char* en_) { textC(T("CZEKAM NA DANE","WAITING FOR DATA"), W / 2, 22, 1, GRY); text3C(T(pl, en_), W / 2, 36, SOFT); }
 static float xf(const char* k) { JsonVariant v = X()[k]; if (v.is<float>() || v.is<int>()) return v.as<float>(); String s = v | ""; s.replace(',', '.'); s.replace(" ", ""); return s.toFloat(); }
 
 // ---------- ikony ----------
@@ -74,7 +74,7 @@ static void fFx1() { if (!fx.ok) { noData(); return; } int n = min(fx.n, 3); int
   const float* h = mkt.fxH[i]; int hn = mkt.fxHN[i];
   if (one()) { textC(fx.code[i], 32, 3, 1, GRY); textC(nf(v, 2), 32, 14, 2, WHT); textC((up ? "+" : "") + nf(d, 3), 32, 34, 1, c); if (hn > 1) chartF(h, hn, 4, 44, 60, 60, c); return; }
   textC(fx.code[i] + "/PLN", 24, 6, 1, GRY); textC(nf(v, 2), 24, 18, 2, WHT); textC((up ? "+" : "") + nf(d, 3), 24, 36, 1, c); pgDots(n, i, 60);
-  if (hn > 1) { chartF(h, hn, SPL + 6, 8, W - 6, 54, c); text3(T("30 DNI","30 DAYS"), W - 30, 1, GRY); } else text3C(T("WYKRES – CZEKAM","CHART – WAITING"), RF(), 30, DIM); }
+  if (hn > 1) { chartF(h, hn, SPL + 6, 8, W - 6, 54, c); text3(T("30 DNI","30 DAYS"), W - 30, 1, GRY); } else text3C(T("WYKRES – CZEKAM","CHART – WAITING"), RF(), 30, SOFT); }
 static void fConv() { if (!fx.ok) { noData(); return; } String s = nf(100 * fx.val[0], 0) + T(" ZŁ"," PLN"); textC("100 " + fx.code[0], W / 2, 6, one() ? 1 : 2, GRY);
   textC(s, W / 2, one() ? 24 : 27, fitK(s, 3, W - 4), WHT); if (!one()) text3C(String("NBP · ") + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1) + "." + (now.tm_year + 1900), W / 2, 57, RGB{100,100,108}); }
 static void fStk() {
@@ -110,7 +110,7 @@ static void fGold() { if (!mkt.metN) { noMkt("WYBIERZ METALE","CHOOSE METALS"); 
   pgDots(pages, pg, 62); }
 static void fBtc1() { if (!mkt.crN || !mkt.cr[0].ok) { noMkt("KRYPTO · YAHOO FINANCE","CRYPTO · YAHOO FINANCE"); return; } Quote& q = mkt.cr[0]; String nm = q.sym == "BTC" ? "BITCOIN" : q.sym == "ETH" ? "ETHEREUM" : q.sym;
   if (!one() && cfg.panels == 3 && q.hn > 1) { info(nm, GRY, nullptr, nf(q.v, q.v > 1000 ? 0 : 2) + T(" ZŁ"," PLN"), WHT, pct(q.chg()) + " 24 H", q.chg() >= 0 ? GRN : RED, String(T("TYDZIEŃ ","WEEK ")) + pct(mkt.wk), GRY);
-    chartF(q.h, q.hn, 4, 10, SPL - 4, 54, q.chg() >= 0 ? GRN : RED); text3C(T("30 DNI","30 D"), SPL / 2, 58, DIM); return; }
+    chartF(q.h, q.hn, 4, 10, SPL - 4, 54, q.chg() >= 0 ? GRN : RED); text3C(T("30 DNI","30 D"), SPL / 2, 58, SOFT); return; }
   info(nm, GRY, q.chg() >= 0 ? icChart : icChartR, nf(q.v, q.v > 1000 ? 0 : 2) + T(" ZŁ"," PLN"), WHT, pct(q.chg()) + " 24 H", q.chg() >= 0 ? GRN : RED, String(T("TYDZIEŃ ","WEEK ")) + pct(mkt.wk), GRY); }
 static void fPort() { String p = X()["portf"] | ""; if (!p.length()) { info(T("PORTFEL","PORTFOLIO"), GRY, icCoin, "--", GRY, T("WPISZ SKŁAD W PANELU","SET IT UP IN THE PANEL"), WHT, T("FINANSE → PORTFEL","FINANCE → PORTFOLIO"), GRY); return; }
   float d; float v = portfolioValue(&d); info(T("PORTFEL","PORTFOLIO"), GRY, icCoin, nf(v, 0) + T(" ZŁ"," PLN"), WHT, pct(d) + T(" DZIŚ"," TODAY"), d >= 0 ? GRN : RED, String(X()["portfNote"] | ""), GRY); }
@@ -131,7 +131,7 @@ static void fFuel() { const char* K[3] = {"PB95","ON","LPG"}; const char* KK[3] 
   if (!any) { info(T("CENY PALIW","FUEL PRICES"), GRY, nullptr, "--", GRY, T("WPISZ CENY W PANELU","ENTER PRICES IN THE PANEL"), WHT, "", GRY); return; }
   if (one()) { text3C(T("CENY PALIW","FUEL PRICES"), 32, 2, GRY); for (int i = 0; i < 3; i++) { text3(K[i], 4, 16 + i * 14, GRY); text(V[i], 60 - tw(V[i], 1), 14 + i * 14, 1, C[i]); } return; }
   String st = X()["fuelSt"] | ""; st.toUpperCase(); textC(st.length() && cfg.panels > 2 ? String(T("CENY PALIW · ","FUEL · ")) + st : String(T("CENY PALIW","FUEL PRICES")), W / 2, 2, 1, GRY);
-  int cw = (W - 8) / 3; for (int i = 0; i < 3; i++) { int cx = 4 + cw * i + cw / 2; text3C(K[i], cx, 18, GRY); textC(V[i], cx, 28, cfg.panels > 2 ? 2 : 1, C[i]); text3C(T("ZŁ/L","PLN/L"), cx, 48, DIM); } }
+  int cw = (W - 8) / 3; for (int i = 0; i < 3; i++) { int cx = 4 + cw * i + cw / 2; text3C(K[i], cx, 18, GRY); textC(V[i], cx, 28, cfg.panels > 2 ? 2 : 1, C[i]); text3C(T("ZŁ/L","PLN/L"), cx, 48, SOFT); } }
 
 // ---------- samoloty ----------
 static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; static const char* P[] = {"PN","PN-WSCH","WSCH","PD-WSCH","PD","PD-ZACH","ZACH","PN-ZACH"}; int i = ((int)lroundf(b / 45)) % 8; return en() ? N[i] : P[i]; }
@@ -154,6 +154,6 @@ static void tPlRadar() { int cx = one() ? 32 : 32, cy = 32, R = 29, r = X()["plR
   if (planes.ok) for (int i = 0; i < planes.n; i++) { Plane& p = planes.p[i]; float q = p.brg * PI / 180, d = min(1.0f, p.dist / r) * (R - 3);
     int x = cx + lroundf(sinf(q) * d), y = cy - lroundf(cosf(q) * d); plane(x, y, p.trk, 1, i ? WHT : AMB); }
   if (one()) return; int c = (64 + W) / 2, w = W - 68; text3C(String(T("PROMIEŃ ","RADIUS ")) + r + " KM", c, 3, GRY);
-  if (!planes.ok) { text3C(T("CZEKAM NA ADS-B","WAITING FOR ADS-B"), c, 28, DIM); return; } if (!planes.n) { text3C(T("NIEBO PUSTE","SKY IS EMPTY"), c, 28, GRY); return; }
+  if (!planes.ok) { text3C(T("CZEKAM NA ADS-B","WAITING FOR ADS-B"), c, 28, SOFT); return; } if (!planes.n) { text3C(T("NIEBO PUSTE","SKY IS EMPTY"), c, 28, GRY); return; }
   Plane& p = planes.p[0]; textC(p.cs, c, 14, fitK(p.cs, 2, w), AMB); String rt = p.route; if (rt.length()) text3C(rt.substring(0, rt.indexOf('|')), c, 32, WHT);
   text3C(nf(p.alt, 0) + " M" + (cfg.panels > 2 ? " · " + String(p.spd) + " KM/H" : String("")), c, 42, CY); text3C(nf(p.dist, 1) + " KM " + cdir(p.brg), c, 52, GRY); }

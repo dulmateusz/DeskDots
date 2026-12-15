@@ -248,7 +248,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 28px}
   </div>
 </section>
 </details>
-<footer class="wrap">DeskDots by mowmimejt · v 26.001512.1304.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
+<footer class="wrap">DeskDots by mowmimejt · v 26.001512.1322.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
 
 <script>
 {
@@ -369,8 +369,12 @@ function drawLights(){if(LIGHTS==null)return;for(let x=2;x<W;x+=6)px(x,LIGHTS,[R
 /* ---------- ekrany czuwania ---------- */
 const DN=['NIEDZIELA','PONIEDZIAŁEK','WTOREK','ŚRODA','CZWARTEK','PIĄTEK','SOBOTA'],DS=['ND','PN','WT','ŚR','CZ','PT','SB'];
 const MN=['STYCZNIA','LUTEGO','MARCA','KWIETNIA','MAJA','CZERWCA','LIPCA','SIERPNIA','WRZEŚNIA','PAŹDZIERNIKA','LISTOPADA','GRUDNIA'];
+const SOFT=[110,110,118];   // przygaszony tekst – czytelny (DIM zostaje dla tła pasków)
 const VC={};'d_season h_hum h_press h_window h_power h_trash h_parcel a_srv o_bday o_trip h_voc h_pm h_uv h_noise h_dist h_soil h_water h_blue h_storm h_leak h_co h_wash w_big h_temp h_light o_xmas o_easter o_ny d_trade'.split(' ').forEach(k=>VC[k]='S');
 's_chip s_ip s_up s_net f_fx o_next u_wan f_crypto f_gold'.split(' ').forEach(k=>VC[k]='A');
+// 15.12: listy i ekrany z małą ilością treści – blok treści na środku w pionie
+'h_alarm h_vac m_game m_pod m_ytn u_cams s_lost o_today h_desk m_goal'.split(' ').forEach(k=>VC[k]='S');
+'t_nightl t_dest t_tb t_bus t_train t_delay t_last t_dep t_next t_leave t_tl t_planes t_alert h_chores h_heat h_doors h_lights u_aps u_top u_poe u_speed u_who f_fuel f_conv d_quote d_2w c_word c_bin c_day c_bar s_ver s_upd4'.split(' ').forEach(k=>VC[k]='A');
 const VCC={};
 function vShift(x0,x1,key){let sh=VCC[key];if(sh===undefined){let a=H,b=-1;for(let y=0;y<H;y++)for(let x=x0;x<x1;x++){const i=(y*W+x)*3;if(buf[i]|buf[i+1]|buf[i+2]){if(y<a)a=y;if(y>b)b=y;break}}
     sh=b<0||b-a>=58?0:Math.round((H-(b-a+1))/2)-a;VCC[key]=sh}
@@ -706,7 +710,7 @@ function trashUpcoming(n,loc=0){const t0=today0(),m=new Map(),add=(dt,f)=>{const
   return [...m.values()].sort((a,b)=>a.dt-b.dt).slice(0,n)}
 function trWhen(dt){const n=dayDiff(today0(),dt);return n==0?L('DZIŚ'):n==1?L('JUTRO'):DS[dt.getDay()]+' '+pad(dt.getDate())+'.'+pad(dt.getMonth()+1)}
 function sTrash(){const NL=Math.max((S.trashLocs||[]).length,1+Math.max(0,...S.trashDates.map(x=>x[2]||0))),loc=Math.floor(t/8000)%NL,LN=(S.trashLocs||[])[loc]||'',U=trashUpcoming(4,loc);if(!U.length){textC(L('BRAK'),W/2,28,1,GRY);return}const u=U[0],fi=u.f[Math.floor(t/2000)%u.f.length],F=FR[fi]||FR.zm,col=F[2],nm=F[S.lang=='en'?1:0],soon=dayDiff(today0(),u.dt)<=1,c0=soon&&!blink()?mix(col,K,.3):col;
-  if(one()){if(NL>1){text3C(LN,32,0,DIM);bin(23,8,18,24,c0)}else bin(22,6,20,26,c0);textC(trWhen(u.dt),32,37,1,GRY);textF(nm,32,48,1,col,62);if(u.f.length>1){const x0=32-u.f.length*3;u.f.forEach((f,i)=>rect(x0+i*6,59,4,3,f==fi?FR[f][2]:mix(FR[f][2],K,.6)))}return}
+  if(one()){if(NL>1){text3C(LN,32,0,SOFT);bin(23,8,18,24,c0)}else bin(22,6,20,26,c0);textC(trWhen(u.dt),32,37,1,GRY);textF(nm,32,48,1,col,62);if(u.f.length>1){const x0=32-u.f.length*3;u.f.forEach((f,i)=>rect(x0+i*6,59,4,3,f==fi?FR[f][2]:mix(FR[f][2],K,.6)))}return}
   bin(21,14,22,36,c0);if(NL>1){text3C(LN.slice(0,15),32,4,GRY);for(let k=0;k<NL;k++)px(32-NL*2+k*4,57,k==loc?WHT:DIM)}const c=RF(),w=rwF();textC(trWhen(u.dt),c,4,1,GRY);{const k=fitK(nm,2,w);textF(nm,c,k==2?19:22,k,col,w)}
   if(u.f.length>1){const x0=Math.round(c-u.f.length*4);u.f.forEach((f,i)=>rect(x0+i*8,35,6,2,f==fi?FR[f][2]:mix(FR[f][2],K,.6)))}
   U.slice(1,3).forEach((v,i)=>{const y=40+i*12,x0=SPL+6;v.f.forEach((f,j)=>rect(x0+j*4,y,3,7,FR[f][2]));const s2=trWhen(v.dt)+' '+v.f.map(f=>FR[f][S.lang=='en'?1:0].split(' ')[0]).join('+');textS(s2,x0+v.f.length*4+4,y,W-x0-v.f.length*4-8,WHT)})}
@@ -1193,7 +1197,7 @@ function sVer(){const v=DEV.ver+'.1430.001';if(one()){textC(L('WERSJA'),32,4,1,G
   textC('DESKDOTS',W/2,4,fitK('DESKDOTS',2,W-4),WHT);textC(L('WERSJA'),W/2,26,1,GRY);textC(v,W/2,36,1,AMB);textC(S.lang=='en'?'UP TO DATE':'AKTUALNA',W/2,50,1,GRN)}
 /* ekran startowy – 3 style */
 // ekrany aktualizacji firmware (4 warianty); postęp w demo z zegara
-const updP=()=>Math.floor(t/90)%101,UPV='26.001512.1304.001';
+const updP=()=>Math.floor(t/90)%101,UPV='26.001512.1322.001';
 function hsh(n){n=(n^61)^(n>>>16);n=n+(n<<3);n^=n>>>4;n=Math.imul(n,0x27d4eb2d);return (n^(n>>>15))>>>0}
 function updSnow(){   // „zakłócenia”: migające kolorowe kropki i pojawiające się kreski, jakby coś się psuło; napis na środku
   const p=updP(),f=Math.floor(t/90),PAL=[[235,40,40],[40,220,80],[60,110,255]];
@@ -1206,7 +1210,7 @@ function updSnow(){   // „zakłócenia”: migające kolorowe kropki i pojawia
   textC(tt,W/2+jit,y0,kT,WHT);textC(p+'%',W/2,y0+hT+gap,2,AMB);if(!one())text3C(L('NIE WYŁĄCZAJ ZASILANIA'),W/2,y0+hT+gap+hP+gap,[200,120,0])}
 function updBar(){const p=updP();textC(L('AKTUALIZACJA'),W/2,one()?6:8,1,WHT);text3C(one()?UPV.slice(10):UPV,W/2,one()?18:20,GRY);
   const x0=4,w=W-8,y=one()?32:34;for(let x=0;x<w;x+=2){const on=x/w*100<p;rect(x0+x,y,1,6,on?mix([210,90,0],YEL,x/w):[40,40,46])}
-  textC(p+'%',W/2,y+12,1,AMB);if(!one())text3C(p<60?L('POBIERANIE'):p<95?L('ZAPISYWANIE'):L('RESTART'),W/2,y+24,DIM)}
+  textC(p+'%',W/2,y+12,1,AMB);if(!one())text3C(p<60?L('POBIERANIE'):p<95?L('ZAPISYWANIE'):L('RESTART'),W/2,y+24,SOFT)}
 function updRing(){const p=updP(),cx=one()?32:32,cy=32,R=20;for(let a=0;a<120;a++){const q=a/120*Math.PI*2-Math.PI/2,on=a/120*100<p;px(cx+Math.cos(q)*R|0,cy+Math.sin(q)*R|0,on?AMB:[45,45,52]);px(cx+Math.cos(q)*(R-1)|0,cy+Math.sin(q)*(R-1)|0,on?[200,120,0]:[30,30,36])}
   textC(p+'%',cx,cy-4,1,WHT);if(one())return;const c=RF(),w=rwF();textC(L('AKTUALIZACJA'),c,8,fitK(L('AKTUALIZACJA'),2,w),WHT);text3C(tw3(UPV)<=w?UPV:UPV.slice(10),c,30,GRY);const wn=L('NIE WYŁĄCZAJ ZASILANIA');if(tw3(wn)<=w)text3C(wn,c,44,AMB);else{text3C(L('NIE WYŁĄCZAJ'),c,42,AMB);text3C(L('ZASILANIA'),c,50,AMB)}}
 function updSteps(){const p=updP(),st=[[L('POBIERANIE'),60],[L('ZAPIS'),95],[L('RESTART'),101]];let cur=st.findIndex(x=>p<x[1]);if(cur<0)cur=2;
@@ -1306,7 +1310,7 @@ const DASH=[   // gotowe dashboardy – każdy z jednej dziedziny
 function dashDraw(cols){const nc=Math.min(S.n,cols.length);for(let c=0;c<nc;c++){const x=c*64;(cols[c]).forEach((w,r)=>{const [k,a]=w.split(':');const f=DW[k];if(f)f(x,r*32,a)});
     for(let xx=x+4;xx<x+60;xx+=3)px(xx,32,DIM)}}
 // własny dashboard: dowolne kafelki – układ liczony sam (kolumny równo, pojedynczy kafelek wyśrodkowany w pionie, całość w poziomie)
-function dashAuto(list){const k=Math.min(list.length,S.n*2);if(!k){textC(L('WYBIERZ KAFELKI'),W/2,22,1,GRY);text3C(L('W PANELU'),W/2,36,DIM);return}
+function dashAuto(list){const k=Math.min(list.length,S.n*2);if(!k){textC(L('WYBIERZ KAFELKI'),W/2,22,1,GRY);text3C(L('W PANELU'),W/2,36,SOFT);return}
   const cols=Math.min(S.n,k),x0=(S.n-cols)*32;let i=0;
   for(let c=0;c<cols;c++){const inCol=Math.floor(k/cols)+(c<k%cols?1:0),x=x0+c*64;
     for(let r=0;r<inCol;r++){const alts=list[i++].split('|').filter(q=>q&&q!='-'),pick=alts.length?alts[Math.floor(t/(S.dashRot||5000))%alts.length]:'',[kk,a]=pick.split(':'),f=DW[kk];if(alts.length>1)for(let q=0;q<alts.length;q++)px(x+62,(inCol==1?16:r*32)+12+q*3,q==Math.floor(t/(S.dashRot||5000))%alts.length?WHT:DIM);if(f)f(x,inCol==1?16:r*32,a)}
@@ -1315,7 +1319,7 @@ S.dashW=['clock','wx','co2','dep','trash','event'];
 // dojazd do pracy: osoby z panelu (cel, ikona, środek transportu); czasy w demo przykładowe
 S.commute=[{n:'TOMEK',ic:'office',mode:'car',m:18,norm:15},{n:'ANIA',ic:'hosp',mode:'car',m:24,norm:17}];
 function cIcon(k,x,y,c){if(k=='hosp'){rect(x,y,14,14,WHT);rect(x+5,y+2,4,10,RED);rect(x+2,y+5,10,4,RED)}else if(k=='school'){for(let j=0;j<5;j++)rect(x+7-j,y+j,2*j+1,1,c);rect(x+1,y+5,13,9,c);rect(x+6,y+9,3,5,K)}else if(k=='home'){for(let j=0;j<7;j++)rect(x+7-j,y+j,2*j+1,1,c);rect(x+2,y+7,11,7,c);rect(x+6,y+10,3,4,K)}else{rect(x+1,y,12,14,c);for(let yy=y+2;yy<y+12;yy+=3)for(let xx=x+3;xx<x+12;xx+=3)rect(xx,yy,2,2,K)}}
-function hCommute(){const P=(S.commute||[]).filter(p=>p.n).slice(0,4);if(!P.length){textC(L('USTAW DOJAZDY'),W/2,22,1,GRY);text3C(L('W PANELU'),W/2,36,DIM);return}
+function hCommute(){const P=(S.commute||[]).filter(p=>p.n).slice(0,4);if(!P.length){textC(L('USTAW DOJAZDY'),W/2,22,1,GRY);text3C(L('W PANELU'),W/2,36,SOFT);return}
   const col=p=>{const late=p.m-p.norm;return late>8?RED:late>3?AMB:GRN},bar=(p,y,th)=>{const bw=W-8;rect(4,y,bw,th,mix(GRN,K,.55));rect(4,y,Math.min(bw,Math.round(bw*p.m/(p.norm*2))),th,col(p))};
   const row=(p,y,h)=>{const late=p.m-p.norm,c=col(p);
     if(h>=30){cIcon(p.ic,4,y+3,[200,200,210]);text(p.n,24,y+3,1,WHT);text3((p.mode=='bus'?L('KOMUNIKACJĄ'):p.mode=='bike'?L('ROWEREM'):L('AUTEM'))+(late>3?' · +'+late+' MIN '+L('KORKI'):' · '+L('BEZ KORKÓW')),24,y+15,late>3?AMB:[110,160,110]);
@@ -1323,7 +1327,7 @@ function hCommute(){const P=(S.commute||[]).filter(p=>p.n).slice(0,4);if(!P.leng
     const ty=y+Math.round((h-(h>=20?10:7))/2);cIcon(p.ic,4,y+Math.round((h-14)/2),[200,200,210]);text(p.n,24,ty,1,WHT);
     if(S.n>2)text3(p.mode=='bus'?L('KOMUNIKACJĄ'):p.mode=='bike'?L('ROWEREM'):L('AUTEM'),24+tw(p.n,1)+8,ty+1,[110,120,110]);
     const big=p.m+' MIN';text(big,W-tw(big,1)-4,ty,1,c);if(h>=20)bar(p,ty+9,1)};
-  if(one()){const i=Math.floor(t/4000)%P.length,p=P[i];text3C(L('DOJAZD'),32,3,DIM);cIcon(p.ic,4,17,[200,200,210]);text3(p.n,22,17,GRY);text(String(p.m),22,25,1,col(p));text3('MIN',24+tw(String(p.m),1),27,GRY);
+  if(one()){const i=Math.floor(t/4000)%P.length,p=P[i];text3C(L('DOJAZD'),32,3,SOFT);cIcon(p.ic,4,17,[200,200,210]);text3(p.n,22,17,GRY);text(String(p.m),22,25,1,col(p));text3('MIN',24+tw(String(p.m),1),27,GRY);
     rect(4,44,56,2,mix(GRN,K,.5));rect(4,44,Math.min(56,Math.round(56*p.m/(p.norm*2))),2,col(p));if(P.length>1)for(let k=0;k<P.length;k++)px(32-P.length*2+k*4,58,k==i?WHT:DIM);return}
   const n=P.length,h=n==1?32:Math.floor(H/n),y0=n==1?16:Math.round((H-h*n)/2);
   P.forEach((p,i)=>{row(p,y0+i*h,h);if(i)for(let x=4;x<W-4;x+=3)px(x,y0+i*h,DIM)})}
@@ -1351,7 +1355,7 @@ function hLights(){const Lg=[['SALON',1],['KUCHNIA',1],['SYPIALNIA',0],['BIURO',
   textC(on+' '+L('ŚWIATŁA WŁĄCZONE'),W/2,2,1,YEL);const per=S.n==3?6:3,cw=(W-8)/per;Lg.slice(0,per*2).forEach((l,i)=>{const c=i%per,r=Math.floor(i/per),cx=4+c*cw+cw/2,y=18+r*22;bulb(cx|0,y,l[1]?YEL:[50,50,56]);text3C(l[0].slice(0,S.n>2?7:9),cx|0,y+8,l[1]?WHT:DIM)})}
 function hAlarm(){const armed=true,mode=L('NOC');
   const shield=(cx,y,c)=>{for(let j=0;j<16;j++){const w=j<10?14:14-(j-10)*2.3;rect(cx-Math.round(w/2),y+j,Math.round(w),1,c)}};
-  if(one()){shield(32,4,armed?GRN:RED);textC(armed?L('UZBROJONY'):L('ROZBROJONY'),32,26,1,armed?GRN:RED);text3C(L('TRYB ')+mode,32,38,GRY);text3C(L('3 STREFY OK'),32,48,DIM);return}
+  if(one()){shield(32,4,armed?GRN:RED);textC(armed?L('UZBROJONY'):L('ROZBROJONY'),32,26,1,armed?GRN:RED);text3C(L('TRYB ')+mode,32,38,GRY);text3C(L('3 STREFY OK'),32,48,SOFT);return}
   shield(LX,14,armed?GRN:RED);text3C(armed?'✓':'',LX,20,K);const c=RF(),w=rwF();text3C(L('ALARM'),c,2,GRY);textC(armed?L('UZBROJONY'):L('ROZBROJONY'),c,12,fitK(L('UZBROJONY'),2,w),armed?GRN:RED);
   text3C(L('TRYB ')+mode+(S.n>2?' · '+L('OD 23:00'):''),c,34,WHT);text3C(S.n>2?L('DRZWI · OKNA · RUCH: OK'):L('WSZYSTKO OK'),c,46,GRN)}
 function hVac(){const pct=0.64,bat=82;
@@ -1365,9 +1369,11 @@ const heartI=(x,y,c)=>{disc(x+4,y+4,3,c);disc(x+10,y+4,3,c);for(let j=0;j<7;j++)
 const personI=(x,y,c)=>{disc(x+7,y+3,3,c);rect(x+2,y+8,11,6,c)};
 const camI=(x,y,c)=>{rect(x,y+2,16,11,c);disc(x+8,y+7,3,K);rect(x+11,y,4,2,c)};
 const liveB=(x,y)=>{rect(x,y,19,7,RED);text3('LIVE',x+2,y+1,WHT)};
-function statScr(src,col,icon,val,lab,delta,extra){const up=String(delta||'').startsWith('+');
-  if(one()){text3C(src,32,2,col);icon(24,11,col);textC(val,32,28,fitK(val,2,62),WHT);text3C(lab,32,44,GRY);if(delta)text3C(delta,32,53,up?GRN:RED);return}
-  icon(LX-8,10,col);text3C(src,LX,30,col);const c=RF(),w=rwF();text3C(lab,c,3,GRY);textC(val,c,13,fitK(val,S.n>2?3:2,w),WHT);if(delta)text3C(delta,c,40,up?GRN:RED);if(extra)text3C(extra,c,51,DIM)}
+function statScr(src,col,icon,val,lab,delta,extra){const up=String(delta||'').startsWith('+'),o=one(),c=o?32:RF(),w=o?62:rwF(),k=fitK(val,o?2:S.n>2?3:2,w),P=[];
+  if(o){P.push([5,y=>text3C(src,32,y,col)]);P.push([12,y=>icon(24,y,col),4])}else{vStack([[14,y=>icon(LX-8,y,col)],[5,y=>text3C(src,LX,y,col),7]])}
+  if(!o)P.push([5,y=>text3C(lab,c,y,GRY)]);P.push([7*k,y=>textC(val,c,y,k,WHT),o?5:6]);if(o)P.push([5,y=>text3C(lab,32,y,GRY),5]);
+  if(delta)P.push([5,y=>text3C(delta,c,y,up?GRN:RED),o?4:7]);if(extra&&!o)P.push([5,y=>text3C(extra,c,y,SOFT),4]);
+  if(o)vStack(P);else{const save=P;vStack(save)}}
 const YT=[230,40,40],TT=[40,220,220],IG=[230,80,160],TW=[150,90,250],XX=[200,200,205],LI=[40,120,220],PC=[160,90,220],ST=[90,160,230];
 function mYtSubs(){statScr('YOUTUBE',YT,playI,'12 480',L('SUBSKRYBENTÓW'),'+38 '+L('DZIŚ'),L('CEL 15 000'))}
 function mYtViews(){statScr('YOUTUBE',YT,playI,'3 214',L('WYŚWIETLEŃ DZIŚ'),'+12%',L('7 DNI: 19 870'))}
@@ -1391,11 +1397,14 @@ function mSocial(){const R=[['YOUTUBE',YT,'12,5K','+38'],['TIKTOK',TT,'48,2K','+
 function mGame(){if(one()){text3C('STEAM',32,2,ST);rect(20,12,24,14,ST);rect(24,16,4,6,K);rect(22,18,8,2,K);disc(38,17,2,K);disc(35,21,2,K);text3C(L('GRASZ'),32,32,WHT);text3C('2 H 14 MIN',32,42,GRY);return}
   rect(LX-12,14,24,14,ST);rect(LX-8,18,4,6,K);rect(LX-10,20,8,2,K);disc(LX+6,19,2,K);disc(LX+3,23,2,K);text3C('STEAM',LX,34,ST);const c=RF(),w=rwF();text3C(L('TERAZ GRASZ'),c,3,GRY);textF('CIVILIZATION VI',c,14,S.n>2?2:1,WHT,w);text3C(S.n>2?L('DZIŚ 2 H 14 MIN · TYDZIEŃ 9 H'):L('DZIŚ 2 H 14 MIN'),c,38,GRY)}
 // ===== wspólny układ ekranów informacyjnych: ikona po lewej, tytuł / duża wartość / 2 linie po prawej =====
+function vStack(P){const G=P.reduce((a,p,i)=>a+p[0]+(i?p[2]||4:0),0);let y=Math.max(1,Math.round((H-G)/2));P.forEach((p,i)=>{if(i)y+=p[2]||4;p[1](y);y+=p[0]})}   // [wysokość, rysuj(y), odstęp przed]
 function info(title,tc,icon,big,bc,l1,c1,l2,c2,bar){
   const fit1=(t,w)=>{let q=L(t);while(q&&tw3(q)>w)q=q.slice(0,q.lastIndexOf(' ')>0?q.lastIndexOf(' '):q.length-1).trim();return q};
-  if(one()){text3C(fit1(title,62),32,3,tc);textC(big,32,15,fitK(big,2,62),bc);if(l1)text3C(fit1(l1,62),32,37,c1||GRY);if(l2)text3C(fit1(l2,62),32,47,c2||DIM);if(bar!=null){rect(4,58,56,3,DIM);rect(4,58,Math.round(56*bar),3,bc)}return}
-  if(icon)icon(LX,26);const c=RF(),w=rwF();text3C(title,c,3,tc);textC(big,c,13,fitK(big,S.n>2?3:2,w),bc);
-  const fit=(t)=>fit1(t,w);if(l1)text3C(fit(l1),c,40,c1||GRY);if(l2)text3C(fit(l2),c,50,c2||DIM);if(bar!=null){rect(c-w/2,60,w,2,DIM);rect(c-w/2,60,Math.round(w*bar),2,bc)}}
+  const o=one(),c=o?32:RF(),w=o?62:rwF(),k=fitK(big,o?2:S.n>2?3:2,w),soft=x=>!x||x===DIM?SOFT:x,P=[];
+  if(title)P.push([5,y=>text3C(fit1(title,w),c,y,tc)]);P.push([7*k,y=>textC(big,c,y,k,bc),o?5:6]);
+  if(l1)P.push([5,y=>text3C(fit1(l1,w),c,y,c1||GRY),o?6:7]);if(l2)P.push([5,y=>text3C(fit1(l2,w),c,y,soft(c2)),4]);
+  if(bar!=null)P.push([3,y=>{rect(c-Math.round(w/2),y,w,3,DIM);rect(c-Math.round(w/2),y,Math.round(w*bar),3,bc)},5]);
+  if(!o&&icon)icon(LX,32);vStack(P)}
 // ikony 28×24 (środek cx,cy)
 const icCar=(cx,cy,c=[200,200,210])=>{rect(cx-12,cy-1,24,7,c);rect(cx-7,cy-6,14,6,c);rect(cx-5,cy-5,4,4,K);rect(cx+1,cy-5,4,4,K);disc(cx-7,cy+6,3,[60,60,66]);disc(cx+7,cy+6,3,[60,60,66]);px(cx+11,cy+1,YEL);px(cx-12,cy+1,RED)};
 const icTire=(cx,cy,c=[150,150,160])=>{disc(cx,cy,10,c);disc(cx,cy,6,K);disc(cx,cy,3,[90,90,96]);for(let a=0;a<8;a++)px(cx+Math.round(Math.cos(a*.785)*8),cy+Math.round(Math.sin(a*.785)*8),K)};
@@ -1470,7 +1479,7 @@ function tLast(){const R=[['S1','skm','23:41','GDAŃSK ŚRÓDM.'],['21','tb','23
   text3C(L('OSTATNIE KURSY DZIŚ'),W/2,2,[150,120,230]);R.forEach((r,i)=>{const y=14+i*14,bw=badge(4,y,r[0],r[1]);text(r[2],W-tw(r[2],1)-4,y+1,1,WHT);text3(r[3],bw+8,y+2,GRY)})}
 function tNight(){depKind(L('LINIE NOCNE'),d=>d.k=='night')}
 function tTimeline(){const D=DEPX.slice().sort((a,b)=>a.m-b.m).filter(d=>d.m<=30),y=one()?30:34,x0=4,w=W-8;text3C(L('NAJBLIŻSZE 30 MIN'),W/2,2,GRY);rect(x0,y,w,1,DIM);
-  for(let m=0;m<=30;m+=5){const x=x0+Math.round(w*m/30);rect(x,y-2,1,5,GRY);if(!one()||m%10==0)text3C(m+'',x,y+5,DIM)}
+  for(let m=0;m<=30;m+=5){const x=x0+Math.round(w*m/30);rect(x,y-2,1,5,GRY);if(!one()||m%10==0)text3C(m+'',x,y+5,SOFT)}
   D.slice(0,one()?4:8).forEach((d,i)=>{const x=x0+Math.round(w*d.m/30),up=i%2==0,yy=up?y-12-(i%4==0?0:0):y+14;rect(x,up?y-4:y+2,1,3,LC[d.k]);const bw=Math.max(9,tw3(d.l)+3);rect(Math.min(W-bw,Math.max(0,x-bw/2|0)),up?y-12:y+13,bw,7,LC[d.k]);text3(d.l,Math.min(W-bw,Math.max(0,x-bw/2|0))+1,(up?y-12:y+13)+1,WHT)})}
 function tBikes(){info(L('ROWERY MIEJSKIE'),GRY,icBike,'7',GRN,L('STACJA RACŁAWICKA'),WHT,L('2 ELEKTRYCZNE · 5 MIEJSC'),DIM)}
 function tAlerts(){const A=[['S1',L('ZASTĘPCZA ŚRÓDM.–OLIWA'),AMB],['21',L('OBJAZD UL. WIELKOPOLSKA'),AMB],['ZKM',L('NOWY ROZKŁAD OD 14.12'),CY]];
@@ -1506,6 +1515,10 @@ function tPlRadar(){const cx=32,cy=32,R=29,r=15;ring(cx,cy,R,[30,70,40]);ring(cx
 
 // Sport (TheSportsDB)
 function ballI(cx,cy,r){disc(cx,cy,r,WHT);disc(cx,cy,Math.floor(r/3)+1,K);for(let a=0;a<5;a++){const q=-Math.PI/2+a*2*Math.PI/5;disc(cx+Math.round(Math.cos(q)*r*.78),cy+Math.round(Math.sin(q)*r*.78),Math.max(1,Math.floor(r/5)),K)}}
+function pLive(){const m=Math.floor(t/60000)%90+1,hs=1,as=0,nh='SIARKA TARNOBRZEG',na='STAL RZESZÓW',sc=hs+':'+as,st=m+"'";
+  if(one()){text3C(nh.slice(0,15),32,4,WHT);textC(sc,32,14,2,GRN);text3C(na.slice(0,15),32,34,GRY);text3C(st,32,46,RED);if(Math.floor(t/500)%2)disc(32,57,2,RED);return}
+  if(Math.floor(t/500)%2)disc(6,6,2,RED);text3(S.lang=='en'?'LIVE':'NA ŻYWO',11,4,RED);text3C(st,W/2,4,WHT);textC(sc,W/2,14,S.n>2?4:3,GRN);
+  if(S.n>2){const k=Math.min(fitK(nh,2,W/2-8),fitK(na,2,W/2-8));textC(nh,W/4,46,k,WHT);textC(na,3*W/4,46,k,GRY)}else{text3C(nh,W/4,48,WHT);text3C(na,3*W/4,48,GRY)}}
 function pLast(){const lh='LECHIA GDAŃSK',la='CHROBRY GŁOGÓW',sc='1:3',rc=RED,res=S.lang=='en'?'LOSS':'PORAŻKA';
   if(one()){text3C(lh,32,3,WHT);textC(sc,32,13,2,rc);text3C(la,32,33,GRY);text3C(res,32,45,rc);text3C('05.12',32,55,GRY);return}
   const hw=(W-50)/2;text3C('POLISH I LIGA · 05.12',W/2,2,GRY);textC(sc,W/2,14,S.n>2?4:3,rc);
@@ -1521,7 +1534,7 @@ function fInfl(){info(L('INFLACJA'),GRY,icChart,'4,1%',AMB,L('LISTOPAD R/R'),WHT
 function fBudget(){const p=.68;info(L('BUDŻET MIESIĄCA'),GRY,icCoin,'3 400 ZŁ',GRN,L('ZOSTAŁO Z 5 000'),WHT,L('16 DNI DO KOŃCA'),DIM,p)}
 function fFuel(){const R=[['PB95','6,89',GRN],['ON','6,99',AMB],['LPG','3,05',CY]];
   if(one()){text3C(L('CENY PALIW'),32,2,GRY);R.forEach((r,i)=>{text3(r[0],4,14+i*14,GRY);text(r[1],60-tw(r[1],1),12+i*14,1,r[2])});return}
-  textC(S.n>2?L('CENY PALIW · ŚREDNIO'):L('CENY PALIW'),W/2,2,1,GRY);const cw=(W-8)/3;R.forEach((r,i)=>{const cx=4+cw*i+cw/2|0;text3C(r[0],cx,18,GRY);textC(r[1],cx,28,S.n>2?2:1,r[2]);text3C('ZŁ/L',cx,48,DIM)})}
+  textC(S.n>2?L('CENY PALIW · ŚREDNIO'):L('CENY PALIW'),W/2,2,1,GRY);const cw=(W-8)/3;R.forEach((r,i)=>{const cx=4+cw*i+cw/2|0;text3C(r[0],cx,18,GRY);textC(r[1],cx,28,S.n>2?2:1,r[2]);text3C('ZŁ/L',cx,48,SOFT)})}
 function fHeat(){const T=[['PKO','+1.2'],['PZU','-0.4'],['PKN','+2.1'],['KGH','-1.8'],['PEO','+0.6'],['CDR','+3.4'],['ALE','-0.9'],['LPP','+0.2'],['DNP','-2.3'],['SPL','+1.0'],['MBK','+0.4'],['CPS','-0.2']];
   const cols=one()?3:S.n==2?4:6,rows=Math.ceil(12/cols),cw=Math.floor(W/cols),ch=Math.floor((H-10)/rows);text3C(L('WIG20 · MAPA'),W/2,1,GRY);
   T.slice(0,cols*rows).forEach((tk,i)=>{const v=+tk[1],c=v>0?mix([0,60,20],GRN,Math.min(1,v/3)):mix([60,0,0],RED,Math.min(1,-v/3)),x=(i%cols)*cw,y=9+Math.floor(i/cols)*ch;rect(x+1,y+1,cw-2,ch-2,c);text3C(tk[0],x+cw/2|0,y+ch/2-5|0,WHT);if(!one())text3C(tk[1],x+cw/2|0,y+ch/2+1|0,WHT)})}
@@ -1561,7 +1574,7 @@ function dTwoWeeks(){const d=new Date(),dn=(d.getDay()+6)%7,start=new Date(d);st
 // Pogoda +5
 function wxWeek(){const F=[['PN',-1,-6,'cloud'],['WT',1,-3,'rain'],['ŚR',3,0,'rain'],['CZ',2,-1,'cloud'],['PT',0,-4,'sun'],['SO',-2,-8,'snow'],['ND',-1,-6,'sun']],n=one()?3:S.n==2?5:7,cw=Math.floor(W/n);
   F.slice(0,n).forEach((f,i)=>{const cx=i*cw+cw/2|0;text3C(L(f[0]),cx,2,i?GRY:AMB);wxIcon(f[3],cx+3,20,1);text3C(f[1]+'°',cx,42,WHT);text3C(f[2]+'°',cx,51,BLU)})}
-function wxTomorrow(){info(L('JUTRO'),GRY,(x,y)=>wxIcon('rain',x-12,y-10,1),'1° / -3°',WHT,L('DESZCZ ZE ŚNIEGIEM 70%'),CY,L('WIATR 25 KM/H'),DIM)}
+function wxTomorrow(){info(L('JUTRO'),GRY,(x,y)=>wxIcon('rain',x,y-4,2),'1° / -3°',WHT,L('DESZCZ ZE ŚNIEGIEM 70%'),CY,L('WIATR 25 KM/H'),DIM)}
 function wxDress(){info(L('JAK SIĘ UBRAĆ'),GRY,(x,y)=>{rect(x-7,y-8,14,16,BLU);rect(x-11,y-8,4,10,BLU);rect(x+7,y-8,4,10,BLU);rect(x-2,y-8,4,3,K)},L('KURTKA ZIMOWA'),CY,L('CZAPKA I RĘKAWICZKI'),WHT,L('ODCZUWALNA −8°C'),DIM)}
 function wxPress(){const P=[1018,1016,1014,1011,1009,1006,1004,1003],mx=1020,mn=1000;if(one()){text3C(L('CIŚNIENIE'),32,2,GRY);textC('1003',32,12,2,WHT);text3C('HPA ↘',32,30,AMB);P.forEach((v,i)=>i&&line(4+(i-1)*8,58-Math.round(16*(P[i-1]-mn)/(mx-mn)),4+i*8,58-Math.round(16*(v-mn)/(mx-mn)),AMB));return}
   text3C(L('CIŚNIENIE · 24 H'),W/2,2,GRY);textC('1003 HPA ↘',LX+4,14,1,AMB);const x0=8,w=W-16;P.forEach((v,i)=>i&&line(x0+Math.round(w*(i-1)/7),58-Math.round(26*(P[i-1]-mn)/(mx-mn)),x0+Math.round(w*i/7),58-Math.round(26*(v-mn)/(mx-mn)),AMB));if(S.n>2)text3C(L('SPADA – MOŻE PADAĆ'),RF(),14,WHT)}
@@ -1585,7 +1598,7 @@ function nNtp(){info(L('CZAS'),GRY,(x,y)=>{disc(x,y,9,WHT);disc(x,y,7,K);line(x,
 function nUpd(){info(L('AKTUALIZACJE'),GRY,icShield,L('AKTUALNA'),GRN,UPV,WHT,L('SPRAWDZONO DZIŚ 3:00'),DIM)}
 function nHeap(){info(L('PAMIĘĆ'),GRY,(x,y)=>{rect(x-10,y-6,20,12,GRN);for(let i=0;i<5;i++){rect(x-9+i*4,y-9,2,3,GRY);rect(x-9+i*4,y+6,2,3,GRY)}},'178 KB',GRN,'PSRAM 6,1 MB',WHT,L('NAJMNIEJ 142 KB'),DIM)}
 const CAT=[
-{id:'dash',pl:'Dashboard',en:'Dashboard',it:[['x_custom','Własny dashboard 1','Custom dashboard 1',()=>dashAuto(S.dashW)],['x_custom2','Własny dashboard 2','Custom dashboard 2',()=>dashAuto(S.dashW2||[])],['x_custom3','Własny dashboard 3','Custom dashboard 3',()=>dashAuto(S.dashW3||[])]].concat(DASH.map(([id,pl,en,cols])=>[id,pl,en,()=>dashDraw(cols)]))},
+{id:'dash',pl:'Dashboard',en:'Dashboard',it:[['x_custom','Własny dashboard 1','Custom dashboard 1',()=>dashAuto(S.dashW)],['x_custom2','Własny dashboard 2','Custom dashboard 2',()=>dashAuto(S.dashW2||[])],['x_custom3','Własny dashboard 3','Custom dashboard 3',()=>dashAuto(S.dashW3||[])]].concat(DASH.map(([id,pl,en,cols])=>[id,pl,en,()=>S.dashR&&S.dashR[id]&&S.dashR[id].length?dashAuto(S.dashR[id]):dashDraw(cols)]))},
 {id:'clk',pl:'Zegar',en:'Clock',it:[['c_big','Duże cyfry','Large digits',cBig],['c_bar','Z paskiem sekund','Seconds bar',sClock],['c_sec','Z sekundami','With seconds',cSec],['c_ana','Tarcza analogowa','Analog face',cAna],['c_ampm','12 h AM/PM','12 h AM/PM',cAmPm],['c_seg','Cyfry segmentowe','7-segment',cSeg],['c_bin','Binarny','Binary',cBin],['c_pong','Pong','Pong',sPong],['c_world','Strefy czasowe + lokalny','World clock + local',cWorld],['c_zones','Tylko wybrane strefy','Chosen zones only',cZones],['c_dots','Kropki: godziny i minuty','Dots: hours & minutes',cDots],['c_kid','Dzień i noc dla dziecka','Day & night for kids',cKid],['c_word','Zegar słowny','Word clock',cWord],['c_flip','Klapki','Flip clock',cFlip],['c_day','Doba na pasku','Day bar',cDayBar]]},
 {id:'date',pl:'Data',en:'Date',it:[['d_day','Dzień i tydzień','Day and week',sDate],['d_big','Duża data','Large date',dBig],['d_card','Kartka z kalendarza','Calendar page',dCard],['d_month','Kalendarz miesiąca','Month calendar',dMonth],['d_year','Tydzień i postęp roku','Week and year progress',dYear],['d_mprog','Postęp miesiąca','Month progress',dMonthProg],['d_hol','Najbliższe święto','Next holiday',dHol],['d_week','Do weekendu','To the weekend',dWeekend],['d_season','Pora roku','Season',dSeason],['d_moon','Faza księżyca','Moon phase',dMoon],['d_trade','Niedziela handlowa','Shopping Sunday',dTrade],['d_names','Imieniny','Name days',dNames],['d_quote','Myśl dnia','Quote of the day',dQuote],['d_free','Dni wolne','Days off',dFree],['d_2w','Dwa tygodnie','Two weeks',dTwoWeeks]]},
 {id:'wx',pl:'Pogoda',en:'Weather',it:[['w_now','Teraz + min/max','Now + min/max',sWx],['w_big','Duża temperatura','Large temperature',wBig],['w_feel','Odczuwalna i UV','Feels like & UV',wFeel],['w_hour','Wykres 12 h','12 h chart',wHour],['w_fc','Prognoza dni','Daily forecast',sFc],['w_rain','Szansa opadów','Rain chance',wRain],['w_wind','Wiatr','Wind',wWind],['w_hum','Wilgotność i ciśnienie','Humidity & pressure',wHum],['w_air','Jakość powietrza','Air quality',sAir],['w_sun','Wschód i zachód','Sunrise & sunset',sSun],['w_week','Prognoza 7 dni','7-day forecast',wxWeek],['w_tmrw','Jutro','Tomorrow',wxTomorrow],['w_dress','Jak się ubrać','What to wear',wxDress],['w_press','Ciśnienie – wykres','Pressure chart',wxPress],['w_snow','Śnieg','Snow',wxSnowD]]},
@@ -1593,7 +1606,7 @@ const CAT=[
 {id:'media',pl:'Media i social',en:'Media & social',it:[['m_spot','Spotify – okładka i utwór','Spotify – cover & track',mSpot],['h_music','Teraz gra – korektor','Now playing – equalizer',sMusic],['m_yt','YouTube – subskrybenci','YouTube – subscribers',mYtSubs],['m_ytv','YouTube – wyświetlenia dziś','YouTube – views today',mYtViews],['m_ytn','YouTube – nowy film','YouTube – new video',mYtNew],['m_ytl','YouTube – transmisja na żywo','YouTube – live',mYtLive],['m_goal','Cel kanału','Channel goal',mMilestone],['m_tt','TikTok – obserwujący','TikTok – followers',mTtFol],['m_ttl','TikTok – polubienia','TikTok – likes',mTtLikes],['m_ig','Instagram – obserwujący','Instagram – followers',mIgFol],['m_igp','Instagram – ostatni post','Instagram – last post',mIgPost],['m_tw','Twitch – na żywo','Twitch – live',mTwitch],['m_x','X – obserwujący','X – followers',mXFol],['m_li','LinkedIn','LinkedIn',mLiFol],['m_pod','Podcast – nowy odcinek','Podcast – new episode',mPodcast],['m_soc','Social media – podsumowanie','Social media – summary',mSocial],['m_game','Steam – teraz grasz','Steam – now playing',mGame]]},
 {id:'home',pl:'Dom',en:'Home',it:[['h_shop','Lista zakupów','Shopping list',hShop],['h_chores','Obowiązki domowe','Chores',hChores],['h_heat','Ogrzewanie','Heating',hHeat],['h_solar','Fotowoltaika','Solar',hSolar],['h_doors','Drzwi i okna','Doors & windows',hDoors],['h_lights','Światła','Lights',hLights],['h_alarm','Alarm','Alarm',hAlarm],['h_vac','Odkurzacz','Robot vacuum',hVac],['h_commute','Dojazd do pracy','Commute',hCommute],['h_pomo','Pomodoro','Pomodoro',hPomo],['h_power','Prąd w domu','Home power',sHome],['h_trash','Wywóz śmieci','Waste collection',sTrash],['h_parcel','Paczka','Parcel',sParcel],['h_wateru','Zużycie wody','Water use',hWater],['h_bills','Rachunki','Bills',hBills]]},
 {id:'fin',pl:'Finanse',en:'Finance',it:[['f_fx','Kursy walut (lista)','Exchange rates (list)',sFx],['f_fx1','Waluta z wykresem 30 dni','Currency 30-day chart',fFx1],['f_conv','Przelicznik 100 → zł','Converter 100 → PLN',fFxConv],['f_stk','Akcje: pasek','Stocks ticker',sStk],['f_stk1','Spółka z wykresem','Stock with chart',fStk1],['f_wig','Indeks WIG20','WIG20 index',fWig],['f_crypto','Kryptowaluty','Crypto',fCrypto],['f_gold','Metale szlachetne','Precious metals',fGold],['f_btc1','Bitcoin z wykresem','Bitcoin with chart',fBtc1],['f_port','Portfel','Portfolio',fPort],['f_heat','WIG20 – mapa','WIG20 heatmap',fHeat],['f_rates','Stopy procentowe','Interest rates',fRates],['f_infl','Inflacja','Inflation',fInfl],['f_budget','Budżet miesiąca','Monthly budget',fBudget],['f_fuel','Ceny paliw','Fuel prices',fFuel]]},
-{id:'sport',pl:'Sport',en:'Sport',it:[['p_last','Ostatni wynik','Last result',pLast],['p_next','Następny mecz','Next match',pNext]]},
+{id:'sport',pl:'Sport',en:'Sport',it:[['p_live','Mecz na żywo','Live match',pLive],['p_last','Ostatni wynik','Last result',pLast],['p_next','Następny mecz','Next match',pNext]]},
 {id:'car',pl:'Motoryzacja',en:'Car',it:[['a_ev','Ładowanie auta','EV charging',sEv],['a_srv','Serwis auta','Car service',sService],['a_fuel','Paliwo i zasięg','Fuel & range',aFuel],['a_tires','Ciśnienie w oponach','Tyre pressure',aTires],['a_swap','Zmiana opon','Tyre change',aTireSwap],['a_ins','Ubezpieczenie','Insurance',aIns],['a_insp','Przegląd techniczny','Inspection',aInspect],['a_oil','Wymiana oleju','Oil change',aOil],['a_km','Przebieg','Mileage',aMileage],['a_cost','Koszty auta','Car costs',aCost],['a_wash','Pogoda na myjnię','Car wash weather',aWash],['a_frost','Szron na szybach','Frost on windows',aWindow],['a_vign','Winiety','Vignettes',aVignette],['a_park','Bilet parkingowy','Parking ticket',aParkTicket],['a_trip','Trasa wyjazdu','Trip route',aTrip],['a_evr','Zasięg EV','EV range',aEvRange]]},
 {id:'cd',pl:'Odliczanie i wydarzenia',en:'Countdowns & events',it:[['o_next','Najbliższe wydarzenie','Next event',oNext],['o_list','Lista wydarzeń','Event list',oList],['o_bday','Urodziny','Birthday',oBday],['o_today','Dziś świętujemy','Celebrating today',oToday],['o_trip','Wyjazd','Trip',oTrip],['o_bar','Pasek do wydarzenia','Event progress bar',oBar],['o_work','Do końca pracy','End of work',oWork],['o_xmas','Do Wigilii','To Christmas Eve',sCd],['o_easter','Do Wielkanocy','To Easter',oEaster],['o_ny','Do Sylwestra','To New Year',sNY],['o_vac','Do urlopu','To holidays',oVac],['o_pay','Do wypłaty','To payday',oPay],['o_fri','Do piątku 15:00','To Friday 15:00',oFriday],['o_summer','Do lata','To summer',oSummer],['o_anniv','Rocznica','Anniversary',oAnniv]]},
 {id:'wall',pl:'Tapety z logo',en:'Logo wallpapers',it:[['t_logo','Logo i napis','Logo & wordmark',wLogo],['t_grid','Kropki – fala','Dot wave',wGrid],['t_pulse','Logo – puls','Logo pulse',wPulse],['t_rain','Spadające kropki','Falling dots',wRainLogo],['t_border','Ramka świetlna','Light frame',wBorder],['t_night','Nocne niebo','Night sky',wNight],['t_plasma','Plazma','Plasma',wPlasma],['t_code','Deszcz kodu','Code rain',wCode],['t_fire','Ogień','Fire',wFire],['t_snow','Śnieg','Snowfall',wSnowfall],['t_warp','Gwiazdy – lot','Star warp',wWarp],['t_aurora','Zorza','Aurora',wAurora],['t_life','Gra w życie','Game of life',wLife],['t_bounce','Odbijające się logo','Bouncing logo',wBounce],['t_eq','Korektor – tapeta','Equalizer wallpaper',wEqualizer],['t_min','Minimalny zegar','Minimal clock',wMinimal]]},
@@ -1797,7 +1810,7 @@ if(document.documentElement.classList.contains('embed')){
   addEventListener('message',e=>{const m=e.data||{};if(m.type!='dd-set')return;
     if(m.n)S.n=m.n;if(m.lang){setLang(m.lang)}if(m.theme)S.theme=m.theme;if(m.dur)S.dur=m.dur;if(m.bri)S.bri=m.bri;if(m.on){S.on=new Set(m.on)}if(m.gon){CAT.forEach(g=>S.gon[g.id]=!m.gon.includes(g.id))}
     if('gar' in m)S.gar=m.gar;if(m.boot)S.bootStyle=m.boot;if(m.fx)S.fx=m.fx;if(m.stk)S.stk=m.stk;if(m.cr)S.cr=m.cr;if(m.met)S.met=m.met;if(m.pingHost)S.pingHost=m.pingHost;for(const k in VCC)delete VCC[k];if(m.ld)S.ld=Object.assign(S.ld,m.ld);if(m.trash)S.trash=m.trash;if(m.trashDates)S.trashDates=m.trashDates;if(m.tr)S.tr=m.tr;if(m.kid)S.kid=Object.assign(S.kid,m.kid);if('listDays' in m)S.listDays=m.listDays;if(m.locs&&m.locs.length)S.locs=m.locs;if('wxCycle' in m)S.wxCycle=m.wxCycle;if('tradeMark' in m)S.tradeMark=m.tradeMark;if(m.cdDays)S.cdDays=m.cdDays;if('autoBri' in m)S.autoBri=m.autoBri;
-    if(m.wz)S.wz=m.wz;if(m.dashW)S.dashW=m.dashW;if(m.trashLocs)S.trashLocs=m.trashLocs;if(m.shop)S.shop=m.shop;if(m.chores)S.chores=m.chores;if(m.dashW2)S.dashW2=m.dashW2;if(m.dashW3)S.dashW3=m.dashW3;if(m.commute)S.commute=m.commute;if(m.alert){UNI.alert=m.alert}if(m.ring)UNI.ring=m.ring;if(m.deps)UNI.deps=m.deps;if(m.depStop)UNI.stop=String(m.depStop);if(m.depWalk!=null)UNI.walk=+m.depWalk;if(m.depLines!=null)UNI.lines=String(m.depLines);
+    if(m.wz)S.wz=m.wz;if(m.dashW)S.dashW=m.dashW;if(m.trashLocs)S.trashLocs=m.trashLocs;if(m.shop)S.shop=m.shop;if(m.chores)S.chores=m.chores;if(m.dashW2)S.dashW2=m.dashW2;if(m.dashW3)S.dashW3=m.dashW3;if(m.dashR)S.dashR=m.dashR;if(m.commute)S.commute=m.commute;if(m.alert){UNI.alert=m.alert}if(m.ring)UNI.ring=m.ring;if(m.deps)UNI.deps=m.deps;if(m.depStop)UNI.stop=String(m.depStop);if(m.depWalk!=null)UNI.walk=+m.depWalk;if(m.depLines!=null)UNI.lines=String(m.depLines);
     if(m.knob){const R=rotList(),cur=window.__curId;if(m.knob=='bri+'||m.knob=='bri-'){S.bri=Math.max(5,Math.min(100,S.bri+(m.knob=='bri+'?10:-10)));KNOB={t:Date.now(),kind:'bri'}}else{let i=R.indexOf(cur);i=(i+(m.knob=='next'?1:-1)+R.length)%R.length;S.scr=R[i];KNOB={t:Date.now(),kind:m.knob,v:R[i]}}}if(m.uni)Object.assign(UNI,m.uni);if(m.who&&m.who.length)UNI.who=m.who.map((q,i)=>[q.n,i<2?1:0]);if(m.ev)S.ev=m.ev;if('ha' in m)S.ha=m.ha;if('sens' in m)S.sens=m.sens;if(m.city)WX.city=m.city.toUpperCase();
     if(m.stop)S.stop=m.stop;if(m.tol)S.tol=m.tol;
     if('scr' in m){S.scr=m.scr||'rot';S.bootT=0;snow=[]}

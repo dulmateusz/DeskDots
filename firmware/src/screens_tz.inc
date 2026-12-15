@@ -18,7 +18,7 @@ static Zt zoneNow(const String& iana) { Zt z{"", 0, 0, false}; int sl = iana.las
 static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { out[n++] = {cityU().substring(0, 10), now.tm_hour, now.tm_min, true}; }
   String l = cfg.zones + ","; while (l.length() && n < mx) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (z.length()) { Zt q = zoneNow(z); if (q.ok) out[n++] = q; } } return n; }
 static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else { disc(cx, cy, 4, RGB{220,220,200}); disc(cx + 2, cy - 1, 3, BLK); } }
-static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if (!n) { textC(T("DODAJ STREFY","ADD TIME ZONES"), W / 2, 22, 1, GRY); text3C(T("USTAWIENIA EKRANÓW → CZAS","SCREEN SETTINGS → TIME"), W / 2, 38, DIM); return; }
+static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if (!n) { textC(T("DODAJ STREFY","ADD TIME ZONES"), W / 2, 22, 1, GRY); text3C(T("USTAWIENIA EKRANÓW → CZAS","SCREEN SETTINGS → TIME"), W / 2, 38, SOFT); return; }
   int per = one() ? 2 : min(n, cfg.panels == 2 ? 2 : 3), pages = (n + per - 1) / per, pg = pages > 1 ? (t / 3000) % pages : 0, cnt = min(per, n - pg * per);
   for (int j = 0; j < cnt; j++) { int i = pg * per + j; Zt& z = Z[i]; bool day = z.h >= 6 && z.h < 20; RGB col = i == 0 && first ? clkCol() : AMB; String hm = pad2(z.h) + ":" + pad2(z.m);
     if (one()) { int y = j * 32; text3(fit3(z.lab, 44), 3, y + 3, i == 0 && first ? WHT : GRY); dayNight(56, y + 5, day); textC(hm, 32, y + 12, 2, col); if (j) for (int x = 4; x < 60; x += 3) px(x, 31, DIM); continue; }

@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.001512.1304.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.001512.1322.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -178,7 +178,7 @@ struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, 
   String newName; uint32_t newAt = 0, at = 0; };
 extern Uni uni; void uniLoop(); void uniForce();
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
-struct SportT { String id, name, lh, la, nh, na, lg; int hs = -1, as = -1; long ld = 0; time_t nt = 0; bool ok = false; };
+struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
 extern SportT sport[3]; extern int sportN; void sportLoop();
 // Dom z Home Assistant: listy encji z panelu (ogrzewanie, światła, drzwi i okna, alarm, odkurzacz, fotowoltaika, prąd)
 struct HaE { String id, name, st; float a = NAN, b = NAN; };   // a/b: np. temperatura bieżąca/zadana, bateria, moc

@@ -1,6 +1,6 @@
 // ======================= Dom: Home Assistant (encje wybrane w panelu) =======================
-static bool haReady(const char* what, int n) { if (!cfg.haUrl.length()) { textC("HOME ASSISTANT", W / 2, 18, 1, GRY); text3C(T("PODŁĄCZ: CZUJNIKI → HOME ASSISTANT","CONNECT: SENSORS → HOME ASSISTANT"), W / 2, 34, DIM); return false; }
-  if (!n) { textC(what, W / 2, 18, 1, GRY); text3C(T("WYBIERZ ENCJE W PANELU","PICK ENTITIES IN PANEL"), W / 2, 34, DIM); return false; } return true; }
+static bool haReady(const char* what, int n) { if (!cfg.haUrl.length()) { textC("HOME ASSISTANT", W / 2, 18, 1, GRY); text3C(T("PODŁĄCZ: CZUJNIKI → HOME ASSISTANT","CONNECT: SENSORS → HOME ASSISTANT"), W / 2, 34, SOFT); return false; }
+  if (!n) { textC(what, W / 2, 18, 1, GRY); text3C(T("WYBIERZ ENCJE W PANELU","PICK ENTITIES IN PANEL"), W / 2, 34, SOFT); return false; } return true; }
 static bool isOpen(const String& s) { return s == "on" || s == "open" || s == "opening" || s == "unlocked" || s == "unlocking"; }
 static String nm8(const String& s, int w) { return fit3(s, w); }
 static void hHeat() { int n = home.heatN; if (!haReady(T("OGRZEWANIE","HEATING"), n)) return; RGB H{255,120,60};
@@ -25,7 +25,7 @@ static void hAlarm() { HaE& e = home.alarm; if (!haReady("ALARM", e.id.length())
   RGB c = trig ? RED : armed ? GRN : pend ? AMB : RGB{200,200,210}; String s = trig ? T("ALARM!","ALARM!") : armed ? T("UZBROJONY","ARMED") : pend ? T("UZBRAJANIE","ARMING") : T("ROZBROJONY","DISARMED");
   String mode = e.st == "armed_night" ? T("NOC","NIGHT") : e.st == "armed_away" ? T("POZA DOMEM","AWAY") : e.st == "armed_home" ? T("W DOMU","HOME") : e.st == "armed_vacation" ? T("URLOP","VACATION") : "";
   if (trig && (t / 300) % 2) rect(0, 0, W, H, RGB{90,0,0});
-  if (one()) { shieldI(32, 4, c); textC(s, 32, 26, 1, c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, 32, 38, GRY); text3C(nm8(e.name, 62), 32, 50, DIM); return; }
+  if (one()) { shieldI(32, 4, c); textC(s, 32, 26, 1, c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, 32, 38, GRY); text3C(nm8(e.name, 62), 32, 50, SOFT); return; }
   shieldI(24, 14, c); int cx = RF(), w = rwF(); text3C(nm8(e.name, w), cx, 2, GRY); textC(s, cx, 12, fitK(s, 2, w), c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, cx, 34, WHT);
   int open = 0; for (int i = 0; i < home.doorN; i++) open += isOpen(home.door[i].st); if (home.doorN) text3C(open ? String(open) + T(" OTWARTE"," OPEN") : String(T("DRZWI I OKNA OK","DOORS & WINDOWS OK")), cx, 46, open ? AMB : GRN); }
 static void hVac() { HaE& e = home.vac; if (!haReady(T("ODKURZACZ","VACUUM"), e.id.length())) return; String st = e.st;

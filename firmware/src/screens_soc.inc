@@ -1,5 +1,5 @@
 // ======================= Social: Twitch, Steam, podcast =======================
-static void needKey(const char* nm, const char* where) { textC(nm, W / 2, 16, 2, GRY); text3C(where, W / 2, 40, DIM); }
+static void needKey(const char* nm, const char* where) { textC(nm, W / 2, 16, 2, GRY); text3C(where, W / 2, 40, SOFT); }
 static void icTwitch(int cx, int cy) { RGB c{145,70,255}; rect(cx - 9, cy - 9, 18, 15, c); rect(cx - 6, cy - 6, 12, 9, BLK); rect(cx - 3, cy - 4, 2, 4, c); rect(cx + 2, cy - 4, 2, 4, c); rect(cx - 4, cy + 6, 4, 4, c); }
 static void icPad(int cx, int cy) { RGB c{102,192,244}; rect(cx - 12, cy - 6, 24, 13, c); rect(cx - 8, cy - 3, 2, 7, BLK); rect(cx - 10, cy - 1, 6, 2, BLK); disc(cx + 6, cy - 2, 1, BLK); disc(cx + 9, cy + 1, 1, BLK); }
 static void icMic(int cx, int cy) { RGB c{180,90,255}; rect(cx - 3, cy - 10, 7, 12, c); disc(cx, cy - 10, 3, c); disc(cx, cy + 2, 3, c); rect(cx, cy + 4, 1, 5, GRY); rect(cx - 4, cy + 9, 9, 1, GRY); }

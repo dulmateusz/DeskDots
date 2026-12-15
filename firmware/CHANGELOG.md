@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1322.001
+- Wyśrodkowanie w pionie: ekrany z ikoną i tekstem (YouTube, finanse, auto, garaż, sieć i inne) układają blok treści na środku – tak samo w symulatorze i w urządzeniu. Listy z małą liczbą pozycji (odjazdy, światła, drzwi, punkty dostępowe…) też są wyśrodkowane. Przygaszony tekst jest teraz czytelny (był prawie niewidoczny).
+- YouTube: pod liczbą subskrybentów cel kanału.
+- Sport: nowy ekran „Mecz na żywo” – od 10 min przed meczem do jego końca co minutę wynik, minuta albo PRZERWA (TheSportsDB); po meczu wynik przechodzi do „Ostatni wynik”. Gdy nic nie gra – kiedy następny mecz. Wyszukiwanie drużyn ignoruje przecinki i mówi, gdy nic nie znalazło.
+- Dashboardy: gotowe dashboardy można zmieniać jak własne (rozwiń, wybierz kafelki, „Przywróć” wraca do oryginału; usunąć się ich nie da). Własne dodajesz przyciskiem „+ Dodaj własny dashboard” (do 3) i usuwasz „Usuń dashboard”.
+
 ## 26.001512.1304.001
 - Repozytorium: github.com/dulmateusz/DeskDots (publiczne). Każda nowa wersja z tagiem v… jest budowana przez GitHub Actions i wystawiana jako wydanie.
 - Aktualizacje: urządzenie domyślnie sprawdza wydania DeskDots na GitHubie (minutę po starcie i raz na dobę). Bez „Instaluj samo” tylko pokazuje, że jest nowa wersja; „off” w adresie wyłącza sprawdzanie.

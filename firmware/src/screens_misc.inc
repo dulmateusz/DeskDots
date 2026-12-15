@@ -85,7 +85,7 @@ static void sQr() { String u = "http://" + WiFi.localIP().toString(); qrDraw(u, 
   textC(host, c, 10, fitK(host, cfg.panels == 3 ? 2 : 1, w), AMB); text3C(T("ZESKANUJ TELEFONEM","SCAN WITH PHONE"), c, 32, GRY); textC(WiFi.localIP().toString(), c, 48, 1, CY); }
 static void sSig() { rssiSample(); int last = rssiN ? rssiH[rssiN - 1] : WiFi.RSSI(); String s = String(last) + " dBm";
   if (!one()) text(T("SYGNAŁ","SIGNAL"), 2, 2, 1, GRY); text(s, one() ? 32 - tw(s, 1) / 2 : W - tw(s, 1) - 2, one() ? 4 : 2, 1, rssiCol(last));
-  if (rssiN < 2) { text3C(T("ZBIERAM POMIARY CO 30 S","SAMPLING EVERY 30 S"), W / 2, 34, DIM); return; } int x0 = 2, x1 = W - 3, y0 = 16, y1 = 56;
+  if (rssiN < 2) { text3C(T("ZBIERAM POMIARY CO 30 S","SAMPLING EVERY 30 S"), W / 2, 34, SOFT); return; } int x0 = 2, x1 = W - 3, y0 = 16, y1 = 56;
   for (int i = 0; i < rssiN - 1; i++) { auto Y = [&](int r) { return y1 - (y1 - y0) * (constrain(r, -90, -30) + 90) / 60.0f; }; line(x0 + (x1 - x0) * i / (float)(rssiN - 1), Y(rssiH[i]), x0 + (x1 - x0) * (i + 1) / (float)(rssiN - 1), Y(rssiH[i + 1]), rssiCol(rssiH[i + 1])); }
   text3(String(rssiN / 2) + T(" MIN"," MIN"), 2, 59, RGB{90,90,96}); text3(T("TERAZ","NOW"), W - 22, 59, RGB{90,90,96}); }
 static void sNet() { String ssid = WiFi.SSID(); ssid.toUpperCase(); String L[5][2] = {{"SSID", ssid}, {T("KANAŁ","CH"), String(WiFi.channel())}, {"MAC", WiFi.macAddress()}, {"GW", WiFi.gatewayIP().toString()}, {"DNS", WiFi.dnsIP().toString()}};
