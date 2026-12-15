@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.2353.001
+- Czujniki: kolejność Ogólne → Historia czujników → Jak podłączyć czujnik (zwijane), potem katalog i karty czujników.
+- Czuwanie: usunięty powtórzony nagłówek „Czuwanie” w karcie.
+
 ## 26.001512.2351.001
 - Demo: pobór prądu (moc, prąd, napięcie, zużycie dziś) liczony z tego, co aktualnie świeci na ekranie – ok. 15 W na panel przy pełnej bieli + ok. 1,2 W sterownik, z uwzględnieniem jasności. Na urządzeniu z INA260 – prawdziwy pomiar.
 
