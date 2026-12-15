@@ -47,6 +47,6 @@ static void mTt() { socHa(0, "TIKTOK", RGB{255,40,90}, T("OBSERWUJĄCYCH","FOLLO
 static void mIg() { socHa(1, "INSTAGRAM", RGB{225,70,160}, T("OBSERWUJĄCYCH","FOLLOWERS")); }
 static void mX() { socHa(2, "X", WHT, T("OBSERWUJĄCYCH","FOLLOWERS")); }
 static void mLi() { socHa(3, "LINKEDIN", RGB{40,120,200}, T("KONTAKTÓW","CONNECTIONS")); }
-static void nUpd2() { if (!(X()["updUrl"] | "")[0]) { nUpd(); return; }
+static void nUpd2() { if (String(X()["updUrl"] | "") == "off") { nUpd(); return; }
   info(T("AKTUALIZACJA","UPDATE"), GRY, icShield, ext.updNew ? T("JEST NOWA","NEW VERSION") : T("AKTUALNA","UP TO DATE"), ext.updNew ? AMB : GRN, ext.updNew ? ext.updVer : String(FW_VERSION), WHT,
     ext.updErr.length() ? String(T("BŁĄD ","ERROR ")) + ext.updErr : String(T("SPRAWDZANE CO DOBĘ","CHECKED DAILY")), GRY); }

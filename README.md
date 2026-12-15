@@ -14,11 +14,13 @@ Po wypchnięciu tagu `v…` (albo ręcznym uruchomieniu „Wydanie firmware” w
 - `deskdots_full.bin` – pełny obraz do pierwszego wgrania od adresu 0x0,
 - `deskdots.json` – manifest: `{"version": "...", "url": ".../firmware.bin"}`.
 
-W panelu urządzenia: **Ustawienia → Aktualizacja → Adres pliku z wersją** wpisz
+Urządzenie domyślnie sprawdza
 
 ```
-https://github.com/WLASCICIEL/deskdots/releases/latest/download/deskdots.json
+https://github.com/dulmateusz/DeskDots/releases/latest/download/deskdots.json
 ```
+
+(inny adres albo „off” – w panelu: **Ustawienia → Aktualizacja**).
 
 Urządzenie sprawdza go minutę po starcie i raz na dobę; z opcją „Instaluj samo” samo wgrywa nowszą wersję.
 

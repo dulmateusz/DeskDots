@@ -5,6 +5,7 @@
 #include <HTTPUpdate.h>
 #include <ArduinoJson.h>
 Extras ext;
+static const char* DEF_UPD = "https://github.com/dulmateusz/DeskDots/releases/latest/download/deskdots.json";   // wydania z GitHuba (Actions)
 static JsonDocument& XE() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 static bool onScr(const char* id) { return ("," + cfg.on).indexOf(String(",") + id) >= 0; }
 static void names() {
@@ -35,7 +36,7 @@ static void alerts() {
 static uint64_t verKey(const String& v) { if (v.length() < 18) return 0; int rr = v.substring(0, 2).toInt(), dd = v.substring(5, 7).toInt(), mm = v.substring(7, 9).toInt(), hh = v.substring(10, 12).toInt(), mi = v.substring(12, 14).toInt(), n = v.substring(15).toInt();
   return ((((((uint64_t)rr * 100 + mm) * 100 + dd) * 100 + hh) * 100 + mi) * 1000) + n; }
 void updCheckNow(bool install) {
-  String url = XE()["updUrl"] | ""; if (!url.length()) { ext.updErr = "NO URL"; return; } HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
+  String url = XE()["updUrl"] | ""; if (!url.length()) url = DEF_UPD; if (url == "off") { ext.updErr = "OFF"; return; } if (!url.length()) { ext.updErr = "NO URL"; return; } HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
   h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(8000); int c = h.GET(); if (c != 200) { ext.updErr = "HTTP " + String(c); h.end(); return; }
   JsonDocument d; if (deserializeJson(d, h.getStream())) { ext.updErr = "JSON"; h.end(); return; } h.end();
   ext.updVer = d["version"] | ""; ext.updUrl = d["url"] | ""; ext.updNew = verKey(ext.updVer) > verKey(FW_VERSION) && ext.updUrl.length(); ext.updErr = ""; ext.updAt = millis();
@@ -52,5 +53,5 @@ void extrasLoop() {
   if ((onScr("d_names") || onScr("x_main") || onScr("x_family")) && ext.namesDay != a.tm_yday && (!tN || m - tN > 600000UL)) { tN = m; names(); return; }
   if (onScr("t_bike") && (!tB || m - tB > 120000UL)) { tB = m; bikes(); return; }
   if (onScr("t_alert") && (!tA || m - tA > 600000UL)) { tA = m; alerts(); return; }
-  if ((XE()["updUrl"] | "")[0] && ((!tU && m > 60000UL) || (tU && m - tU > 86400000UL))) { tU = m; updCheckNow(XE()["updAuto"] | false); return; }
+  if (String(XE()["updUrl"] | "") != "off" && ((!tU && m > 60000UL) || (tU && m - tU > 86400000UL))) { tU = m; updCheckNow(XE()["updAuto"] | false); return; }
 }

@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1304.001
+- Repozytorium: github.com/dulmateusz/DeskDots (publiczne). Każda nowa wersja z tagiem v… jest budowana przez GitHub Actions i wystawiana jako wydanie.
+- Aktualizacje: urządzenie domyślnie sprawdza wydania DeskDots na GitHubie (minutę po starcie i raz na dobę). Bez „Instaluj samo” tylko pokazuje, że jest nowa wersja; „off” w adresie wyłącza sprawdzanie.
+
 ## 26.001512.1249.001
 - Przygotowanie do publicznego repozytorium na GitHubie: z kodu, panelu i symulatora usunięte prywatne dane (adresy wywozu śmieci, imiona, auto, plan wyjazdu) – zastąpione przykładami. Bez adresu w panelu urządzenie niczego nie pobiera.
 - Twoje ustawienia są w osobnym pliku DeskDots_moje_ustawienia.json (poza repozytorium) – w panelu: Ustawienia → Kopia zapasowa → Wczytaj, potem Zapisz.
