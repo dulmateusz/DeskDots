@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.2346.001
+- Czujniki: karta „Ogólne” na samej górze, pod nią „Historia czujników” – teraz zwijana jak pozostałe karty (domyślnie zwinięta).
+
 ## 26.001512.2344.001
 - Aktualizacja: panel, symulator i firmware w tej samej wersji (zawiera zmiany 2110–2342: historia czujników z poziomami do 5 lat, obecność i pobór w historii, °F na wyświetlaczu, zegar słowny EN, INA260, ustawienia wykresów historii).
 
