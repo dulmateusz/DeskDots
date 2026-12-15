@@ -47,38 +47,65 @@ static void wBorder() { int per = 2 * (W + H) - 4, pos = t / 60; for (int i = 0;
     if (i < W) { x = i; y = 0; } else if (i < W + H - 1) { x = W - 1; y = i - W + 1; } else if (i < 2 * W + H - 2) { x = W - 1 - (i - W - H + 2); y = H - 1; } else { x = 0; y = H - 1 - (i - 2 * W - H + 3); }
     px(x, y, on ? ((i / 3) % 2 ? LG : LY) : RGB{30,30,32}); }
   int k = one() ? 1 : W > 128 ? 3 : 2; textC("DESKDOTS", W / 2, 32 - (7 * k) / 2 - (one() ? 4 : 0), k, WHT); if (one()) logoDots(32, 46, 2); }
-static void wNight() { for (int i = 0; i < cfg.panels * 14; i++) { int x = (i * 53) % W, y = (i * 29) % 40 + 2; float tw2 = 0.5f + 0.5f * sinf(t / 700.0f + i); px(x, y, mixc(BLK, RGB{200,200,220}, 0.2f + 0.5f * tw2)); }
+static float hh(int i) { float v = sinf(i * 12.9898f + 78.233f) * 43758.5453f; return v - floorf(v); }
+static inline void pxf(float x, float y, RGB c) { px((int)lroundf(x), (int)lroundf(y), c); }
+static const RGB OR{240,130,20}, OR2{150,40,0};
+// nocne niebo: migoczące gwiazdy, księżyc sunie po niebie, co kilka sekund spadająca gwiazda
+static void wNight() { for (int i = 0; i < cfg.panels * 20; i++) { float x = hh(i) * W, y = hh(i + 50) * 44, tw = max(0.0f, sinf(t / (500.0f + hh(i + 9) * 900) + i * 1.7f)); pxf(x, y, mixc(BLK, i % 9 ? RGB{210,210,225} : LY, 0.15f + 0.85f * tw * tw)); }
+  float mx = fmodf(t / 400.0f, W + 40) - 20, my = 10 + sinf(t / 6000.0f) * 3; disc(lroundf(mx), lroundf(my), 4, RGB{200,190,140}); disc(lroundf(mx) + 2, lroundf(my) - 1, 4, BLK);
+  uint32_t P = 7000; float ph = (t % P) / (float)P; if (ph < 0.14f) { float q = ph / 0.14f; int n = t / P; float sx = hh(n) * W * 0.7f + W * 0.2f, sy = 2 + hh(n + 3) * 10, x = sx - q * 40, y = sy + q * 18;
+    for (int k = 0; k < 8; k++) pxf(x + k * 2, y - k * 0.9f, mixc(BLK, RGB{255,240,200}, (1 - k / 8.0f) * (1 - q * 0.6f))); }
   logoDots(W - 16, 52, 2); textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), one() ? 32 : W / 2, one() ? 22 : 24, one() ? 1 : 2, RGB{150,150,160}); }
 static void wPlasma() { for (int y = 0; y < H; y++) for (int x = (y & 1); x < W; x += 2) { float v = sinf(x / 9.0f + t / 900.0f) + sinf(y / 7.0f - t / 1300.0f) + sinf((x + y) / 13.0f + t / 700.0f), q = (v + 3) / 6; px(x, y, mixc(RGB{10,0,40}, RGB{230,110,0}, q * q)); } logoSmall(); }
-static void wCode() { for (int k = 0; k < cfg.panels * 14; k++) { int x = (k * 37) % W; float sp = 1 + (k % 4) * 0.6f; int y0 = (int)fmodf(t / 60.0f * sp + k * 13, H + 20) - 10;
-    for (int j = 0; j < 8; j++) { int y = y0 - j * 3; if (y >= 0 && y < H) px(x, y, mixc(RGB{0,255,120}, RGB{0,40,10}, j / 8.0f)); } } logoSmall(); }
-static void wFire() { for (int x = 0; x < W; x++) { int h = 18 + (int)roundf(10 * sinf(x / 5.0f + t / 180.0f) + 6 * sinf(x / 2.3f - t / 90.0f));
-    for (int j = 0; j < h; j++) { float q = (float)j / h; if ((x + j + t / 80) % 3) px(x, H - 1 - j, q < 0.4f ? RGB{255,220,60} : q < 0.75f ? RGB{255,110,0} : RGB{160,20,0}); } } logoSmall(); }
+// deszcz kropek w kolorze pomarańczowym: jasna głowa, gasnący ogon
+static void wCode() { for (int k = 0; k < W / 3; k++) { int x = k * 3 + 1, L = 8 + (int)(hh(k + 4) * 10); float sp = 0.5f + hh(k) * 1.1f, y0 = fmodf(t / 70.0f * sp + hh(k + 2) * 200, H + L * 2) - L;
+    for (int j = 0; j < L; j++) { int y = lroundf(y0) - j * 2; if (y < 0 || y >= H) continue; px(x, y, j == 0 ? RGB{255,215,140} : mixc(BLK, OR, powf(1 - (float)j / L, 1.6f))); } } }
+// żar: tlące się węgielki u dołu, iskry unoszą się i gasną
+static void wFire() { for (int x = 0; x < W; x += 2) { float b = 0.45f + 0.55f * sinf(x * 0.9f + t / 420.0f + sinf(x * 0.37f) * 3);
+    for (int j = 0; j < 6; j++) { RGB c = mixc(BLK, j < 2 ? LY : j < 4 ? OR : OR2, max(0.0f, b - j * 0.15f) * (1 - j / 7.0f)); px(x, H - 1 - j, c); px(x + 1, H - 1 - j, mixc(BLK, c, 0.6f)); } }
+  for (int i = 0; i < cfg.panels * 42; i++) { float P = 3500 + hh(i) * 3500, ph = fmodf(t + hh(i + 7) * P, P) / P, x0 = hh(i + 3) * W, x = x0 + sinf(ph * 6 + i) * 4 * ph, y = H - 4 - ph * H * 0.85f;
+    RGB c = ph < 0.25f ? mixc(LY, RGB{255,230,140}, 1 - ph * 4) : ph < 0.6f ? mixc(OR, LY, (0.6f - ph) / 0.35f) : mixc(BLK, OR2, (1 - ph) / 0.4f);
+    pxf(x, y, c); if (ph < 0.6f) pxf(x, y + 1, mixc(BLK, c, 0.35f)); } }
 static void wSnowfall() { for (int k = 0; k < cfg.panels * 30; k++) { int x = (k * 53 + (int)roundf(4 * sinf(t / 900.0f + k)) + W) % W, y = (int)fmodf(t / (70.0f + (k % 5) * 20) + k * 7, H); px(x, y, k % 3 ? RGB{200,215,255} : WHT); }
   for (int x = 0; x < W; x++) rect(x, H - 2 - (int)roundf(1.5f + sinf(x / 6.0f)), 1, 3, RGB{230,240,255}); logoSmall(); }
-static void wWarp() { float cx = W / 2.0f, cy = H / 2.0f; for (int k = 0; k < cfg.panels * 40; k++) { float a = k * 2.399f, z = fmodf(t / 2000.0f + k * 0.137f, 1), r = z * z * W * 0.7f; int x = cx + cosf(a) * r, y = cy + sinf(a) * r;
-    if (x >= 0 && x < W && y >= 0 && y < H) px(x, y, mixc(RGB{60,60,80}, WHT, z)); } logoSmall(); }
-static void wAurora() { for (int x = 0; x < W; x++) { int y0 = 18 + (int)roundf(8 * sinf(x / 14.0f + t / 1500.0f) + 4 * sinf(x / 5.0f - t / 900.0f));
-    for (int j = 0; j < 22; j++) if ((x + j) % 2 == 0) { RGB c = mixc(RGB{40,255,160}, RGB{80,40,160}, j / 22.0f); float f = 1 - j / 30.0f; px(x, y0 + j, RGB{uint8_t(c.r * f), uint8_t(c.g * f), uint8_t(c.b * f)}); } }
-  for (int k = 0; k < cfg.panels * 8; k++) px((k * 71) % W, (k * 13) % 12, RGB{200,200,220}); logoSmall(); }
+// lot przez gwiazdy: smugi z głębi, jaśniejsze bliżej
+static void wWarp() { float cx = W / 2.0f + sinf(t / 5000.0f) * W * 0.08f, cy = H / 2.0f + sinf(t / 7000.0f) * 6;
+  for (int k = 0; k < cfg.panels * 45; k++) { float a = hh(k) * 6.283f, sp = 0.6f + hh(k + 5) * 0.8f, z = fmodf(t / 2600.0f * sp + hh(k + 9), 1), r = z * z * W * 0.75f, r0 = max(0.0f, r - 2 - z * 10); RGB c = k % 7 ? WHT : LY;
+    for (int q = 0; q <= 4; q++) { float rr = r0 + (r - r0) * q / 4; pxf(cx + cosf(a) * rr, cy + sinf(a) * rr * 0.9f, mixc(BLK, c, z * (0.3f + 0.7f * q / 4))); } } }
+// zorza w barwach DeskDots: bursztynowe kurtyny falują nad horyzontem
+static void wAurora() { for (int i = 0; i < cfg.panels * 10; i++) pxf(hh(i) * W, hh(i + 30) * 14, mixc(BLK, RGB{200,200,215}, 0.25f + 0.25f * sinf(t / 800.0f + i)));
+  for (int x = 0; x < W; x++) { float y0 = 16 + 7 * sinf(x / 17.0f + t / 1700.0f) + 3 * sinf(x / 6.0f - t / 1100.0f), I = 0.35f + 0.65f * max(0.0f, sinf(x / 9.0f + t / 900.0f) * sinf(x / 23.0f - t / 1600.0f) + 0.4f), L = 18 + 6 * sinf(x / 11.0f + t / 1300.0f);
+    for (int j = 0; j < (int)L; j++) { if ((x + j) & 1) continue; float q = j / L; RGB c = q < 0.25f ? mixc(LY, RGB{255,230,150}, 1 - q * 4) : mixc(OR, LY, 1 - q); pxf(x, y0 + j, mixc(BLK, c, min(1.0f, I * (1 - q) * (1 - q * 0.3f)))); } }
+  for (int x = 0; x < W; x += 2) px(x, H - 1, RGB{30,30,34}); }
+// gra w życie na siatce kropek: nowe komórki żółte, stare szare, gasnące przygasają
 static uint8_t* LIFE = nullptr; static uint32_t lifeT = 0, lifeF = 0;
-static void wLife() { int n = W * H; if (!LIFE) LIFE = (uint8_t*)ps_malloc(n * 2); if (!LIFE) return;
-  if (!lifeT || t - lifeT > 30000) { for (int i = 0; i < n; i++) LIFE[i] = (esp_random() & 3) == 0; lifeT = t; }
-  if (t / 150 != lifeF) { lifeF = t / 150; uint8_t* N = LIFE + n; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { int c = 0;
-      for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) c += LIFE[((y + dy + H) % H) * W + (x + dx + W) % W];
-      uint8_t a = LIFE[y * W + x]; N[y * W + x] = (a && (c == 2 || c == 3)) || (!a && c == 3); } memcpy(LIFE, N, n); }
-  for (int i = 0; i < n; i++) if (LIFE[i]) px(i % W, i / W, RGB{60,200,120}); }
-static void wBounce() { int bw = 52, bh = 12, sx = W - bw, sy = H - bh; float tt = t / 25.0f; int x = (int)fabsf(fmodf(tt, 2 * sx) - sx), y = (int)fabsf(fmodf(tt * 0.7f, 2 * sy) - sy);
-  RGB C[6] = {RED, AMB, YEL, GRN, CY, RGB{200,80,255}}; int hue = ((int)(tt / sx) + (int)(tt * 0.7f / sy)) % 6; rect(x, y, bw, bh, C[hue]); textC("DESKDOTS", x + bw / 2, y + 3, 1, BLK); }
-static void wEqualizer() { int n = W / 4; for (int i = 0; i < n; i++) { int h = (int)roundf(6 + 20 * fabsf(sinf(i * 0.7f + t / 300.0f) * cosf(i * 0.23f - t / 700.0f)));
-    for (int j = 0; j < h; j += 2) rect(i * 4, H - 1 - j, 3, 1, j < h * 0.5f ? GRN : j < h * 0.8f ? YEL : RED); } logoSmall(); }
-static void wMinimal() { for (int i = 0; i < 60; i++) { float a = i / 60.0f * 6.2832f - 1.5708f; px(W / 2 + (int)roundf(cosf(a) * 28), H / 2 + (int)roundf(sinf(a) * 28), i <= now.tm_sec ? AMB : RGB{40,40,46}); }
-  textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, H / 2 - 7, 2, WHT); }
+static void wLife() { const int cw = W / 3, ch = H / 3, n = cw * ch; if (!LIFE) LIFE = (uint8_t*)ps_malloc(64 * 21 * 3); if (!LIFE) return; uint8_t *A = LIFE, *Pv = LIFE + n, *N = LIFE + 2 * n;
+  auto seed = [&]() { for (int i = 0; i < n; i++) { A[i] = (esp_random() % 5) == 0; Pv[i] = 0; } static const int8_t G[5][2] = {{1,0},{2,1},{0,2},{1,2},{2,2}};
+    for (int g = 0; g < cfg.panels * 3; g++) { int ox = esp_random() % (cw - 4), oy = esp_random() % (ch - 4); for (auto& p : G) A[(oy + p[1]) * cw + ox + p[0]] = 1; } lifeT = t; };
+  static int lastN = 0; if (!lifeT || lastN != n || t - lifeT > 45000) { lastN = n; seed(); }
+  if (t / 260 != lifeF) { lifeF = t / 260; int pop = 0; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { int c = 0;
+      for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) c += A[((y + dy + ch) % ch) * cw + (x + dx + cw) % cw] ? 1 : 0;
+      uint8_t a = A[y * cw + x], v = (a && (c == 2 || c == 3)) ? (uint8_t)min(250, a + 1) : (!a && c == 3) ? 1 : 0; N[y * cw + x] = v; if (v) pop++; }
+    memcpy(Pv, A, n); memcpy(A, N, n); if (pop < n * 3 / 100) seed(); }
+  for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { uint8_t a = A[y * cw + x], p = Pv[y * cw + x]; if (!a && !p) continue;
+    RGB c = a ? (a < 3 ? LY : a < 8 ? mixc(LG, LY, (8 - a) / 6.0f) : LG) : RGB{45,45,48}; rect(x * 3, y * 3, 2, 2, c); } }
+// sześć kropek logo odbija się od krawędzi; przy każdym odbiciu kolory się zamieniają, za logo krótka smuga
+static void wBounce() { int r = one() ? 2 : 3, g = r * 2 + 2, bw = 3 * g, bh = 2 * g, sx = W - bw, sy = H - bh;
+  for (int k = 4; k >= 0; k--) { float tt = (float)t - k * 70, a = tt / 28, b = tt / 38, x = fabsf(fmodf(a, 2 * sx) - sx), y = fabsf(fmodf(b, 2 * sy) - sy); int sw = ((int)(a / sx) + (int)(b / sy)) % 2; float fade = k ? 0.25f * (1 - k / 5.0f) : 1;
+    for (int i = 0; i < 6; i++) { RGB c = ((i % 3 + i / 3) % 2 == sw) ? LY : LG; disc(lroundf(x + r + (i % 3) * g), lroundf(y + r + (i / 3) * g), r, mixc(BLK, c, fade)); } } }
+// korektor z kropek: płynne słupki szary→żółty, pomarańczowa kropka szczytu opada powoli
+static float EQP[48];
+static void wEqualizer() { int n = min(48, W / 4), rows = (H - 4) / 3; for (int i = 0; i < n; i++) {
+    float v = fabsf(sinf(i * 0.55f + t / 430.0f) * cosf(i * 0.21f - t / 910.0f)) * 0.75f + 0.25f * fabsf(sinf(t / 260.0f + i * 1.3f)); int h = lroundf(v * rows); EQP[i] = max((float)h, EQP[i] - 0.08f);
+    for (int j = 0; j < h; j++) rect(i * 4 + 1, H - 3 - j * 3, 2, 2, mixc(LG, LY, (float)j / rows)); rect(i * 4 + 1, H - 3 - lroundf(EQP[i]) * 3, 2, 1, OR); } }
 
 // ---------- zegary (+6) ----------
 static void cWord() { static const char* NOM[] = {"DWUNASTA","PIERWSZA","DRUGA","TRZECIA","CZWARTA","PIĄTA","SZÓSTA","SIÓDMA","ÓSMA","DZIEWIĄTA","DZIESIĄTA","JEDENASTA"};
   static const char* GEN[] = {"DWUNASTEJ","PIERWSZEJ","DRUGIEJ","TRZECIEJ","CZWARTEJ","PIĄTEJ","SZÓSTEJ","SIÓDMEJ","ÓSMEJ","DZIEWIĄTEJ","DZIESIĄTEJ","JEDENASTEJ"};
   int h = now.tm_hour % 12, R = (int)roundf(now.tm_min / 5.0f) * 5, nx = (h + 1) % 12; String l1, l2;
+  if (cfg.lang == "en") { static const char* EN[] = {"TWELVE","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN","ELEVEN"}; auto nm = [](int r) -> String { switch (r) { case 5: return "FIVE"; case 10: return "TEN"; case 15: return "QUARTER"; case 20: return "TWENTY"; case 25: return "TWENTY FIVE"; default: return "HALF"; } };
+    if (R == 0 || R == 60) { l2 = EN[R == 60 ? nx : h]; } else if (R <= 30) { l1 = nm(R) + " PAST"; l2 = EN[h]; } else { l1 = nm(60 - R) + " TO"; l2 = EN[nx]; }
+    if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WHT); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), GRY); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WHT); return; }
   if (R == 0 || R == 60) l2 = NOM[R == 60 ? nx : h]; else if (R < 30) { l1 = (R == 15 ? String("KWADRANS") : String(R)) + " PO"; l2 = GEN[h]; }
   else if (R == 30) { l1 = "WPÓŁ DO"; l2 = GEN[nx]; } else { l1 = "ZA " + (R == 45 ? String("KWADRANS") : String(60 - R)); l2 = NOM[nx]; }
   if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WHT); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), GRY); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WHT); }

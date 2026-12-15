@@ -5,7 +5,9 @@ Settings cfg;
 static Preferences pr;
 
 uint32_t cfgRev = 1;
+String ntCfgStr = "{}";   // harmonogram powiadomień z panelu (osobno w NVS „ntc”, nie mieści się w extra)
 void loadSettings() {
+  { Preferences p2; p2.begin("ntc", true); ntCfgStr = p2.getString("c", "{}"); p2.end(); }
   cfgRev++;
   pr.begin("deskdots", true);
   cfg.lang = pr.getString("lang", cfg.lang); cfg.panels = pr.getUChar("panels", cfg.panels);
@@ -88,7 +90,7 @@ void saveSettings() {
 
 String settingsJson(bool withSecrets) {
   JsonDocument d; deserializeJson(d, cfg.extra); if (!d.is<JsonObject>()) d.to<JsonObject>();
-  d["trashDates"] = trashJson(); { Preferences p2; p2.begin("tt", true); d["hasTt"] = p2.getString("k", "").length() > 0; p2.end(); p2.begin("yt", true); d["hasYt"] = p2.getString("k", "").length() > 0; p2.end(); }
+  d["trashDates"] = trashJson(); d["ntCfg"] = serialized(ntCfgStr); { Preferences p2; p2.begin("tt", true); d["hasTt"] = p2.getString("k", "").length() > 0; p2.end(); p2.begin("yt", true); d["hasYt"] = p2.getString("k", "").length() > 0; p2.end(); }
   d["lang"] = cfg.lang; d["panels"] = cfg.panels; d["bri"] = cfg.bri; d["dur"] = cfg.dur; d["xmas"] = cfg.xmas;
   d["on"] = cfg.on; d["goff"] = cfg.goff; d["city"] = cfg.city; d["lat"] = cfg.lat; d["lon"] = cfg.lon;
   d["reverse"] = cfg.reverse; d["rot180"] = cfg.rot180; d["fm6126"] = cfg.fm6126;
@@ -177,11 +179,12 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["tz"].is<const char*>() || d["ntp"].is<const char*>() || d["ntp2"].is<const char*>() || d["ntpEvery"].is<int>()) { if (WiFi.status() == WL_CONNECTED) timeBegin(); }
   if (cfg.events.length() > 3800) cfg.events = "[]";
   if (!d["trashDates"].isNull()) trashSetJson(d["trashDates"]);
+  if (d["ntCfg"].is<JsonObject>()) { String o; serializeJson(d["ntCfg"], o); if (o.length() < 6000) { ntCfgStr = o; Preferences p2; p2.begin("ntc", false); p2.putString("c", o); p2.end(); } }
   if (d["ytKey"].is<const char*>() && strlen(d["ytKey"] | "")) { Preferences p2; p2.begin("yt", false); p2.putString("k", d["ytKey"].as<const char*>()); p2.end(); }
   if (d["ttKey"].is<const char*>() && strlen(d["ttKey"] | "")) { Preferences p2; p2.begin("tt", false); p2.putString("k", d["ttKey"].as<const char*>()); p2.end(); }   // klucz TomTom – nigdy nie wraca do przeglądarki   // terminy osobno – nie mieszczą się w extra
   // klucze, których firmware jeszcze nie obsługuje osobno, zapisujemy w "extra", żeby panel je zachował
   { JsonDocument known; deserializeJson(known, settingsJson(false)); JsonDocument x; deserializeJson(x, cfg.extra); if (!x.is<JsonObject>()) x.to<JsonObject>();
-    static const char* skip[] = {"pass","newPin","haToken","ssid","pin","extra","trashDates","ttKey","ytKey"}; x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
+    static const char* skip[] = {"pass","newPin","haToken","ssid","pin","extra","trashDates","ttKey","ytKey","ntCfg"}; x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }
     String o; serializeJson(x, o); if (o.length() < 3500) cfg.extra = o; }

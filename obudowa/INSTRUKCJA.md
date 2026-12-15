@@ -46,3 +46,10 @@ Zmierz suwmiarką swój panel. Jeśli wynik jest inny, popraw wartość i urucho
 (potrzebne: `pip install manifold3d trimesh numpy`) albo podaj wymiar – wygeneruję pliki ponownie.
 
 Opcjonalnie `DIFF` = grubość przyciemnianej plexi przed panelem (np. 2 lub 3 mm) – dyfuzor wygładza piksele.
+
+## Listwa z czujnikami (pod środkowym panelem)
+- `listwa_czujnikow.stl` – 150 × 28 × 37 mm, przykręcana 2 śrubami M3 od środka listwy do tulejek w dolnej ścianie środkowego segmentu (tulejki są w każdym segmencie, nieużywane nie przeszkadzają).
+- Komory: radar LD2410C (za ścianką 1,2 mm, bez otworu) | APDS9960 gesty (okienko Ø 8) + TSL2591 światło (okienko Ø 6), płytki wsuwane od góry w prowadnice | BME688 + SCD41 w osobnej komorze z kratkami z przodu i od spodu, z dala od ciepła paneli.
+- Kabel STEMMA QT z listwy przez otwór w jej plecach do otworu w plecach segmentu i dalej do Matrix Portala.
+- Z listwą używaj `nozka_wysoka.stl` (2 szt.) – wyświetlacz stoi wyżej o 28 mm, a listwa wisi ok. 5 mm nad blatem.
+- `DeskDots_zlozenie_3_panele.step` – całe złożenie (AP214, nazwy i kolory części; płaskie ściany scalone, otwory i walce jako fasetki).

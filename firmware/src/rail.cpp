@@ -15,7 +15,7 @@ struct ZE { char name[24]; uint32_t off, comp; uint16_t method; };
 static ZE ent[4]; static const char* NEED[] = {"stop_times.txt", "trips.txt", "calendar_dates.txt", "routes.txt"};
 
 static int rangeGet(HTTPClient& h, WiFiClientSecure& sc, const String& range) {
-  h.begin(sc, GTFS_URL); h.setTimeout(20000); h.addHeader("Range", "bytes=" + range); const char* hk[] = {"Content-Range"}; h.collectHeaders(hk, 1); return h.GET(); }
+  h.begin(sc, GTFS_URL); h.setTimeout(20000); h.addHeader("Range", "bytes=" + range); const char* hk[] = {"Content-Range"}; h.collectHeaders(hk, 1); return hGET(h, "Rozkład PKP"); }
 static bool readN(WiFiClient* s, uint8_t* b, size_t n) { uint32_t t0 = millis(); size_t k = 0; while (k < n && millis() - t0 < 20000) { int a = s->available(); if (a <= 0) { if (!s->connected()) break; delay(2); continue; } int r = s->read(b + k, min((size_t)a, n - k)); if (r > 0) { k += r; t0 = millis(); } } return k == n; }
 static uint32_t U32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint16_t U16(const uint8_t* p) { return p[0] | p[1] << 8; }

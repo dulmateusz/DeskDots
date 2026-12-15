@@ -28,5 +28,9 @@ void netLoop() {
     if (cfg.ssid.length() && WiFi.status() == WL_CONNECTED) { dns.stop(); WiFi.softAPdisconnect(true); WiFi.mode(WIFI_STA); netState = NS_OK; netSince = m;
       timeBegin(); MDNS.begin(cfg.host.c_str()); dataRefreshNow(); } }
   static uint32_t lastTry = 0;                                                 // utrata WiFi – ponawiaj w tle
+  static bool wOk = false; static uint32_t lostT = 0; bool wNow = WiFi.status() == WL_CONNECTED;
+  if (netState == NS_OK && wNow != wOk) { if (wNow) devLog(0, "WiFi", lostT ? "Połączono ponownie po " + String((m - lostT) / 1000) + " s" : "Połączono z " + cfg.ssid + " (" + String(WiFi.RSSI()) + " dBm)"); else { lostT = m; devLog(2, "WiFi", "Utracono połączenie z " + cfg.ssid); } wOk = wNow; }
+  { static bool tL = false; if (netState == NS_OK && wNow && !ts.synced && m - netSince > 60000 && !tL) { tL = true; devLog(2, "Czas", "Brak odpowiedzi serwera czasu " + cfg.ntp); } if (ts.synced) tL = false; }
+  if (netState == NS_AP) { static bool apL = false; if (!apL) { apL = true; devLog(1, "WiFi", "Nie udało się połączyć – tryb konfiguracji (DeskDots-Setup)"); } }
   if (netState == NS_OK && WiFi.status() != WL_CONNECTED && m - lastTry > 15000) { lastTry = m; WiFi.reconnect(); }
 }

@@ -12,7 +12,7 @@ void mediaLoop() {
   if (last && millis() - last < 900000UL) return; last = millis();
   JsonDocument x; deserializeJson(x, cfg.extra); String ch = x["ytChan"] | ""; String key = ytKey(); if (!ch.length() || !key.length()) return;
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=" + ch + "&key=" + key); h.setTimeout(10000);
-  if (h.GET() == 200) { JsonDocument f; f["items"][0]["statistics"] = true; f["items"][0]["snippet"]["title"] = true; JsonDocument d;
+  if (hGET(h, "YouTube") == 200) { JsonDocument f; f["items"][0]["statistics"] = true; f["items"][0]["snippet"]["title"] = true; JsonDocument d;
     if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { JsonObject st = d["items"][0]["statistics"];
       long subs = atol(st["subscriberCount"] | "0"); long views = atol(st["viewCount"] | "0"); struct tm lt; getLocalTime(&lt, 0);
       if (yt.day != lt.tm_yday) { yt.day = lt.tm_yday; yt.subs0 = subs; yt.views0 = views; }   // początek dnia – do „+X dziś”

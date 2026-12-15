@@ -8,7 +8,7 @@ static JsonDocument& XS() { static JsonDocument d; static uint32_t rev = 0xFFFFF
 static String up(String s) { s.toUpperCase(); return s; }
 static String twTok; static uint32_t twTokAt = 0;
 static bool twGet(const String& path, JsonDocument& d, JsonDocument& f) { String id = XS()["twId"] | ""; HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.twitch.tv/helix/" + path);
-  h.addHeader("Client-Id", id); h.addHeader("Authorization", "Bearer " + twTok); h.setTimeout(8000); int c = h.GET(); bool ok = c == 200 && !deserializeJson(d, h.getStream(), DeserializationOption::Filter(f)); if (c == 401) twTok = ""; if (!ok) soc.twErr = "HTTP " + String(c); h.end(); return ok; }
+  h.addHeader("Client-Id", id); h.addHeader("Authorization", "Bearer " + twTok); h.setTimeout(8000); int c = hGET(h, "Twitch"); bool ok = c == 200 && !deserializeJson(d, h.getStream(), DeserializationOption::Filter(f)); if (c == 401) twTok = ""; if (!ok) soc.twErr = "HTTP " + String(c); h.end(); return ok; }
 static void twitch() {
   String id = XS()["twId"] | "", sec = XS()["twSec"] | "", login = XS()["twUser"] | ""; login.toLowerCase(); if (!id.length() || !sec.length() || !login.length()) return;
   if (!twTok.length() || millis() - twTokAt > 40UL * 86400000UL) { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://id.twitch.tv/oauth2/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded");
@@ -20,7 +20,7 @@ static void twitch() {
   soc.twOk = true; soc.twErr = ""; }
 static void steam() {
   String key = XS()["steamKey"] | "", sid = XS()["steamId"] | ""; if (!key.length() || !sid.length()) return;
-  HTTPClient h; h.begin("http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=" + key + "&steamids=" + sid); h.setTimeout(8000); int c = h.GET();
+  HTTPClient h; h.begin("http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=" + key + "&steamids=" + sid); h.setTimeout(8000); int c = hGET(h, "Steam");
   if (c == 200) { JsonDocument f; JsonObject a = f["response"]["players"].add<JsonObject>(); a["personaname"] = true; a["gameextrainfo"] = true; a["personastate"] = true; JsonDocument d;
     if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { JsonObject p = d["response"]["players"][0]; String g = up(p["gameextrainfo"] | "");
       if (g.length() && g != soc.stGame) soc.stSince = millis(); if (!g.length()) soc.stSince = 0; soc.stGame = g; soc.stName = up(p["personaname"] | ""); soc.stState = p["personastate"] | 0; soc.stOk = true; soc.stErr = ""; } }
@@ -29,7 +29,7 @@ static String tag(const String& x, const char* t, int from = 0) { String o = Str
   String v = x.substring(a, b); if (v.startsWith("<![CDATA[")) v = v.substring(9, v.length() - 3); v.trim(); return v; }
 static void podcast() {   // czytamy tylko początek kanału (do pierwszego </item>), żeby nie trzymać całego RSS w pamięci
   String url = XS()["podRss"] | ""; if (!url.length()) return; HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
-  h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(9000); if (h.GET() != 200) { h.end(); return; }
+  h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(9000); if (hGET(h, "Podcast") != 200) { h.end(); return; }
   WiFiClient* st = h.getStreamPtr(); String x; uint32_t t0 = millis(); while (x.length() < 24000 && millis() - t0 < 8000 && (st->connected() || st->available())) { while (st->available()) { x += (char)st->read(); }
     if (x.indexOf("</item>") > 0) break; delay(5); } h.end();
   int it = x.indexOf("<item"); if (it < 0) return; soc.podShow = up(tag(x.substring(0, it), "title")); String item = x.substring(it); soc.podTitle = up(tag(item, "title"));

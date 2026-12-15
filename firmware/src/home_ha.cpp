@@ -15,7 +15,7 @@ static bool fetch(HaE& e) {
   if (!e.id.length()) return false; String base = cfg.haUrl; while (base.endsWith("/")) base.remove(base.length() - 1);
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); if (base.startsWith("https")) h.begin(sc, base + "/api/states/" + e.id); else h.begin(base + "/api/states/" + e.id);
   h.addHeader("Authorization", "Bearer " + cfg.haToken); h.setTimeout(4000); bool ok = false;
-  if (h.GET() == 200) { JsonDocument f; f["state"] = true; JsonObject a = f["attributes"].to<JsonObject>(); for (const char* k : {"friendly_name","current_temperature","temperature","battery_level","hvac_action"}) a[k] = true;
+  if (hGET(h, "Home Assist.") == 200) { JsonDocument f; f["state"] = true; JsonObject a = f["attributes"].to<JsonObject>(); for (const char* k : {"friendly_name","current_temperature","temperature","battery_level","hvac_action"}) a[k] = true;
     JsonDocument d; if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { ok = true; e.st = d["state"] | "?";
       String fn = d["attributes"]["friendly_name"] | e.id.c_str(); fn.toUpperCase();
       if (!e.name.length() || e.name == e.st) e.name = fn;

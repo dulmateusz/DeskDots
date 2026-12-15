@@ -394,7 +394,7 @@ struct Ntf { String title, text, kind, src; bool imp; };
 static Ntf nQ[4]; static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,net.wan,net.ap,protect.ring,access.doorl,access.denied,sys.wifioff,sys.sensor,";
 static bool ntEnabled(const String& k) { JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; return l.indexOf("," + k + ",") >= 0; }
-static bool nightNow() { if (!cfg.night) return false; int h = now.tm_hour; return cfg.nightFrom > cfg.nightTo ? (h >= cfg.nightFrom || h < cfg.nightTo) : (h >= cfg.nightFrom && h < cfg.nightTo); }
+static bool nightNow() { return nightActive(); }
 static void ntStart(const Ntf& n) { nCur = n; int sec = constrain((int)(X()["uniDur"] | 10), 3, 120); nUntil = millis() + sec * 1000UL; }
 void notifyShow(const String& title, const String& text, const String& kind0, const String& src, bool imp) {
   String kind = kind0.length() ? kind0 : "protect.bell";
@@ -450,12 +450,12 @@ static void nAlert() {
   textC(nCur.title, c2, k == 2 ? 10 : 14, k, c); textC(nCur.text, c2, 34, fitK(nCur.text, 1, w), WHT); text3C(src + " · " + tm, c2, 54, GRY);
 }
 // powiadomienia z czujników i systemu (raz na 30 min dla tego samego rodzaju)
-static void ntCal();
+static void ntCal(); static void ntSched();
 static void ntAuto() {
   static uint32_t lastCo2 = 0, lostAt = 0; static bool wasOk = true; uint32_t m = millis();
   int alarm = X()["co2Alarm"] | 1500;
   if (sens.co2 >= alarm && (!lastCo2 || m - lastCo2 > 1800000UL)) { lastCo2 = m; notifyShow("CO2 " + String(sens.co2) + " PPM", T("PRZEWIETRZ POKÓJ","OPEN A WINDOW"), "sens.co2", T("CZUJNIKI","SENSORS"), false); }
-  ntCal();
+  ntCal(); ntSched();
   bool ok = WiFi.status() == WL_CONNECTED;
   if (netState == NS_OK) { if (wasOk && !ok) lostAt = m; if (!wasOk && ok && lostAt && m - lostAt > 20000) notifyShow(T("POŁĄCZONO","CONNECTED"), cfg.ssid, "sys.wifi", "DESKDOTS", false); wasOk = ok; }
 }
@@ -789,7 +789,7 @@ const int GROUP_COUNT = sizeof(GROUPS) / sizeof(GROUPS[0]);
 const Screen SCREENS[] = {
   {"c_big","clk","Duże cyfry","Large digits",cBig},{"c_bar","clk","Z paskiem sekund","Seconds bar",cBar},{"c_sec","clk","Z sekundami","With seconds",cSec},
   {"c_ana","clk","Tarcza analogowa","Analog face",cAna},{"c_ampm","clk","12 h AM/PM","12 h AM/PM",cAmPm},{"c_seg","clk","Cyfry segmentowe","7-segment",cSeg},
-  {"c_bin","clk","Binarny","Binary",cBin},{"c_pong","clk","Pong","Pong",cPong},{"c_world","clk","Strefy czasowe + lokalny","World clock + local",cWorld},{"c_zones","clk","Tylko wybrane strefy","Selected zones only",cZones},{"c_word","clk","Zegar słowny","Word clock",cWord},{"c_flip","clk","Klapki","Flip clock",cFlip},{"c_day","clk","Doba na pasku","Day bar",cDayBar},{"c_dots","clk","Kropki: godziny i minuty","Dots: hours & minutes",cDots},{"d_2w","date","Dwa tygodnie","Two weeks",dTwoWeeks},{"d_quote","date","Myśl dnia","Quote of the day",dQuote},{"d_mprog","date","Postęp miesiąca","Month progress",dMprog},{"d_week","date","Do weekendu","To the weekend",dWeekend},{"d_wk","date","Numer tygodnia","Week number",dWeek},{"d_season","date","Pora roku","Season",dSeason},{"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},{"t_min","wall","Minimalny zegar","Minimal clock",wMinimal},{"g_dist","gar","Odległość od ściany","Distance to wall",gDist},{"g_stop","gar","STOP","STOP",gStop},{"g_arrows","gar","Strzałki – podjedź","Arrows – come closer",gArrows},{"g_door","gar","Brama garażowa","Garage door",gDoor},{"g_in","gar","Auto w garażu","Car in garage",gCar},{"g_temp","gar","Temperatura w garażu","Garage temperature",gTemp},{"g_light","gar","Światło w garażu","Garage light",gLight},{"g_bike","gar","Rowery","Bikes",gBike},{"o_summer","cd","Do lata","To summer",oSummer},{"o_fri","cd","Do piątku 15:00","To Friday 15:00",oFriday},{"o_vac","cd","Do urlopu","To holidays",oVac},{"o_pay","cd","Do wypłaty","To payday",oPay},{"o_anniv","cd","Rocznica","Anniversary",oAnniv},{"s_rssi","sys","Sygnał WiFi","WiFi signal",nRssi},{"s_dns","sys","DNS","DNS",nDns},{"s_ntp","sys","Synchronizacja czasu","Time sync",nNtp},{"s_updchk","sys","Wersja i aktualizacje","Version & updates",nUpd2},{"s_heap","sys","Pamięć","Memory",nHeap},{"c_kid","clk","Dzień i noc dla dziecka","Day & night for kids",cKid},
+  {"c_bin","clk","Binarny","Binary",cBin},{"c_pong","clk","Pong","Pong",cPong},{"c_world","clk","Strefy czasowe + lokalny","World clock + local",cWorld},{"c_zones","clk","Tylko wybrane strefy","Selected zones only",cZones},{"c_word","clk","Zegar słowny","Word clock",cWord},{"c_flip","clk","Klapki","Flip clock",cFlip},{"c_day","clk","Doba na pasku","Day bar",cDayBar},{"c_dots","clk","Kropki: godziny i minuty","Dots: hours & minutes",cDots},{"d_2w","date","Dwa tygodnie","Two weeks",dTwoWeeks},{"d_quote","date","Myśl dnia","Quote of the day",dQuote},{"d_mprog","date","Postęp miesiąca","Month progress",dMprog},{"d_week","date","Do weekendu","To the weekend",dWeekend},{"d_wk","date","Numer tygodnia","Week number",dWeek},{"d_season","date","Pora roku","Season",dSeason},{"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},{"g_dist","gar","Odległość od ściany","Distance to wall",gDist},{"g_stop","gar","STOP","STOP",gStop},{"g_arrows","gar","Strzałki – podjedź","Arrows – come closer",gArrows},{"g_door","gar","Brama garażowa","Garage door",gDoor},{"g_in","gar","Auto w garażu","Car in garage",gCar},{"g_temp","gar","Temperatura w garażu","Garage temperature",gTemp},{"g_light","gar","Światło w garażu","Garage light",gLight},{"g_bike","gar","Rowery","Bikes",gBike},{"o_summer","cd","Do lata","To summer",oSummer},{"o_fri","cd","Do piątku 15:00","To Friday 15:00",oFriday},{"o_vac","cd","Do urlopu","To holidays",oVac},{"o_pay","cd","Do wypłaty","To payday",oPay},{"o_anniv","cd","Rocznica","Anniversary",oAnniv},{"s_rssi","sys","Sygnał WiFi","WiFi signal",nRssi},{"s_dns","sys","DNS","DNS",nDns},{"s_ntp","sys","Synchronizacja czasu","Time sync",nNtp},{"s_updchk","sys","Wersja i aktualizacje","Version & updates",nUpd2},{"s_heap","sys","Pamięć","Memory",nHeap},{"c_kid","clk","Dzień i noc dla dziecka","Day & night for kids",cKid},
   {"x_custom","dash","Własny dashboard 1","Custom dashboard 1",xCustom},{"x_custom2","dash","Własny dashboard 2","Custom dashboard 2",xCustom2},{"x_custom3","dash","Własny dashboard 3","Custom dashboard 3",xCustom3},{"x_main","dash","Czas i strefy","Time & zones",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sky","dash","Niebo i powietrze","Sky & air",xSky},{"x_sens","dash","Czujniki w pokoju","Room sensors",xSens},{"x_home","dash","Dom","Home",xHome},
   {"x_family","dash","Wydarzenia","Events",xEvt},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet","Internet",xNet},{"x_unifi","dash","UniFi","UniFi",xUni},{"x_commute","dash","Odjazdy i dojazdy","Departures & commute",xCom},
   {"d_day","date","Dzień i tydzień","Day and week",dDay},{"d_card","date","Kartka z kalendarza","Calendar page",dCard},{"d_month","date","Kalendarz miesiąca","Month calendar",dMonth},{"d_year","date","Tydzień i postęp roku","Week and year progress",dYear},{"d_trade","date","Niedziela handlowa","Shopping Sunday",dTrade},
@@ -834,7 +834,9 @@ static const char* SNOWY = "c_big,c_sec,c_ana,c_ampm,d_day,d_card,w_now,w_big,w_
 // ---------- sterowanie bez telefonu (przyciski, gesty, stuknięcia) ----------
 static uint32_t rBase = 0, rT0 = 0, rCur = 0; static int rN = 1; static bool rPaused = false;
 uint8_t forceDim = 0; static uint32_t ovT = 0; static char ovKind = 0; static String ovName;
+bool rotPaused() { return rPaused; }
 void screenAction(const String& a) {
+  if (a == "next" || a == "prev") sleepNow = false;
   if (a == "next" || a == "prev") { rBase = rCur + (a == "next" ? 1 : rN - 1); rT0 = millis(); previewUntil = 0; ovKind = 0; }   // bez nakładki z nazwą ekranu
   else if (a == "bri+" || a == "bri-") { cfg.bri = constrain(cfg.bri + (a == "bri+" ? 10 : -10), 5, 100); ovT = millis(); ovKind = 'b'; saveSettings(); }
   else if (a == "dash") { previewId = "x_main"; previewUntil = millis() + 15000; }
@@ -916,12 +918,16 @@ void screensLoop() {
   if (millis() >= nUntil && nQn) { ntStart(nQ[0]); for (int i = 1; i < nQn; i++) nQ[i - 1] = nQ[i]; nQn--; }
   if (!s && millis() < nUntil) { gClear(); nAlert(); currentId = "n_alert"; return; }
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
+  if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   if (!s) {
     static const Screen* rot[80]; int n = 0;
-    for (int i = 0; i < SCREEN_COUNT && n < 80; i++) if (inList(cfg.on, SCREENS[i].id) && !inList(cfg.goff, SCREENS[i].grp)) {
-      if (!strcmp(SCREENS[i].id, "m_spot") && !spot.playing && (X()["spOnly"] | true)) continue;   // Spotify tylko gdy coś gra
-      if (!strcmp(SCREENS[i].id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) continue; }
-      rot[n++] = &SCREENS[i]; }
+    for (int a = 0; a <= (int)cfg.on.length() && n < 80; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
+      int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); a = b + 1;
+      const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
+      bool dup = false; for (int k = 0; k < n; k++) if (rot[k] == q) dup = true; if (dup) continue;
+      if (!strcmp(q->id, "m_spot") && !spot.playing && (X()["spOnly"] | true)) continue;   // Spotify tylko gdy coś gra
+      if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) continue; }
+      rot[n++] = q; }
     if (!n) { textC(T("BRAK EKRANÓW","NO SCREENS"), W / 2, 22, 1, GRY); text3C("HTTP://" + WiFi.localIP().toString(), W / 2, 36, CY); currentId = ""; return; }
     uint32_t slot = rBase + (rPaused ? 0 : (millis() - rT0) / (cfg.dur * 1000UL)); rCur = slot; rN = n; s = rot[slot % n];
     wxi = cfg.wxCycle && locN > 1 ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody
@@ -931,4 +937,49 @@ void screensLoop() {
   if (cfg.xmas && inList(SNOWY, s->id)) snow();
   transition(currentId + "|" + wxi);
   overlay();
+}
+
+// ======================= harmonogram powiadomień (wpisane w panelu) =======================
+// ntCfg: {"fam.sleep":{"y":"at","t":"19:30","d":"1234567","b":15,"ti":"CZAS SPAĆ","tx":"...","i":0}, ...}
+//   at    – codziennie o t w wybrane dni (d: 1=pn … 7=nd), b = ile minut wcześniej
+//   every – co m minut od f do to w wybrane dni
+//   date  – dnia dt (RRRR-MM-DD) o t, oraz b dni wcześniej; r=1 co roku
+//   mon   – co miesiąc dnia dm o t, oraz b dni wcześniej
+//   num   – próg kursu: v (EUR/USD/BTC/złoto), raz przy przekroczeniu
+static JsonDocument NC; static String ncSrc = "-";
+static String ntSrc(const String& k) { String g = k.substring(0, k.indexOf('.'));
+  if (g == "fam") return T("RODZINA","FAMILY"); if (g == "cal") return T("KALENDARZ","CALENDAR"); if (g == "auto") return T("AUTO","CAR");
+  if (g == "finw") return T("FINANSE","FINANCE"); if (g == "sens") return T("CZUJNIKI","SENSORS"); return "DESKDOTS"; }
+static bool dayOk(const char* d, int wd) { if (!d || !*d) return true; char c = '0' + (wd == 0 ? 7 : wd); return strchr(d, c) != nullptr; }   // wd: 0 = niedziela
+static String inDaysN(int n) { return n == 0 ? String(T("DZIŚ","TODAY")) : n == 1 ? String(T("JUTRO","TOMORROW")) : en() ? "IN " + String(n) + " DAYS" : "ZA " + String(n) + " DNI"; }
+static float ntVal(const String& k) {
+  auto fxv = [](const char* c) -> float { for (int i = 0; i < fx.n; i++) if (fx.code[i] == c) return fx.val[i]; return 0; };
+  if (k == "finw.eur" || k == "finw.eurl") return fxv("EUR"); if (k == "finw.usd") return fxv("USD");
+  if (k == "finw.btc" || k == "finw.btcd") { for (int i = 0; i < mkt.crN; i++) if (mkt.cr[i].sym.indexOf("BTC") >= 0 && mkt.cr[i].ok) return mkt.cr[i].v; return 0; }
+  if (k == "finw.eth") { for (int i = 0; i < mkt.crN; i++) if (mkt.cr[i].sym.indexOf("ETH") >= 0 && mkt.cr[i].ok) return mkt.cr[i].v; return 0; }
+  if (k == "finw.gold") { for (int i = 0; i < mkt.metN; i++) if ((mkt.met[i].sym.indexOf("GC") >= 0 || mkt.met[i].sym.indexOf("XAU") >= 0) && mkt.met[i].ok) return mkt.met[i].v; return 0; }
+  return 0; }
+static void ntSched() {
+  static int lastMin = -1; static uint8_t numSt[16] = {0};
+  if (ncSrc != ntCfgStr) { NC.clear(); deserializeJson(NC, ntCfgStr); ncSrc = ntCfgStr; memset(numSt, 0, sizeof numSt); }
+  if (!NC.is<JsonObject>()) return;
+  int mn = now.tm_hour * 60 + now.tm_min; if (mn == lastMin) return; lastMin = mn;
+  long td = today(); int ni = 0;
+  for (JsonPair kv : NC.as<JsonObject>()) {
+    String k = kv.key().c_str(); JsonObject e = kv.value().as<JsonObject>(); if (e.isNull() || (e["off"] | false)) continue;
+    String y = e["y"] | "at", ti = e["ti"] | "", tx = e["tx"] | ""; bool imp = (e["i"] | 0) != 0; String src = ntSrc(k);
+    if (!ti.length()) ti = k.substring(k.indexOf('.') + 1);
+    if (y == "at") { int t = hm2m(e["t"] | "00:00"), b = e["b"] | 0, f = t - b, wdq = now.tm_wday; if (f < 0) { f += 1440; wdq = (wdq + 1) % 7; }   // przypomnienie przed północą na jutro
+      if (mn == f && dayOk(e["d"] | "", wdq)) notifyShow(ti, tx.length() ? tx : (b ? String(en() ? "IN " : "ZA ") + b + " MIN · " + String(e["t"] | "") : String(e["t"] | "")), k, src, imp); }
+    else if (y == "every") { int a = hm2m(e["f"] | "09:00"), z = hm2m(e["to"] | "17:00"), m = max(5, (int)(e["m"] | 60));
+      if (mn > a && mn <= z && (mn - a) % m == 0 && dayOk(e["d"] | "12345", now.tm_wday)) notifyShow(ti, tx, k, src, imp); }
+    else if (y == "date" || y == "mon") { if (mn != hm2m(e["t"] | "09:00")) continue; int b = e["b"] | 0; int ns[2] = {b, 0};
+      for (int q = 0; q < (b ? 2 : 1); q++) { int n = ns[q], yy, mm, d, wd; dateOf(td + n, yy, mm, d, wd); bool hit;
+        if (y == "mon") hit = d == (int)(e["dm"] | 1);
+        else { const char* s2 = e["dt"] | ""; if (strlen(s2) < 10) break; hit = (e["r"] | 0) ? (atoi(s2 + 5) == mm && atoi(s2 + 8) == d) : isoDay(s2) == td + n; }
+        if (hit) { notifyShow(ti, tx.length() ? tx + (n ? " · " + inDaysN(n) : String("")) : inDaysN(n), k, src, imp); break; } } }
+    else if (y == "num" && ni < 16) { float v = ntVal(k), th = e["v"] | 0.0f; int idx = ni++; if (v <= 0 || th <= 0) continue;
+      bool below = k == "finw.eurl" || k == "finw.btcd", over = below ? v < th : v > th;
+      if (over && numSt[idx] != 2) { if (numSt[idx] == 1) notifyShow(ti, String(v, v < 100 ? 4 : 0) + (below ? " < " : " > ") + String(th, th < 100 ? 4 : 0), k, src, imp); numSt[idx] = 2; }
+      else if (!over) numSt[idx] = 1; } }
 }

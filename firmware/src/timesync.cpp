@@ -2,7 +2,7 @@
 #include "app.h"
 #include <esp_sntp.h>
 TimeState ts;
-static void onSync(struct timeval*) { ts.synced = true; ts.last = time(nullptr); ts.count++; }
+static void onSync(struct timeval*) { if (!ts.synced) devLog(0, "Czas", "Zsynchronizowano z " + cfg.ntp); ts.synced = true; ts.last = time(nullptr); ts.count++; }
 void timeBegin() {
   sntp_set_time_sync_notification_cb(onSync);
   sntp_set_sync_interval((uint32_t)max<uint16_t>(cfg.ntpEvery, 15) * 60000UL);

@@ -2,11 +2,36 @@
 #include "app.h"
 void webLoop();
 
+
+// tryb nocny: "time" = godziny od–do, "auto" = od zachodu do wschodu słońca (z pogody), "light" = ciemno w pokoju (czujnik światła)
+bool nightActive() {
+  if (!cfg.night) return false;
+  if (cfg.autoBri && !isnan(sens.lux)) return false;                 // jasność z czujnika światła sama przyciemnia w nocy
+  struct tm t; bool tOk = ts.synced && getLocalTime(&t, 0);
+  static uint32_t rev = 0xFFFFFFFF; static String mode = "auto"; static float dark = 5;
+  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mode = x["nightMode"] | "auto"; dark = x["tslDark"] | 5.0f; }
+  auto byHours = [&]() { if (!tOk) return false; int h = t.tm_hour; return cfg.nightFrom > cfg.nightTo ? (h >= cfg.nightFrom || h < cfg.nightTo) : (h >= cfg.nightFrom && h < cfg.nightTo); };
+  if (mode == "light" && !isnan(sens.lux)) {                         // histereza i 30 s zwłoki, żeby przejście ręką nie przełączało
+    static bool st = false; static uint32_t since = 0; bool want = st ? sens.lux < dark * 2 : sens.lux < dark;
+    if (want != st) { if (!since) since = millis(); if (millis() - since > 30000) { st = want; since = 0; } } else since = 0;
+    return st; }
+  if (mode == "auto" && tOk && WX[0].ok && WX[0].sunrise.length() >= 5 && WX[0].sunset.length() >= 5) {
+    int m = t.tm_hour * 60 + t.tm_min, r = WX[0].sunrise.substring(0, 2).toInt() * 60 + WX[0].sunrise.substring(3, 5).toInt(), z = WX[0].sunset.substring(0, 2).toInt() * 60 + WX[0].sunset.substring(3, 5).toInt();
+    return m < r || m >= z; }
+  return byHours();                                                   // "time" albo brak danych (pogody / czujnika)
+}
+
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
-  if (cfg.autoBri && !isnan(sens.lux)) b = constrain((int)(5 + sens.lux / 4), 5, (int)cfg.bri);   // lux z TSL2591 albo BH1750   // ciemniej w ciemnym pokoju
-  if (cfg.night && ts.synced && getLocalTime(&t, 0)) { int h = t.tm_hour; bool n = cfg.nightFrom > cfg.nightTo ? (h >= cfg.nightFrom || h < cfg.nightTo) : (h >= cfg.nightFrom && h < cfg.nightTo); if (n) b = cfg.nightBri; }
-  if (sens.mot && cfg.offAfter && !sens.present) b = 0;                // nikogo przy biurku – wygaś
+  if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, 1000 lx → „Najjaśniej”, płynnie i bez migania
+    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float lf = -1, bs = -1;
+    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); }
+    float lx = max(0.0f, sens.lux); lf = lf < 0 ? lx : lf + (lx - lf) * 0.03f;                           // wygładzanie ~1,5 s
+    float k = constrain(log10f(lf + 1) / 3.0f, 0.0f, 1.0f), tb = mn + (mx - mn) * k;
+    if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
+    b = (int)lroundf(bs); }
+  if (nightActive()) b = cfg.nightBri;
+  if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
   if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
 }
@@ -16,13 +41,15 @@ void setup() {
   displayBegin();
   parseLocs();
   sensorsBegin();
+  { esp_reset_reason_t r = esp_reset_reason(); const char* rs = r == ESP_RST_POWERON ? "włączenie zasilania" : r == ESP_RST_SW ? "restart z panelu / po aktualizacji" : r == ESP_RST_PANIC ? "błąd programu (crash)" : r == ESP_RST_BROWNOUT ? "za niskie napięcie zasilania" : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? "zawieszenie (watchdog)" : "inny powód";
+    devLog(r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 2 : 0, "System", String("Start: ") + rs); }
   netBegin();
   webBegin();
   inputBegin();
 }
 void loop() {
   static uint32_t lastFrame = 0;
-  netLoop(); dataLoop(); sensorsLoop(); webLoop(); inputLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); homeLoop(); socialLoop(); calLoop(); extrasLoop(); spotLoop(); mediaLoop();
+  netLoop(); dataLoop(); sensorsLoop(); webLoop(); inputLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); homeLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop();
   if (millis() - lastFrame >= 40) { lastFrame = millis(); applyBrightness(); screensLoop(); displayFlush(); }
   delay(1);
 }

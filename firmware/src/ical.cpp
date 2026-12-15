@@ -17,7 +17,7 @@ static void add(const String& n, long dn, char k) { long td = todayDn(); if (dn 
   for (int j = i; j > 0 && calEv[j].dn < calEv[j - 1].dn; j--) { CalEv t = calEv[j]; calEv[j] = calEv[j - 1]; calEv[j - 1] = t; } }
 static void readCal(const String& url0, const String& only) {
   String url = url0; if (url.startsWith("webcal:")) url = "https:" + url.substring(7); HTTPClient h; WiFiClientSecure sc; sc.setInsecure();
-  if (url.startsWith("https")) h.begin(sc, url); else h.begin(url); h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(10000); if (h.GET() != 200) { h.end(); return; }
+  if (url.startsWith("https")) h.begin(sc, url); else h.begin(url); h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(10000); if (hGET(h, "Kalendarz") != 200) { h.end(); return; }
   WiFiClient* st = h.getStreamPtr(); String line, sum, ds; bool inEv = false, yearly = false; uint32_t t0 = millis(); long td = todayDn(); int ty = 0; { time_t s = time(nullptr); struct tm a; localtime_r(&s, &a); ty = a.tm_year + 1900; }
   auto handle = [&](const String& l) {
     if (l.startsWith("BEGIN:VEVENT")) { inEv = true; sum = ""; ds = ""; yearly = false; return; }

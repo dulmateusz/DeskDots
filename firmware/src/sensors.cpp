@@ -75,7 +75,7 @@ static void readHa() {
   String l = cfg.haEnt + ","; int n = 0; bool any = false;
   while (n < 4 && l.length()) { int p = l.indexOf(','); String e = l.substring(0, p); e.trim(); l = l.substring(p + 1); if (!e.length()) continue;
     HTTPClient h; h.begin(cfg.haUrl + "/api/states/" + e); h.addHeader("Authorization", "Bearer " + cfg.haToken); h.setTimeout(4000);
-    if (h.GET() == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { any = true;
+    if (hGET(h, "Home Assist.") == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { any = true;
         sens.haName[n] = d["attributes"]["friendly_name"] | e.c_str(); sens.haVal[n] = String((const char*)(d["state"] | "?")) + String((const char*)(d["attributes"]["unit_of_measurement"] | ""));
         if (!sens.sht && !sens.scd && e.indexOf("temperature") >= 0) sens.t = String((const char*)(d["state"] | "")).toFloat(); n++; } }
     h.end(); }

@@ -12,7 +12,7 @@ static bool wants(const char* pre) { String on = "," + cfg.on; return on.indexOf
 
 static bool getDoc(const String& url, JsonDocument& doc, JsonDocument* filter) {
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, url); http.setUserAgent("Mozilla/5.0 (DeskDots)"); http.setTimeout(9000);
-  int code = http.GET(); bool ok = false;
+  int code = hGET(http, "Finanse"); bool ok = false;
   if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; }
   http.end(); return ok;
 }
@@ -45,7 +45,7 @@ static void nbpFxHist(int i) {
 }
 static void nbpRates() {   // static.nbp.pl/dane/stopy/stopy_procentowe.xml – mały plik, szukamy atrybutów po id
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, "https://static.nbp.pl/dane/stopy/stopy_procentowe.xml"); http.setTimeout(9000);
-  if (http.GET() != 200) { http.end(); return; } String x = http.getString(); http.end();
+  if (hGET(http, "Kursy NBP") != 200) { http.end(); return; } String x = http.getString(); http.end();
   auto val = [&](const char* id, String* from) { int p = x.indexOf(String("id=\"") + id + "\""); if (p < 0) return 0.0f; int a = x.indexOf("oprocentowanie=\"", p); if (a < 0) return 0.0f; a += 16;
     String v = x.substring(a, x.indexOf('"', a)); v.replace(',', '.'); if (from) { int b = x.indexOf("obowiazuje_od=\"", p); if (b > 0) *from = x.substring(b + 15, b + 25); } return v.toFloat(); };
   mkt.ref = val("ref", &mkt.refFrom); mkt.lom = val("lom", nullptr); mkt.dep = val("dep", nullptr); mkt.ratesOk = mkt.ref > 0;
@@ -113,7 +113,7 @@ void planesLoop() {
   JsonDocument& X = XF(); int r = X["plR"] | 15; r = constrain(r, 3, 100); String url = X["plUrl"] | ""; bool local = url.length() > 0;
   JsonDocument f; JsonObject a = f[local ? "aircraft" : "ac"].add<JsonObject>(); for (const char* k : {"flight","t","r","alt_baro","gs","track","lat","lon"}) a[k] = true;
   JsonDocument d; bool ok;
-  if (local) { HTTPClient http; http.begin(url); http.setTimeout(5000); ok = http.GET() == 200 && !deserializeJson(d, http.getStream(), DeserializationOption::Filter(f)); http.end(); }
+  if (local) { HTTPClient http; http.begin(url); http.setTimeout(5000); ok = hGET(http, "Samoloty") == 200 && !deserializeJson(d, http.getStream(), DeserializationOption::Filter(f)); http.end(); }
   else ok = getDoc("https://api.adsb.lol/v2/point/" + String(cfg.lat, 4) + "/" + String(cfg.lon, 4) + "/" + String((int)ceilf(r / 1.852f)), d, &f);
   if (!ok) { if (m - planes.at > 120000UL) planes.ok = false; return; }
   Plane best[8]; int n = 0; float bla = 0, blo = 0;

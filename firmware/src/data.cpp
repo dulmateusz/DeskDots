@@ -18,7 +18,7 @@ void dataRefreshNow() { fWx = fAir = fFx = true; parseLocs(); wxNext = 0; }
 static bool getJson(const String& url, JsonDocument& doc, JsonDocument* filter = nullptr) {
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); bool https = url.startsWith("https");
   if (https) http.begin(sc, url); else http.begin(url);
-  http.setTimeout(8000); int code = http.GET(); bool ok = false;
+  http.setTimeout(8000); int code = hGET(http, url.indexOf("air-quality") >= 0 ? "Powietrze" : url.indexOf("nbp") >= 0 ? "Kursy NBP" : url.indexOf("open-meteo") >= 0 ? "Pogoda" : "Odjazdy"); bool ok = false;
   if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; }
   http.end(); return ok;
 }

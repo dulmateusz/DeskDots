@@ -12,7 +12,7 @@ static String urlE(const String& s) { String o; const char* h = "0123456789ABCDE
   if (isalnum(c) || c == '-' || c == '.' || c == '_') o += (char)c; else { o += '%'; o += h[c >> 4]; o += h[c & 15]; } } return o; }
 static bool getJ(const String& url, JsonDocument& d, JsonDocument* f = nullptr) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, url); h.setTimeout(10000); bool ok = false;
-  if (h.GET() == 200) ok = !(f ? deserializeJson(d, h.getStream(), DeserializationOption::Filter(*f)) : deserializeJson(d, h.getStream())); h.end(); return ok; }
+  if (hGET(h, "Dojazd") == 200) ok = !(f ? deserializeJson(d, h.getStream(), DeserializationOption::Filter(*f)) : deserializeJson(d, h.getStream())); h.end(); return ok; }
 // adres → "lat,lon" (pamięć podręczna w NVS, klucz = skrót adresu)
 static String geo(const String& addr, const String& key) {
   if (!addr.length()) return ""; uint32_t hsh = 5381; for (size_t i = 0; i < addr.length(); i++) hsh = hsh * 33 + (uint8_t)addr[i];

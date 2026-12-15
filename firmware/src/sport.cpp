@@ -5,7 +5,7 @@
 #include <ArduinoJson.h>
 SportT sport[3]; int sportN = 0;
 static bool sget(const String& u, JsonDocument& d, JsonDocument& f) { HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, u); http.setTimeout(8000);
-  bool ok = http.GET() == 200 && !deserializeJson(d, http.getStream(), DeserializationOption::Filter(f)); http.end(); return ok; }
+  bool ok = hGET(http, "Sport") == 200 && !deserializeJson(d, http.getStream(), DeserializationOption::Filter(f)); http.end(); return ok; }
 static String up(const char* s) { String x = s ? s : ""; x.toUpperCase(); return x; }
 static time_t isoT(const char* s) {   // "2027-02-06T16:00:00" (UTC)
   if (!s || strlen(s) < 16) return 0; int y = atoi(s), m = atoi(s + 5), d = atoi(s + 8), h = atoi(s + 11), mi = atoi(s + 14); if (m <= 2) { y--; m += 12; }

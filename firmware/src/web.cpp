@@ -25,6 +25,7 @@ static String statusJson() {
   d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; }
   d["wx"] = wx.ok; d["temp"] = wx.t; d["air"] = air.ok; d["fx"] = fx.ok;
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
+  d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
   d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
   String s; serializeJson(d, s); return s;
 }
@@ -53,6 +54,8 @@ void webBegin() {
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", "{\"ok\":true}");
     res->addHeader("Set-Cookie", "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict"); r->send(res); }, nullptr, onBody);
   server.on("/api/logout", HTTP_POST, [](AsyncWebServerRequest* r) { token = ""; r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/log", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", devLogJson()); });
+  server.on("/api/log/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); devLogClear(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
   server.on("/api/ld/calibrate", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); if (cfg.motion != "ld2410u") { r->send(400, "application/json", "{\"ok\":false}"); return; } ldCalibrate(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/spotify/start", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); String c = d["cid"] | "";
@@ -83,6 +86,11 @@ void webBegin() {
   // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”)
   server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
     String k = d["kind"] | "protect.bell"; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+  server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
+  server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
+  server.on("/api/history", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String m = r->hasParam("m") ? r->getParam("m")->value() : "co2"; int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; r->send(200, "application/json", histJson(m, h)); });
+  server.on("/api/refresh", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); dataRefreshNow(); uniForce(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/time/sync", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); timeSyncNow(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
   server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", settingsJson()); });

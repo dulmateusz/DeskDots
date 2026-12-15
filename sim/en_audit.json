@@ -1,0 +1,561 @@
+{
+"x_main": [
+"NOC",
+"DNIA · +1 MIN"
+],
+"x_wx": [
+"MIN / MAX"
+],
+"x_sky": [
+"KSIĘŻYC"
+],
+"x_home": [
+"GOŚĆ",
+"ZAMKNIĘTE",
+"BIO"
+],
+"x_family": [
+"URODZINY"
+],
+"x_fin": [
+"ZŁOTO",
+"ZŁ / OZ"
+],
+"x_net": [
+"DZIAŁA FROM"
+],
+"x_unifi": [
+"24 KLIENTÓW",
+"ZAMKNIĘTE",
+"GOŚĆ"
+],
+"x_commute": [
+"GDAŃSK ŚRÓDMIEŚ",
+"DWORZEC GŁ. PKP",
+"OBŁUŻE",
+"18 MIN",
+"24 MIN"
+],
+"x_media": [
+"GARAŻOWY"
+],
+"x_car": [
+"ZAMKNIĘTE",
+"18 MIN",
+"BIO"
+],
+"x_custom": [
+"GDAŃSK ŚRÓDMIEŚ",
+"BIO"
+],
+"c_word": [
+"SZÓSTA"
+],
+"c_flip": [
+"WTOREK"
+],
+"c_day": [
+"74% DNIA"
+],
+"d_month": [
+"W"
+],
+"d_names": [
+"IMIENINY",
+"JUTRO: AGNIESZKI"
+],
+"d_quote": [
+"MYŚL DNIA",
+"PROSTOTA JEST SZCZYTEM"
+],
+"d_free": [
+"DAYS WOLNE",
+"ŚWIĘTA: 24–26.12"
+],
+"d_2w": [
+"ŚR"
+],
+"w_now": [
+"MIN -6°",
+"ZA 3H"
+],
+"w_feel": [
+"TERAZ -3°"
+],
+"w_hour": [
+"TERAZ -3°"
+],
+"w_fc": [
+"DZIŚ"
+],
+"w_rain": [
+"ŚNIEG"
+],
+"w_sun": [
+"WSCHÓD",
+"ZACHÓD",
+"DZIEŃ",
+"JUTRO",
+"-1 MIN"
+],
+"w_week": [
+"ŚR"
+],
+"w_tmrw": [
+"RAIN ZE ŚNIEGIEM 70%"
+],
+"w_dress": [
+"JAK UBRAĆ",
+"CZAPKA I RĘKAWICZKI"
+],
+"w_press": [
+"SPADA – MOŻE PADAĆ"
+],
+"w_snow": [
+"ŚNIEG",
+"ODŚNIEŻ PODJAZD RANO"
+],
+"h_temp": [
+"W GARAŻU",
+"WILG. 72%"
+],
+"h_desk": [
+"48 MIN AGO"
+],
+"h_voc": [
+"JAKOŚĆ POWIETRZA"
+],
+"h_pm": [
+"PYŁ PM2.5 IN DOMU"
+],
+"h_noise": [
+"GŁOŚNOŚĆ"
+],
+"h_window": [
+"12 MIN"
+],
+"h_dist": [
+"ODLEGŁOŚĆ FROM EKRANU"
+],
+"h_water": [
+"ZUŻYCIE WODY",
+"TODAY · ŚR. 210 L"
+],
+"h_wash": [
+"3 MIN AGO"
+],
+"m_spot": [
+"GARAŻOWY BLUES"
+],
+"h_music": [
+"TERAZ GRA"
+],
+"m_yt": [
+"SUBSKRYBENTÓW"
+],
+"m_ytv": [
+"WYŚWIETLEŃ TODAY",
+"7 DNI: 19 870"
+],
+"m_ytn": [
+"NOWY FILM · 2 GODZ. TEMU",
+"1 204 WYŚW. · 96 ♥ · 14 KOM."
+],
+"m_ytl": [
+"OGLĄDA TERAZ"
+],
+"m_goal": [
+"TARGET KANAŁU"
+],
+"m_tt": [
+"OBSERWUJĄCYCH"
+],
+"m_ttl": [
+"POLUBIEŃ"
+],
+"m_ig": [
+"OBSERWUJĄCYCH",
+"ZASIĘG 7 DAYS 31K"
+],
+"m_igp": [
+"POLUBIEŃ OSTATNIEGO"
+],
+"m_tw": [
+"OGLĄDA TERAZ",
+"KANAŁ ULUBIONY · IN GRZE"
+],
+"m_x": [
+"OBSERWUJĄCYCH"
+],
+"m_li": [
+"KONTAKTÓW",
+"WYŚWIETLENIA PROFILU 64"
+],
+"m_pod": [
+"#142 ROZMOWA O DOMU",
+"58 MIN · ULUBIONY PODCAST"
+],
+"m_game": [
+"TERAZ GRASZ",
+"TODAY 2 H 14 MIN · WEEK 9 H"
+],
+"h_shop": [
+"LISTA ZAKUPÓW"
+],
+"h_chores": [
+"OBOWIĄZKI TODAY",
+"ODKURZYĆ",
+"PODLAĆ KWIATY",
+"WYNIEŚĆ SZKŁO",
+"ZMIANA POŚCIELI"
+],
+"h_heat": [
+"POKÓJ CÓRKI",
+"ŁAZIENKA"
+],
+"h_doors": [
+"WEJŚCIOWE",
+"GARAŻ"
+],
+"h_lights": [
+"3 ŚWIATŁA WŁĄCZONE",
+"ŁAZIENK",
+"OGRÓD"
+],
+"h_alarm": [
+"TRYB NOC · FROM 23:00"
+],
+"h_vac": [
+"SPRZĄTA",
+"BATERIA 82% · LEFT 12 MIN"
+],
+"h_commute": [
+"AUTEM · BEZ KORKÓW",
+"18 MIN",
+"AUTEM · +7 MIN KORKI",
+"24 MIN"
+],
+"h_power": [
+"DOM TERAZ",
+"DZIŚ"
+],
+"h_parcel": [
+"PACZKA DZIŚ"
+],
+"h_wateru": [
+"ZUŻYCIE WODY",
+"TODAY · ŚR. 210 L"
+],
+"h_bills": [
+"612 ZŁ",
+"GRUDZIEŃ · PRĄD 340"
+],
+"f_conv": [
+"421 ZŁ"
+],
+"f_btc1": [
+"412 300 ZŁ"
+],
+"f_port": [
+"ZŁ",
+"48 210 ZŁ"
+],
+"f_budget": [
+"ZŁ",
+"BUDŻET MIESIĄCA",
+"3 400 ZŁ",
+"16 DAYS TO KOŃCA"
+],
+"f_fuel": [
+"ZŁ/L"
+],
+"p_live": [
+"STAL RZESZÓW"
+],
+"p_last": [
+"LECHIA GDAŃSK",
+"CHROBRY GŁOGÓW"
+],
+"p_next": [
+"WARTA POZNAŃ",
+"- LECHIA GDAŃSK"
+],
+"a_ev": [
+"ŁADUJE",
+"PEŁNA ZA"
+],
+"a_srv": [
+"PRZEGLĄD ZA",
+"23 DNI",
+"ZIMÓWKI OK"
+],
+"a_fuel": [
+"ZASIĘG · BAK 62%",
+"TANKUJ: ORLEN 6,89 ZŁ"
+],
+"a_swap": [
+"ZAŁOŻONE 28.10"
+],
+"a_ins": [
+"PRZYPOMNĘ 7 DAYS PRZED"
+],
+"a_insp": [
+"PRZEGLĄD TECHNICZNY"
+],
+"a_oil": [
+"5W-30"
+],
+"a_km": [
+"ŚR. 41 KM / DAY"
+],
+"a_cost": [
+"1 240 ZŁ",
+"GRUDZIEŃ · PALIWO 780",
+"ŚR. 1,12 ZŁ / KM"
+],
+"a_wash": [
+"OSTATNIO 12 DAYS TEMU"
+],
+"a_frost": [
+"−6°C RANO",
+"WYJDŹ 5 MIN WCZEŚNIEJ"
+],
+"a_park": [
+"26 MIN",
+"PRZEDŁUŻ IN APCE"
+],
+"a_evr": [
+"ZASIĘG EV",
+"ŁADUJ TO 80% NA CO DAY"
+],
+"o_xmas": [
+"9 DNI"
+],
+"o_ny": [
+"ZA 17 DNI"
+],
+"o_pay": [
+"ZŁ",
+"WYPŁATA",
+"PAMIĘTAJ O IKZE"
+],
+"o_fri": [
+"TO PIĄTKU 15:00"
+],
+"o_summer": [
+"NAJDŁUŻSZY DAY"
+],
+"o_anniv": [
+"ROCZNICA ŚLUBU"
+],
+"u_wan": [
+"WYSYŁANIE"
+],
+"u_who": [
+"GOŚĆ"
+],
+"u_ring": [
+"DRZWI WEJŚCIOWE"
+],
+"u_alert": [
+"DRZWI WEJŚCIOWE"
+],
+"u_aps": [
+"GARAŻ"
+],
+"u_guest": [
+"DOM-GOSCIE"
+],
+"u_cams": [
+"OGRÓD"
+],
+"u_events": [
+"RUCH · OGRÓD",
+"TOMEK WRÓCIŁ",
+"NOWE URZĄDZENIE"
+],
+"u_new": [
+"NOWE URZĄDZENIE",
+"NET GOŚCI · 14:02"
+],
+"u_ips": [
+"12 ATAKÓW"
+],
+"u_wan2": [
+"AKTYWNE FROM 12 MIN",
+"GŁÓWNE: BRAK SYGNAŁU"
+],
+"t_plane": [
+"4,2 KM S · GDAŃSK - WARSZAWA"
+],
+"t_dep": [
+"GDYNIA WZG. ŚW. MAKS.",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"3 MIN",
+"DWORZEC GŁ. PKP",
+"6 MIN",
+"OBŁUŻE",
+"11 MIN"
+],
+"t_next": [
+"MIN",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"O GODZ. 17:45 · LIVE",
+"DWORZEC GŁ. PKP"
+],
+"t_board": [
+"ODJAZDY",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"DWORZEC GŁ. PKP",
+"OBŁUŻE"
+],
+"t_lines": [
+"3, 10, 17 MIN",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"6, 19 MIN",
+"DWORZEC GŁ. PKP",
+"11, 27 MIN",
+"OBŁUŻE",
+"14 MIN"
+],
+"t_leave": [
+"WYJDŹ Z DOMU IN",
+"MIN",
+"DWORZEC GŁ. PKP",
+"ODJAZD IN 6 MIN · DOJŚCIE 4 MIN",
+"O GODZ. 17:48"
+],
+"t_two": [
+"WZGÓRZE (SKM)",
+"RACŁAWICKA",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"KOŚCIERZYNA",
+"DWORZEC GŁ. PKP",
+"OBŁUŻE"
+],
+"t_train": [
+"POCIĄGI SKM / PKM",
+"GDAŃSK ŚRÓDMIEŚCIE",
+"KOŚCIERZYNA"
+],
+"t_bus": [
+"OBŁUŻE"
+],
+"t_tb": [
+"DWORZEC GŁ. PKP",
+"GRABÓWEK"
+],
+"t_dest": [
+"GDAŃSK ŚRÓDMIEŚCIE",
+"DWORZEC GŁ. PKP"
+],
+"t_tl": [
+"NAJBLIŻSZE 30 MIN"
+],
+"t_delay": [
+"OPÓŹNIENIA NA TWOICH LINIACH",
+"+2 MIN",
+"DWORZEC GŁ. PKP",
+"+5 MIN",
+"+1 MIN",
+"GRABÓWEK"
+],
+"t_alert": [
+"ZASTĘPCZA ŚRÓDM.–OLIWA",
+"NOWY ROZKŁAD FROM 14.12"
+],
+"t_bike": [
+"STACJA RACŁAWICKA"
+],
+"s_conn": [
+"DOM_5G"
+],
+"s_net": [
+"DOM_5G"
+],
+"s_dev": [
+"LIS3DH"
+],
+"s_rssi": [
+"DOM_5G · KANAŁ 36",
+"JAKOŚĆ 64%"
+],
+"s_dns": [
+"ZAPYTAŃ TODAY 4 210"
+],
+"s_ntp": [
+"7 MIN TEMU"
+],
+"s_wait": [
+"DOM_5G"
+],
+"s_ok": [
+"DOM_5G"
+],
+"s_lost": [
+"ROZŁĄCZONO",
+"DOM_5G"
+],
+"s_reset": [
+"DO NOT UNPLUG"
+],
+"s_upd": [
+"NIE WYŁĄCZAJ ZASILANIA"
+],
+"s_upd3": [
+"NIE WYŁĄCZAJ ZASILANIA"
+],
+"g_stats": [
+"DZIŚ 2X",
+"ŚREDNIO 1.8 CM"
+],
+"g_dist": [
+"TO ŚCIANY"
+],
+"g_side": [
+"POZYCJA IN GARAŻU"
+],
+"g_door": [
+"DOOR GARAŻOWA",
+"ZAMKNIĘTA"
+],
+"g_open": [
+"DOOR GARAŻOWA",
+"FROM 18 MIN",
+"ZAMKNIJ PRZED NOCĄ"
+],
+"g_temp": [
+"W GARAŻU",
+"WILG. 72%"
+],
+"g_light": [
+"LIGHT IN GARAŻU",
+"WŁĄCZONE",
+"ZGAŚNIE IN 2 MIN"
+],
+"g_in": [
+"AUTO IN GARAŻU",
+"JEST",
+"ZAPARKOWANE 18 CM FROM ŚCIANY"
+],
+"g_out": [
+"AUTO IN GARAŻU",
+"WYJECHAŁO 7:41",
+"DOOR ZAMKNIĘTA"
+],
+"g_hist": [
+"ODLEGŁOŚĆ FROM ŚCIANY · 7 DAYS"
+],
+"g_best": [
+"ŚRODA 17:12"
+],
+"g_count": [
+"IN TYM MIESIĄCU",
+"ŚR. 21 CM · 2 IN BLISKO"
+],
+"g_hum": [
+"WILGOĆ IN GARAŻU",
+"AUTO MOKRE PO DESZCZU",
+"VENTILATE 15 MIN"
+]
+}

@@ -1,0 +1,31 @@
+// Dziennik urządzenia: błędy serwerów, WiFi, czasu, restartu – pokazywany w panelu (Start → Status)
+#include "app.h"
+#include <HTTPClient.h>
+struct LogE { uint32_t t; uint8_t lv; char src[14]; char msg[56]; uint16_t n; };   // t: czas unix (lub sekundy od startu, gdy brak czasu)
+static LogE L[40]; static int Ln = 0, Lh = 0; static uint32_t Lseq = 0;
+static char failSrc[24][14]; static uint8_t failOn[24]; static int failN = 0;
+static uint32_t nowT() { time_t t = time(nullptr); return t > 1600000000 ? (uint32_t)t : millis() / 1000; }
+void devLog(uint8_t lv, const char* src, const String& msg) {
+  int last = (Lh + 39) % 40;
+  if (Ln && L[last].lv == lv && !strcmp(L[last].src, src) && msg == L[last].msg) { L[last].n++; L[last].t = nowT(); Lseq++; return; }
+  LogE& e = L[Lh]; e.t = nowT(); e.lv = lv; strlcpy(e.src, src, sizeof e.src); strlcpy(e.msg, msg.c_str(), sizeof e.msg); e.n = 1;
+  Lh = (Lh + 1) % 40; if (Ln < 40) Ln++; Lseq++;
+  Serial.printf("[%s] %s\n", src, msg.c_str());
+}
+static int failIdx(const char* src) { for (int i = 0; i < failN; i++) if (!strcmp(failSrc[i], src)) return i; if (failN < 24) { strlcpy(failSrc[failN], src, 14); failOn[failN] = 0; return failN++; } return -1; }
+void devNetResult(const char* src, int code) {
+  int i = failIdx(src); bool ok = code == 200 || code == 206;
+  if (!ok) { String m = code < 0 ? String("Brak połączenia z serwerem (") + HTTPClient::errorToString(code) + ")" : code == 401 || code == 403 ? "Odmowa dostępu (HTTP " + String(code) + ") – sprawdź klucz" : "Serwer odpowiedział błędem HTTP " + String(code);
+    devLog(2, src, m); if (i >= 0) failOn[i] = 1; }
+  else if (i >= 0 && failOn[i]) { failOn[i] = 0; devLog(0, src, "Działa ponownie"); }
+}
+int hGET(HTTPClient& h, const char* src) { int c = h.GET(); devNetResult(src, c); return c; }
+int devErrCount() { int n = 0; for (int i = 0; i < failN; i++) n += failOn[i]; return n; }
+String devLogJson() {
+  JsonDocument d; d["seq"] = Lseq; d["now"] = nowT(); d["synced"] = time(nullptr) > 1600000000; d["err"] = devErrCount();
+  JsonArray a = d["log"].to<JsonArray>();
+  for (int k = 0; k < Ln; k++) { const LogE& e = L[(Lh - 1 - k + 80) % 40]; JsonObject o = a.add<JsonObject>(); o["t"] = e.t; o["lv"] = e.lv; o["src"] = e.src; o["msg"] = e.msg; if (e.n > 1) o["n"] = e.n; }
+  JsonArray f = d["failing"].to<JsonArray>(); for (int i = 0; i < failN; i++) if (failOn[i]) f.add(failSrc[i]);
+  String s; serializeJson(d, s); return s;
+}
+void devLogClear() { Ln = 0; Lh = 0; Lseq++; }

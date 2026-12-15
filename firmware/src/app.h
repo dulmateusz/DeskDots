@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.001512.1345.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.001512.2050.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -57,6 +57,12 @@ struct Settings {
   String extra = "{}";         // pozostałe ustawienia panelu (motyw, krypto, garaż…) – JSON        // JSON: [{"n":"MAMA","d":"1966-03-21","k":"bday","y":true}]
 };
 extern Settings cfg;
+class HTTPClient;
+void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
+int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
+bool nightActive();
+extern bool sleepNow; bool standbyActive(); bool standbyDark(); void standbyDraw(); void histLoop(); String histJson(const String& metricId, int hours); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
+extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
 extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
 void loadSettings();
 void saveSettings();

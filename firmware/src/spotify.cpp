@@ -63,7 +63,7 @@ static UINT jin(JDEC* j, BYTE* buf, UINT n) { JIn* s = (JIn*)j->device; if (s->p
 static UINT jout(JDEC* j, void* bmp, JRECT* r) { uint8_t* src = (uint8_t*)bmp; for (int y = r->top; y <= r->bottom; y++) for (int x = r->left; x <= r->right; x++) {
     if (x < 64 && y < 64) { uint8_t* d = spot.art + (y * 64 + x) * 3; d[0] = src[0]; d[1] = src[1]; d[2] = src[2]; } src += 3; } return 1; }
 static void fetchArt(const String& url) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, url); h.setTimeout(8000); if (h.GET() != 200) { h.end(); return; }
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, url); h.setTimeout(8000); if (hGET(h, "Spotify") != 200) { h.end(); return; }
   int len = h.getSize(); if (len <= 0 || len > 60000) { h.end(); return; } uint8_t* buf = (uint8_t*)ps_malloc(len); WiFiClient* s = h.getStreamPtr(); int k = 0; uint32_t t0 = millis();
   while (k < len && millis() - t0 < 8000) { int a = s->available(); if (a > 0) k += s->read(buf + k, min(a, len - k)); else delay(2); } h.end();
   if (k == len) { if (!spot.art) spot.art = (uint8_t*)ps_malloc(64 * 64 * 3); JDEC jd; JIn in{buf, (size_t)len, 0}; void* work = malloc(3100);
@@ -74,7 +74,7 @@ static void fetchArt(const String& url) {
 static void poll() {
   if (!spotLinked()) return; if (!accTok.length() || millis() > accUntil) { if (!tokenReq("grant_type=refresh_token&refresh_token=" + urlE(refresh) + "&client_id=" + urlE(cid))) return; }
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode"); h.addHeader("Authorization", "Bearer " + accTok); h.setTimeout(8000);
-  int c = h.GET();
+  int c = hGET(h, "Spotify");
   if (c == 204) { spot.playing = false; spot.has = false; }
   else if (c == 200) { JsonDocument f; f["is_playing"] = true; f["progress_ms"] = true; f["item"]["name"] = true; f["item"]["duration_ms"] = true; f["item"]["artists"][0]["name"] = true; f["item"]["show"]["name"] = true;
     f["item"]["album"]["images"] = true; f["item"]["images"] = true; f["device"]["name"] = true; JsonDocument d;

@@ -1,5 +1,126 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.2050.001 – aktualizacja: firmware skompilowane, symulator i GitHub
+- Firmware: szybkie akcje z panelu – /api/next?dir=±1, /api/pause?on=, /api/sleep?on= (Uśpij teraz / Obudź); /api/status podaje sleeping i paused.
+- Firmware: czuwanie – tryby: zawsze włączony, brak obecności (po N min), godziny czuwania, oba; 8 ekranów czuwania jak w panelu (wygaszony, migająca kropka, oddychająca kropka, wędrujący piksel, cichy zegar, kropki logo, gwiazdki, linia minuty), bardzo przygaszone.
+- Firmware: historia czujników – CO₂, temperatura, wilgotność, światło: doba co 15 min, tydzień co 1 h, /api/history?m=&h=.
+- Firmware: tryb nocny nie przełącza się, gdy działa jasność z czujnika światła.
+- Firmware: /api/refresh – odświeżenie danych z kafelka Start.
+- Firmware: UniFi w trybie chmury (Site Manager, api.ui.com): urządzenia, online, punkty dostępowe, klienci WiFi i przewodowi; wybór konsoli po nazwie.
+- Firmware i symulator: nowe tapety w kolorach DeskDots (Ogień, Gra w życie, Nocne niebo, Odbijające się logo, Gwiazdy – lot, Korektor, Zorza, Deszcz kodu pomarańczowy); usunięty Minimalny zegar.
+- Firmware i symulator: Zegar słowny po angielsku (FIVE PAST SIX, QUARTER TO SEVEN…).
+- Symulator: tłumaczenia EN – ok. 150 nowych słów i zwrotów; zostały tylko nazwy własne (przystanki, drużyny, miasta).
+- Panel: historia czujników pokazuje „Zbieram dane”, dopóki urządzenie nie zapisze pierwszego punktu; Start bez „Podłącz czujniki (opcjonalnie)”.
+
+## 26.001512.2043.001 (panel)
+- Ustawienia → Aktualizacja: kreator nad kopią ustawień; w kopii przyciski w kolejności Uruchom ponownie, Wczytaj plik, Pobierz plik.
+
+## 26.001512.2042.001 (panel)
+- Kreator: pola haseł normalnej wysokości na pełną szerokość; okno kreatora przykrywa też górny pasek.
+
+## 26.001512.2034.001 (panel)
+- Start → Wykryte czujniki: usunięte etykiety „STEMMA QT” i „na żywo”, większy odstęp od nagłówka; nazwa modelu (np. SHT40 / SHT45) już się nie ucina.
+
+## 26.001512.2031.001 (panel)
+- Kreator pierwszego uruchomienia przeniesiony do Ustawienia → Aktualizacja (karta na dole).
+
+## 26.001512.2030.001 (panel)
+- Historia czujników: wykres wyższy (120 px zamiast 74 px).
+
+## 26.001512.2027.001 (panel + symulator opublikowany; firmware niekompilowane)
+- Nowa podstrona w menu: „Kolejność ekranów” – lista z numerami, przeciąganie ⋮⋮, strzałki ↑↓ (działają też na telefonie), usuwanie ×, czas pełnego okrążenia; z paska bocznego usunięta.
+- Kreator pierwszego uruchomienia: Witaj → WiFi → miejsce → czujniki → zestaw ekranów (Biurko / Dom / Minimum) → hasło → Gotowe. Na nowym urządzeniu (tryb AP albo pusta rotacja) otwiera się sam; ręcznie: Ustawienia → WiFi → „Uruchom kreator”. Zapisuje setupDone.
+- Historia czujników mniejsza i prostsza: niski wykres bez siatki, linia 1000 ppm, wartość i godzina po najechaniu myszką; min / śr. / maks. w nagłówku.
+- Ekran czuwania: wybór z listy (bez miniatur), oko dalej pokazuje podgląd.
+- Podgląd: poprawione drganie w trybie Auto (pętla zmiany rozmiaru).
+- Symulator: nowe tapety (Ogień, Gra w życie, Nocne niebo, Odbijające się logo, Gwiazdy – lot, Korektor, Zorza, Deszcz kodu pomarańczowy), bez Minimalnego zegara; razem z poprawkami od 1345 (logo startowe, wyśrodkowania, kolejność rotacji wg panelu).
+
+## 26.001512.2018.001 (panel)
+- Podgląd: rozmiar (Auto/S/M/L/XL) nad ekranem; szybkie akcje jako małe przyciski pod ekranem (poprzedni, wstrzymaj/wznów, następny, uśpij) – osobna karta usunięta.
+- Pasek boczny: jeden pasek przewijania (lista „Kolejność ekranów” bez własnego przewijania).
+- Ekrany: grupa „Uruchomienie” ukryta (jest w Ustawieniach); jej ekrany nie liczą się do rotacji.
+- Start: kafelki – tytuły w jednej linii u góry, synchronizacja w jednej linii na dole, treść wyśrodkowana pomiędzy.
+- Historia czujników widoczna zawsze: w demo bez czujników z danymi przykładowymi, na urządzeniu bez czujnika – podpowiedź, co podłączyć.
+
+## 26.001512.2011.001 (panel)
+- Ekrany i Powiadomienia: poprawione podpowiedzi nad listą (zostały po usuniętym przeciąganiu).
+
+## 26.001512.2009.001 (panel)
+- Czuwanie: kropka mniejsza – ok. 3 × 3 diody z zaokrąglonymi rogami, bliżej prawego dolnego rogu.
+
+## 26.001512.2008.001 (panel)
+- Czuwanie: „Migająca pomarańczowa kropka” zamiast pojedynczego piksela – okrągła kropka jak w logo (Ø ok. 7 diod), w prawym dolnym rogu, płynnie przygasa i rozjaśnia się; kafelek podglądu pokazuje prawy róg.
+
+## 26.001512.2004.001 (panel; firmware i symulator niekompilowane / nieopublikowane)
+- Pasek boczny: Szybkie akcje – poprzedni / następny ekran, wstrzymaj / wznów rotację, „Uśpij teraz” / „Obudź” (API do dopisania w firmware: /api/next?dir=±1, /api/pause?on=, /api/sleep?on=).
+- Pasek stanu: „Trwa czuwanie” (ikona ☾), gdy urządzenie śpi – według godzin czuwania albo po „Uśpij teraz”.
+- Menu: licznik błędów przy „Start” w kolorze paska stanu (czerwony – coś nie działa, żółty – były błędy w dzienniku).
+- Start: Historia czujników – CO₂, temperatura, wilgotność, światło za dobę / tydzień (min, śr., maks., czas powyżej 1000 ppm); w firmware do dopisania /api/history (bufor 7 dni).
+- Start: kafelki wyśrodkowane w pionie i poziomie; „Dane z sieci” pokazuje „Kursy walut” i „Jakość powietrza” (źródła w podpowiedzi), wynik „2 / 2”.
+- Pasek boczny: „W rotacji” → „Kolejność ekranów”; poprawka – przy jasności auto z czujnikiem karta wchodziła do środka „Szybkich ustawień”.
+- Ekrany i Powiadomienia: usunięte przeciąganie – kolejność rotacji zmienia się tylko w „W rotacji”.
+- Symulator (lokalnie, bez publikacji): nowe tapety Ogień, Gra w życie, Nocne niebo, Odbijające się logo, Gwiazdy – lot, Korektor, Zorza; Deszcz kodu pomarańczowy; usunięty Minimalny zegar.
+
+## 26.001512.1954.001 (panel; firmware niekompilowany)
+- Start: ikona synchronizacji na dole kafelka; miejsca pogody jedno pod drugim; Czujniki: tylko „6 wykryto” + STEMMA QT (lista w podpowiedzi).
+- Ekrany: kolejność w rotacji przeciąganiem ⋮⋮ (włączone ekrany, tak jak w „W rotacji”).
+- Szybkie ustawienia: przy jasności auto z czujnikiem tryb nocny ukryty („Noc – przyciemnia czujnik światła”), bez przeskakiwania pól godzin.
+- Czuwanie: 8 ekranów (wygaszony, migający piksel, oddychająca kropka, wędrujący piksel, cichy zegar, kropki logo, migoczące gwiazdki, linia minuty) z animowanym podglądem w kafelkach i okiem → podgląd na żywo (10 s); kliknięcie kafelka wybiera i pokazuje.
+
+## 26.001512.1743.001 (panel; firmware niekompilowany)
+- Logowanie: pole hasła na pełną szerokość; logo większe i wyśrodkowane (też w menu), większe kropki.
+- Start: równe czcionki kafelków, wersja zawija się zamiast wychodzić poza kafelek; „Synchronizacja” zastąpiona ikoną ↻ – kliknięcie synchronizuje (czas: /api/time/sync, pogoda i dane: /api/refresh – do dopisania w firmware).
+- Start: kafelki czujników można przeciągać; w tej samej kolejności są karty w Czujniki. Każda karta czujnika ma nazwę modelu (SHT40, SCD40/41, BH1750, PIR/LD2410C…).
+- Pasek u góry: wartości czujników w kolorach skali.
+- Powiadomienia: układ jak w Ekranach (zwijane grupy, kompaktowe wiersze z podglądem), kolejność przeciąganiem (set.ntOrd – do obsługi w firmware: priorytet kolejki).
+- Powiadomienia po angielsku: teksty na wyświetlaczu (321) przetłumaczone w podglądzie.
+- UniFi: usunięta karta „Co pokazywać” (wybór w Ekranach); źródło danych: konsola w sieci albo chmura UniFi (Site Manager, api.ui.com) – jeden klucz; nazwa konsoli (gdy kilka). Firmware: tryb chmury do dopisania.
+- Ustawienia → Noc i Czuwanie: tryb nocny nieaktywny przy „Jasność auto” (z przyciskiem przełączenia); „ciemno w pokoju” tylko z czujnikiem światła. Czuwanie: zawsze świeci / gdy nikogo nie ma (wymaga czujnika obecności) / w godzinach / oba; po ilu minutach; 6 ekranów czuwania z podglądem (wygaszony, migający pomarańczowy piksel, oddychająca kropka, wędrujący piksel, cichy zegar, kropki logo). Firmware: do dopisania.
+- Jasność auto niedostępna bez czujnika światła (przełącznik wyłączony, „brak czujnika”).
+
+## 26.001512.1430.001
+- Szybkie ustawienia: przy włączonej jasności auto suwak sam się przesuwa i pokazuje bieżącą jasność w % (z lux według skali), odświeżane co sekundę.
+- Kolory wartości według skali czujnika: temperatura płynnie od niebieskiego (0 °C) przez turkusowy i zielony (20–24 °C) do pomarańczowego i czerwonego (32 °C); wilgotność zielona 30–65 %, poza tym żółta; CO₂, IAQ i obecność jak dotąd. Na Start i w okienkach na żywo w Czujnikach, zmieniają się na żywo.
+- Odświeżane wartości czujników nie mają już żółtego podświetlenia – tylko krótkie, delikatne rozjaśnienie.
+- Czujniki: wartości na żywo w nowej linii pod tytułem, od lewej, równo z tekstem; „wykryto” zostaje w linii tytułu.
+- Start → kafelki czujników: mniejsza główna wartość (18 px), druga wartość obok w podobnym rozmiarze (15 px, szarym) zamiast małej plakietki; stany (dobre / duszno / przewietrz) tylko kolorem tekstu.
+
+## 26.001512.1423.001
+- Czujniki: okienko na żywo przy tytule każdego czujnika pokazuje wszystkie mierzone wartości po kolei, z nazwami (np. Temperatura · Wilgotność · Punkt rosy; Jasność · Podczerwień · Pełne widmo · Panel), zawija się przy długich listach.
+
+## 26.001512.1420.001
+- Start → Wykryte czujniki: nowe kafelki na białym tle – nazwa i układ w nagłówku, duża główna wartość (np. 22,2 °C, 820 ppm, 315 lx) z kolorowym znaczkiem (dobre / duszno / przewietrz), pod spodem pozostałe pomiary drobniej. Kolory zmieniają się na żywo.
+- Czujniki → Ogólne: lista wykrytych bez „wbudowany” i bez dopisku o stronie Start.
+
+## 26.001512.1418.001
+- Menu: przy „Powiadomienia” licznik włączonych powiadomień (jak liczba ekranów w rotacji przy „Ekrany”), odświeża się od razu po zaznaczeniu/odznaczeniu.
+
+## 26.001512.1416.001
+- Start: karta czujników z oznaczeniem „STEMMA QT” i zielonym „na żywo”.
+- Czujniki: usunięta zdublowana karta „Wykryte czujniki”; lista wykrytych oraz „Szukaj ponownie” są w karcie „Ogólne”. Przy tytule każdego czujnika (np. Temperatura i wilgotność) okienko z wartościami na żywo.
+- Jasność auto: skala logarytmiczna jak oko – 1 lx → „Najciemniej”, 1000 lx i więcej → „Najjaśniej” (domyślnie 5–80 %), wygładzanie ok. 1,5 s i histereza 2 %, żeby nie migało. Firmware wcześniej ignorował te granice (było liniowo 5 % + lux/4). W ustawieniach tabelka: ile lux to ile %.
+
+## 26.001512.1410.001
+- Pogoda → szukanie miejsca: po mieście albo po adresie (ulica i numer → OpenStreetMap, dokładna pozycja; nazwa na ekranie = miasto). GPS telefonu pokazuje dokładność (± m); na urządzeniu (http) przycisk GPS jest wyłączony z wyjaśnieniem, bo przeglądarki dają GPS tylko stronom https.
+- Ustawienie głównego miejsca z adresu lub GPS wyłącza wykrywanie po IP, żeby nie nadpisało go przy starcie.
+
+## 26.001512.1405.001
+- Powiadomienia: przy powiadomieniach z „suchymi” danymi (Rodzina, przerwa od biurka, woda, kwiatek, terminy Auto, wizyty, rocznice, wypłata, IKE/podatki, progi kursów) jest ⚙ – wpisujesz godzinę i dni, datę (też co roku), dzień miesiąca albo próg kursu, ile wcześniej przypomnieć oraz własny tytuł i drugą linię. Kafelek pokazuje ustawienie albo „nie ustawiono”, podgląd używa wpisanych danych.
+- Firmware: harmonogram tych powiadomień (osobny zapis w NVS „ntc”) – sprawdzany co minutę; progi kursów zgłaszają tylko przekroczenie.
+- Firmware: dziennik urządzenia (/api/log) – start i jego powód, WiFi, synchronizacja czasu, każdy błąd serwera danych (brak połączenia, HTTP 4xx/5xx) i „działa ponownie”.
+- Start: pasek statusu na górze – zielony gdy wszystko działa, żółty gdy coś warto ustawić, czerwony przy błędach; po kliknięciu dziennik zdarzeń (odśwież, wyczyść). Wykryte czujniki z wartościami na żywo na stronie Start.
+- Szybkie ustawienia: przełącznik „Jasność auto” (suwak wtedy nieaktywny), godziny trybu nocnego w tym samym wierszu.
+- Panel: mniejsze czcionki i odstępy w kartach, wierszach, polach i przyciskach.
+
+## 26.001512.1355.001
+- Panel, „W rotacji”: kolejność ekranów zmieniasz przeciągając myszką (uchwyt ⋮⋮); pod nazwą widać grupę ekranu.
+- Firmware: rotacja idzie w kolejności ustawionej w panelu (wcześniej w kolejności katalogu).
+- Panel, „Szybkie ustawienia”: po włączeniu trybu nocnego od razu pola godzin od–do.
+- Obudowa: listwa z czujnikami pod środkowym panelem (radar, gesty, światło, powietrze), tulejki M3 w dolnej ścianie segmentu, wysoka nóżka, przekrój środka, złożenie STEP.
+
+## 26.001512.1347.001
+- Panel: usunięty pasek „Tryb demo”. Pod podglądem w prawej kolumnie: Szybkie ustawienia (jasność, czas ekranu, tryb nocny) i lista „W rotacji” – kliknięcie pokazuje ekran, × usuwa go z rotacji, bieżący ekran jest podświetlony. Na telefonie Szybkie ustawienia zostają na stronie Start.
+
 ## 26.001512.1345.001
 - Usunięte ekrany bez źródła danych: „Ostatnie kursy”, UniFi „PoE” i „Najwięcej danych teraz” (także kafelek „Najwięcej danych” w dashboardach). W gotowym dashboardzie UniFi zamiast niego kafelek „Punkty WiFi”; kafelki UniFi (urządzenia, punkty WiFi, kamery) działają w dashboardach w urządzeniu.
 - Logowanie: okno na środku strony w pionie i poziomie, większe; bez dopisku o haśle.
