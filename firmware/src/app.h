@@ -1,0 +1,201 @@
+// DeskDots by mowmimejt – wspólne definicje
+#pragma once
+#include <Arduino.h>
+#include <WiFi.h>
+#include <time.h>
+#include <ArduinoJson.h>
+
+#define FW_NAME    "DeskDots"
+#define FW_VERSION "26.001512.1249.001"   // rr.00ddmm.ggmm.nnn
+
+// ---------- ustawienia (NVS) ----------
+struct Settings {
+  String lang = "pl";          // pl / en
+  uint8_t panels = 3;          // 1..3 panele 64x64 obok siebie
+  uint8_t bri = 100;           // jasność 5..100 %
+  uint8_t dur = 4;             // czas jednego ekranu [s]
+  bool xmas = true;            // motyw świąteczny (śnieg)
+  String on = "c_big,c_bar,c_ana,d_day,d_month,w_now,w_hour,w_fc,f_fx,o_xmas,s_conn"; // ekrany w rotacji
+  String goff = "";            // wyłączone grupy
+  String city = "Gdynia";      // główne miejsce pogody
+  String locs = "";            // dodatkowe miejsca: "Warszawa;52.2297;21.0122|Zakopane;49.30;19.95"
+  bool wxCycle = true;         // ekrany pogody pokazują po kolei wszystkie miejsca
+  bool autoLoc = false;        // główne miejsce wykrywane z adresu IP
+  float lat = 54.5189f, lon = 18.5305f;
+  bool reverse = false;        // odwrotna kolejność paneli
+  bool rot180 = false;         // obrót o 180°
+  bool fm6126 = false;         // panele z układem FM6126A
+  bool night = true;           // tryb nocny
+  uint8_t nightBri = 15, nightFrom = 22, nightTo = 6;
+  bool gar = false;            // moduł garażowy (domyślnie wyłączony)
+  uint8_t garStop = 40;        // punkt STOP [cm]
+  String ssid, pass;           // WiFi
+  String host = "deskdots";    // nazwa w sieci (deskdots.local)
+  // czas z serwera NTP przez WiFi
+  String tz = "CET-1CEST,M3.5.0,M10.5.0/3"; // reguła strefy (POSIX) – Polska, z czasem letnim
+  String tzName = "Europe/Warsaw";
+  String ntp = "pl.pool.ntp.org", ntp2 = "time.google.com";
+  uint16_t ntpEvery = 60;      // co ile minut synchronizować
+  bool h12 = false;            // format 12 h
+  // panel w przeglądarce
+  String pin;                  // hasło do panelu (puste = bez logowania)
+  // czujniki
+  bool i2cOn = true;           // szukaj czujników na złączu STEMMA QT
+  String motion = "none";      // none / pir / ld2410 (wyjście OUT) / ld2410u (UART, pełne dane)
+  uint8_t motionPin = 12;      // pin A0 na Matrix Portal S3
+  uint8_t offAfter = 0;        // wygaś po N min bez obecności (0 = nigdy)
+  bool autoBri = false;        // jasność z czujnika światła
+  float tOff = 0;              // korekta temperatury [°C]
+  String haUrl, haToken, haEnt; // Home Assistant: adres, token, encje (lista po przecinku)
+  // treści ekranów
+  String fxList = "EUR,USD,CHF,GBP";
+  String stk = "CDR,PKN,PZU,AAPL.US";
+  String zones = "America/Los_Angeles,America/New_York";
+  uint8_t workS = 7, workE = 15;
+  String boot = "dots";
+  String events = "[]";
+  String extra = "{}";         // pozostałe ustawienia panelu (motyw, krypto, garaż…) – JSON        // JSON: [{"n":"MAMA","d":"1966-03-21","k":"bday","y":true}]
+};
+extern Settings cfg;
+extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
+void loadSettings();
+void saveSettings();
+String settingsJson(bool withSecrets = false);
+bool applySettingsJson(const String& body, bool& needRestart);
+
+// ---------- wyświetlacz ----------
+constexpr int H = 64;
+extern int W;                  // 64 * liczba paneli
+extern uint8_t fb[192 * 64 * 3];
+void displayBegin();
+void displayFlush();
+void displaySetBrightness(uint8_t pct);
+
+// ---------- dane z internetu ----------
+struct Weather {
+  bool ok = false; uint32_t at = 0;
+  float t = 0, feel = 0, uv = 0, tmin = 0, tmax = 0, dew = 0, press = 0, wind = 0, gust = 0;
+  int hum = 0, wdir = 0, code = 0; bool day = true;
+  float hourly[13] = {0}, hpress[13] = {0}, hsnow[13] = {0}; int rain[13] = {0}; int hour0 = 0;
+  int dcode[7] = {0}, dpp[7] = {0}; float dmax[7] = {0}, dmin[7] = {0}, dsnow[7] = {0}, dwind[7] = {0};
+  String sunrise, sunset; int daylen = 0;
+};
+struct Air { bool ok = false; int aqi = 0; float pm25 = 0, pm10 = 0; };
+struct Fx { bool ok = false; int n = 0; String code[4]; float val[4] = {0}, prev[4] = {0}; };
+// pogoda dla kilku miejsc: [0] = główne (cfg.city), [1..2] = dodatkowe z cfg.locs
+constexpr int MAX_LOC = 3;
+struct Loc { String name; float lat = 0, lon = 0; };
+extern Loc LOCS[MAX_LOC]; extern int locN;
+extern Weather WX[MAX_LOC]; extern int wxi;   // wxi = miejsce pokazywane teraz
+#define wx (WX[wxi])
+void parseLocs();
+extern Air air; extern Fx fx;
+// rynki: Yahoo Finance (akcje, WIG20, krypto, metale), NBP (złoto, kursy 30 dni, stopy)
+struct Quote { String sym; bool ok = false; float v = 0, prev = 0; float h[40]; uint8_t hn = 0; float chg() const { return prev > 0 ? (v - prev) / prev * 100 : 0; } };
+struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12]; int stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
+  float fxH[4][30]; uint8_t fxHN[4] = {0}; float ref = 0, lom = 0, dep = 0; String refFrom; bool ratesOk = false; uint32_t at = 0; };
+extern Mkt mkt; void finLoop(); float portfolioValue(float* dayChg);
+// samoloty nad domem: adsb.lol (bez klucza)
+struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
+struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; };
+extern Planes planes; void planesLoop();
+struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk
+struct Deps { bool ok = false; int n = 0; Dep d[12]; String stop, note; uint32_t updated = 0; };
+extern Deps deps, deps2;               // najbliższe odjazdy z pierwszego przystanku (ZTM Gdańsk / ZKM Gdynia)
+// ---------- czas ----------
+struct TimeState { bool synced = false; time_t last = 0; uint32_t count = 0; };
+extern TimeState ts;
+void timeBegin();              // NTP + strefa z ustawień
+void timeSyncNow();
+// ---------- czujniki ----------
+struct Sensors {
+  bool sht = false, bh = false, scd = false, mot = false;   // co wykryto / skonfigurowano
+  bool tsl = false, bme = false, apds = false, lis = false;  // TSL2591, BME688, APDS9960, LIS3DH (wbudowany)
+  float press = NAN, gas = NAN; int iaq = -1;               // BME688: hPa, opór gazu [kΩ], przybliżony indeks jakości powietrza 0–500
+  float t = NAN, h = NAN, lux = NAN; int co2 = 0;
+  bool present = false; uint32_t lastMove = 0;
+  int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false;
+  int ldCal = -1; uint32_t ldCalStart = 0; uint8_t ldMaxM[9] = {0}, ldMaxS[9] = {0};   // kalibracja: -1 brak, 0–99 w toku (%), 100 gotowe   // LD2410C przez UART: cm, energia 0–100, 0=pusto 1=ruch 2=bezruch 3=oba
+  float scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
+  int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła
+  float ax = NAN, ay = NAN, az = NAN; int prox = -1; String gest; uint32_t gestAt = 0, tapAt = 0;   // LIS3DH [m/s²], APDS9960
+  bool ha = false; int haN = 0; String haName[4], haVal[4];
+};
+extern Sensors sens;
+void sensorsBegin();
+void sensorsLoop();
+String sensorsJson();
+void ldCalibrate();            // LD2410C: kalibracja pustego pokoju (10 s)
+void ldApplyConfig();          // LD2410C: zasięg, czułość, czas „pusto” z ustawień
+void dataLoop();               // cykliczne pobieranie
+void dataRefreshNow();
+
+// ---------- sieć ----------
+enum NetState { NS_BOOT, NS_CONNECTING, NS_OK, NS_AP };
+extern NetState netState;
+extern String apSsid;
+extern uint32_t netSince;
+void netBegin();
+void netLoop();
+void webBegin();
+
+// ---------- ekrany ----------
+struct Screen { const char* id; const char* grp; const char* pl; const char* en; void (*fn)(); };
+extern const Screen SCREENS[];
+extern const int SCREEN_COUNT;
+struct Group { const char* id; const char* pl; const char* en; };
+extern const Group GROUPS[];
+extern const int GROUP_COUNT;
+void screensLoop();            // rysuje bieżący ekran do fb
+void screenAction(const String& a);   // akcja z przycisku / gestu / stuknięcia: next prev bri+ bri- dash pause dismiss night off ip none
+extern uint8_t forceDim;       // 0 normalnie, 1 wygaszony (off), 2 nocny
+extern bool upsideDown;
+void inputBegin();
+void inputLoop();
+extern String previewId; extern uint32_t previewUntil;
+extern String currentId;
+void notifyShow(const String& title, const String& text);
+void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
+String notifyGuessKind(String s);
+extern volatile int otaPct;    // postęp aktualizacji 0–100, -1 = brak
+// YouTube (media.cpp)
+struct YtStats { bool ok = false; long subs = 0, views = 0, videos = 0, subs0 = 0, views0 = 0; int day = -1; String title, err; };
+extern YtStats yt; bool ytHasKey(); void mediaLoop();
+// Spotify (spotify.cpp)
+struct Spot { bool has = false, playing = false, artOk = false; String title, artist, err; int pos = 0, len = 0; uint32_t at = 0; uint8_t* art = nullptr; };
+extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
+// dojazd do pracy (commute.cpp)
+struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
+extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey();
+// harmonogram śmieci (trash.cpp)
+extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
+const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
+bool trashFetchStart(int only); String trashStatusJson(); bool railDeps(const String& station, Deps& out); long trashAgo(); void dataAges(JsonDocument& d);
+inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ? en : pl; }
+// UniFi Network – oficjalne Integration API (klucz z panelu, zostaje w urządzeniu)
+struct UniAp { String name, model, id; bool on = false; int cl = 0; };
+struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
+  String newName; uint32_t newAt = 0, at = 0; };
+extern Uni uni; void uniLoop(); void uniForce();
+// Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
+struct SportT { String id, name, lh, la, nh, na, lg; int hs = -1, as = -1; long ld = 0; time_t nt = 0; bool ok = false; };
+extern SportT sport[3]; extern int sportN; void sportLoop();
+// Dom z Home Assistant: listy encji z panelu (ogrzewanie, światła, drzwi i okna, alarm, odkurzacz, fotowoltaika, prąd)
+struct HaE { String id, name, st; float a = NAN, b = NAN; };   // a/b: np. temperatura bieżąca/zadana, bateria, moc
+struct Home { HaE heat[6], light[8], door[8], alarm, vac, pv[2], pow[2], soc[4]; int heatN = 0, lightN = 0, doorN = 0; bool any = false; uint32_t at = 0; };
+extern Home home; void homeLoop();
+// Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
+struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
+  bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
+  bool podOk = false; String podShow, podTitle, podDate; int podMin = 0; };
+extern Social soc; void socialLoop();
+// Kalendarze iCal (linki z panelu): najbliższe wydarzenia na 120 dni, co 30 min
+struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa z kalendarza, hid = ukryte w panelu
+extern CalEv calEv[24]; extern int calN; void calLoop();
+// Dodatki: imieniny (nameday.abalin.net), rowery MEVO (GBFS), komunikaty ZTM Gdańsk, aktualizacja z manifestu
+struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
+  String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };
+extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
+// UniFi: łącze (z bramy) i kamery Protect; social z Home Assistant (czujniki scrape: TikTok, Instagram, X, LinkedIn)
+struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int camOn = 0, cam = 0; String camName[6]; bool camUp[6]; };
+extern UniWan uwan;

@@ -1,0 +1,209 @@
+# DeskDots by mowmimejt – historia wersji
+
+## 26.001512.1249.001
+- Przygotowanie do publicznego repozytorium na GitHubie: z kodu, panelu i symulatora usunięte prywatne dane (adresy wywozu śmieci, imiona, auto, plan wyjazdu) – zastąpione przykładami. Bez adresu w panelu urządzenie niczego nie pobiera.
+- Twoje ustawienia są w osobnym pliku DeskDots_moje_ustawienia.json (poza repozytorium) – w panelu: Ustawienia → Kopia zapasowa → Wczytaj, potem Zapisz.
+- GitHub Actions: po wypchnięciu tagu v… budowane jest firmware i publikowane wydanie z firmware.bin, deskdots_full.bin i deskdots.json (manifest dla aktualizacji automatycznych).
+
+## 26.001512.1227.001
+- Odjazdy w urządzeniu: dwa przystanki obok siebie (drugi przystanek z listy w Odjazdach), rowery miejskie MEVO (rowery i elektryki na wybranych stacjach, na żywo; stacje wyszukujesz w panelu po ulicy), utrudnienia (komunikaty z tablic ZTM Gdańsk).
+- Imieniny (nameday.abalin.net) i dni wolne (dni urlopu z panelu, najbliższe święto, najbliższy długi weekend).
+- UniFi: łącze internetu (pobieranie i wysyłanie z bramy, CPU, RAM, czas pracy) i kamery Protect (ile nagrywa, która rozłączona).
+- TikTok, Instagram, X, LinkedIn: liczba z czujnika Home Assistant (np. Scrape) i zmiana od rana – pola w Media → Inne serwisy.
+- Wydarzenia z kalendarzy iCal widać w panelu (Wydarzenia → Wydarzenia z kalendarzy): zmiana nazwy, rodzaju albo ukrycie – zostaje po odświeżeniu.
+- Aktualizacje automatyczne: adres pliku z wersją (manifest JSON z adresem firmware.bin), sprawdzanie minutę po starcie i raz na dobę, opcja „Instaluj samo”, przyciski „Sprawdź teraz” i „Zainstaluj teraz”; ekran aktualizacji pokazuje postęp. Ekran „Wersja i aktualizacje” mówi, czy jest nowsza wersja.
+- Urządzenie ma teraz 203 ekranów.
+
+## 26.001512.1152.001
+- Dom z Home Assistant w urządzeniu: ogrzewanie (temperatura teraz → zadana, znacznik grzania), światła, drzwi i okna, alarm (miga czerwono przy alarmie), odkurzacz (stan i bateria), fotowoltaika, prąd w domu. Encje wybierasz w Czujniki → Home Assistant → Ekrany Dom (po przecinku, opcjonalnie „=NAZWA”).
+- Kalendarze iCal w urządzeniu: linki z Wydarzeń czytane co 30 min (strumieniowo, także duże kalendarze Google), wydarzenia z 120 dni trafiają do ekranów odliczania i listy wydarzeń. Rodzaj z nazwy: urodziny, rocznica, wakacje/urlop/wyjazd; przedrostki U: i W:; filtr „Tylko wydarzenia ze słowami”.
+- Social w urządzeniu: Twitch (na żywo, widzowie, obserwujący – Client ID i Secret z dev.twitch.tv), Steam (w co grasz i od kiedy – klucz Web API), podcast (najnowszy odcinek z RSS). Klucze zostają w urządzeniu. TikTok, Instagram, X i LinkedIn nie mają darmowego API – opis w panelu.
+- Strefy czasowe w urządzeniu: „Strefy czasowe + lokalny” i „Tylko wybrane strefy” (z ikoną dzień/noc, kolejne strony co 3 s) oraz kafelek „Zegar świata” w dashboardach.
+- Urządzenie ma teraz 192 ekrany.
+
+## 26.001512.1054.001
+- Samoloty nad domem (ADS-B): 3 ekrany – najbliższy samolot (lot, typ, trasa np. GDN-WAW, wysokość, prędkość, odległość i kierunek), lista do 5 samolotów, radar z domem w środku. Dane z otwartej sieci adsb.lol (bez klucza) albo z własnego odbiornika (readsb / dump1090 / tar1090 – adres aircraft.json). Trasa z adsbdb.com, pokazywana tylko, gdy zgadza się z położeniem. Ustawienia: Ustawienia ekranów → Odjazdy → Samoloty (promień 3–50 km).
+- Pogoda w urządzeniu +5: prognoza 7 dni, jutro, jak się ubrać (z temperatury odczuwalnej i opadów), ciśnienie – wykres 12 h z trendem, śnieg (godzina i ilość). Pobieranie rozszerzone o 7 dni, śnieg, ciśnienie godzinowe, wiatr dzienny.
+- Finanse w urządzeniu +14: waluta z wykresem 30 dni (NBP), przelicznik 100 → zł, pasek akcji z wykresem WIG20, spółka z wykresem dnia, WIG20, kryptowaluty, metale (złoto z NBP, srebro/platyna/pallad z giełdy, zł/g), Bitcoin z tygodniem, portfel (wartość liczona z bieżących kursów), mapa WIG20, stopy NBP (pobierane z NBP), inflacja, budżet miesiąca, ceny paliw. Akcje, WIG20, krypto i metale z Yahoo Finance (Stooq zablokował pobieranie). Nowe pola w Ustawienia ekranów → Finanse: portfel, budżet, inflacja, paliwa.
+- Motoryzacja w urządzeniu (9): serwis (najbliższy termin), OC/AC, przegląd, olej (km lub data), przebieg (w tym roku, średnio dziennie), opony (podpowiedź z prognozy 7 dni i progu 7°C), myjnia (dni bez opadów), szron na szybach, winiety. Nowa zakładka Ustawienia ekranów → Auto. Przypomnienia w grupie Auto: przegląd i OC (30/14/7/1 dzień), olej, zmiana opon, winieta, skrobaczka rano.
+- UniFi w urządzeniu (oficjalne Integration API, klucz zostaje w urządzeniu): urządzenia w sieci, punkty dostępowe z liczbą klientów, kto jest w domu, nowe urządzenie (+ powiadomienie), WiFi dla gości z kodem QR – długa nazwa i hasło przewijają się. „Sprawdź połączenie” w panelu działa.
+- Sport (TheSportsDB, bez rejestracji): ostatni wynik (wygrana/remis/porażka) i następny mecz dla do 3 drużyn. Zakładka Ustawienia ekranów → Sport z wyszukiwarką drużyn.
+- Odliczanie i data w urządzeniu: najbliższe wydarzenie, lista wydarzeń, urodziny (z wiekiem), dziś świętujemy, wyjazd, pasek do wydarzenia, do końca pracy, Wielkanoc, duża data, najbliższe święto, faza księżyca.
+- Sieć w urządzeniu: adres IP, kod QR do panelu, wykres sygnału (pomiar co 30 s), szczegóły sieci, czas pracy, temperatura i pamięć, wersja, rozłączono.
+- Odjazdy: linie nocne, w wybranym kierunku (pole „Kierunek” w Odjazdach), opóźnienia (ZTM Gdańsk podaje opóźnienie w sekundach).
+- Urodziny: ustawienie „Ile dni przed” (Wydarzenia) – powiadomienie tyle dni wcześniej i dzień przed.
+- Urządzenie ma teraz 180 ekranów (symulator 253).
+
+## 26.001512.0848.001
+- Harmonogramy pobrane: adres w Gdańsku (jednorodzinna) (147 terminów na 2026, z EcoHarmonogramu – gmina zmieniła grudniowe terminy 10.12) i adres w Gdyni (wielorodzinna) (531 terminów, z pliku miasta). Urządzenie samo dociąga kolejne terminy w poniedziałki; gminy nie opublikowały jeszcze harmonogramów na 2027.
+- Lista terminów przy każdym adresie (Terminy – lista i korekta): po miesiącach, z dniem tygodnia; zmiana daty i frakcji, usuwanie, dodawanie, pokazywanie minionych.
+- Po poprawce adres jest oznaczany „Zachowaj moje poprawki” – poniedziałkowe odświeżanie go pomija (można odznaczyć); ręczne „Pobierz harmonogram” pyta przed nadpisaniem poprawek.
+- Urządzenie mieści do 1200 terminów (wcześniej 480).
+
+## 26.001512.0840.001
+- Wywóz śmieci: wiele adresów – dodajesz i usuwasz sam (nazwa na ekranie, miasto, ulica i numer, zabudowa, „Pobierz harmonogram” osobno dla każdego). 
+- Ekran „Wywóz śmieci” pokazuje adresy po kolei (co 8 s) z nazwą nad koszem i kropkami, który to adres. Wieczorne przypomnienie przychodzi osobno dla każdego adresu („KOSZ: BIURO – JUTRO PAPIER”).
+- Urządzenie: terminy zapamiętane z numerem adresu; poniedziałkowe odświeżanie pobiera wszystkie adresy – plik Gdyni czytany jest raz dla wszystkich adresów w Gdyni; pobranie jednego adresu nie kasuje terminów pozostałych.
+
+## 26.001512.0815.001
+- Urządzenie: 50 nowych ekranów przeniesionych z symulatora (razem ok. 130):
+  - Tapety (16): logo i napis, fala kropek, puls, spadające kropki, ramka, nocne niebo, plazma, deszcz kodu, ogień, śnieg, lot przez gwiazdy, zorza, gra w życie, odbijające się logo, korektor, minimalny zegar.
+  - Zegar: słowny po polsku, klapki, doba na pasku, kropki godzin i minut. Data: dwa tygodnie, myśl dnia, postęp miesiąca, do weekendu, numer tygodnia, pora roku.
+  - Garaż: odległość od ściany (z radaru LD2410C albo z GaragePilot), STOP, strzałki, brama, auto w garażu, temperatura, światło, rowery.
+  - Odjazdy: wyjdź z domu za…, oś czasu 30 min, tylko pociągi / autobusy / trolejbusy – z prawdziwych danych ZTM, ZKM i SKM.
+  - Odliczanie: do lata, do piątku 15:00, do urlopu, do wypłaty, rocznica (daty w Ustawienia ekranów → Listy i daty).
+  - Połączenie: sygnał WiFi, DNS, synchronizacja czasu, wersja, pamięć – z prawdziwych odczytów urządzenia.
+- Mała i duża czcionka w urządzeniu: przecinek, plus, kropka środkowa, nawiasy, znak zapytania; strzałki zamieniane na najbliższy znak.
+
+## 26.001512.0715.001
+- Każda sekcja ma teraz co najmniej 15 ekranów (razem 248) – w symulatorze i podglądzie panelu:
+  - Motoryzacja +14: paliwo i zasięg, ciśnienie w oponach, zmiana opon, ubezpieczenie, przegląd, olej, przebieg, koszty, myjnia, szron, winiety, bilet parkingowy, trasa wyjazdu, zasięg EV.
+  - Garaż +15: odległość od ściany, STOP, strzałki, pozycja w garażu, brama (zamknięta / otwarta za długo), temperatura, światło, auto w garażu / wyjechało, historia, najlepsze parkowanie, liczba parkowań, rowery, wilgoć.
+  - Odjazdy +12: wyjdź z domu za…, dwa przystanki, tylko pociągi / autobusy / trolejbusy, w wybranym kierunku, oś czasu 30 min, opóźnienia, ostatnie kursy, linie nocne, utrudnienia, rowery miejskie.
+  - Tapety +10: plazma, deszcz kodu, ogień, śnieg, lot przez gwiazdy, zorza, gra w życie, odbijające się logo, korektor, minimalny zegar.
+  - Finanse +7: Bitcoin z wykresem, portfel, mapa WIG20, stopy procentowe, inflacja, budżet miesiąca, ceny paliw.
+  - Pogoda +5: 7 dni, jutro, jak się ubrać, ciśnienie – wykres, śnieg. Zegar +3: słowny (po polsku), klapki, doba na pasku. Data +4: imieniny, myśl dnia, dni wolne, dwa tygodnie.
+  - Odliczanie +5: urlop, wypłata, piątek 15:00, lato, rocznica. UniFi +4: nowe urządzenie, ochrona sieci, PoE, łącze zapasowe. Połączenie +5: sygnał WiFi, DNS, czas, aktualizacje, pamięć. Dom +2: zużycie wody, rachunki.
+  - Gotowe dashboardy +2: Media i social, Auto i garaż.
+- Mała czcionka: przecinek, kropka środkowa, plus, strzałki, serce i inne znaki.
+- Nowe ekrany działają na razie w symulatorze; przenoszenie do urządzenia – kolejne wersje.
+
+## 26.001512.0035.001
+- Powiadomienia: 6 nowych kategorii, po 12–13 rodzajów – Transport, Pogoda i ostrzeżenia, Kalendarz, Finanse, Rodzina, Auto. Urządzenie samo przypomina: wieczorem o wywozie śmieci na jutro, o 20:00 o przymrozku w nocy, o 18:00 o jutrzejszym wydarzeniu (np. urodziny).
+- Nowa grupa ekranów „Media i social” (17): Spotify, korektor, YouTube (subskrybenci, wyświetlenia dziś, nowy film, transmisja na żywo, cel kanału), TikTok, Instagram, Twitch, X, LinkedIn, podcast, podsumowanie social media, Steam. Ikony ogólne (bez logo serwisów).
+- Ustawienia ekranów → Media i social: klucz YouTube Data API i ID kanału (urządzenie pobiera statystyki co 15 min; klucz zostaje w urządzeniu), cel kanału, nazwy kont w innych serwisach (ich odczyt w urządzeniu – w kolejnej wersji).
+
+## 26.001412.2345.001
+- Spotify „teraz gra”: łączenie w panelu (Ustawienia ekranów → Spotify, 3 kroki, logowanie PKCE bez sekretu), okładka 64×64 dekodowana w urządzeniu, tytuł, wykonawca, postęp; ekran pomija się, gdy nic nie gra (do wyłączenia).
+- Ekran aktualizacji w urządzeniu: pokazuje się podczas wgrywania firmware z prawdziwym postępem. Wariant „zakłócenia” (migające kropki RGB i kreski, napis na środku w pionie) zamiast śniegu; pasek, pierścień i etapy w kolorach żółto-pomarańczowych; w „etapach” numer wersji w osobnej linii.
+- Dojazd do pracy: 1–4 osoby (dodawanie i usuwanie w panelu), godziny z listy; układ: 1 osoba na środku, 2–4 w równych rzędach wyśrodkowanych w pionie. Urządzenie liczy czas z korkami przez TomTom (adres → współrzędne raz, potem trasa co 5 min w wybranych godzinach).
+- Czujniki: wszystkie odczyty każdego czujnika – punkt rosy (SHT40), temperatura i wilgotność z SCD41 i BME688, podczerwień i pełne widmo (TSL2591), wysokość szacunkowa (BME688), barwa i jasność światła oraz RGB (APDS9960), pochylenie i potrząśnięcie (LIS3DH), rodzaj obecności (LD2410C). Naprawione: po powrocie do zakładki symulowane czujniki pokazywały „–”; Pulpit liczy czujniki z tej samej listy.
+- Wywóz śmieci: urządzenie odświeża harmonogram w każdy poniedziałek po 3:00 (oraz gdy nie ma żadnych terminów) i zapisuje tylko terminy Twojego adresu.
+- Własny dashboard: 70 kafelków do wyboru, w grupach (czas, pogoda, czujniki, dom, odjazdy, wydarzenia, finanse, sieć).
+- Do 3 własnych dashboardów (każdy z nazwą i własnymi kafelkami); gotowe układy zostają do podglądu.
+- Własny dashboard: „+ zmienny” – w jednym miejscu kilka kafelków zmieniających się co 5 s (kropki pokazują który), reszta stoi.
+- Dom: 8 nowych ekranów – Lista zakupów i Obowiązki (listy wpisujesz w Ustawienia ekranów → Listy domowe; działa też w urządzeniu), Ogrzewanie, Fotowoltaika, Drzwi i okna, Światła, Alarm, Odkurzacz (te z Home Assistant – na razie w symulatorze).
+- Gotowe dashboardy uporządkowane według dziedzin: Czas i strefy, Pogoda, Niebo i powietrze, Czujniki w pokoju, Dom, Wydarzenia, Finanse, Internet, UniFi, Odjazdy i dojazdy.
+- Przyciski UP/DOWN i gesty: zmiana ekranu bez nakładki z nazwą (nakładka tylko przy jasności).
+- Szukanie miasta działa też z akcentami (np. „Los Ángeles”).
+- Do weekendu: „3 DNI 15H” wyśrodkowane w pionie między tytułem a paskiem dni.
+
+## 26.001412.2310.003
+- Wywóz śmieci: „Pobierz harmonogram” naprawdę pobiera terminy dla adresu. Gdańsk, Sopot i inne gminy z EcoHarmonogramu (to samo źródło co czystemiasto.gdansk.pl), z wyborem zabudowy jedno- / wielorodzinnej. Gdynia: plik całego miasta z waste.um.gdynia.pl czyta urządzenie (ok. 2–3 min). Urządzenie odświeża harmonogram raz w tygodniu.
+- Firmware: terminy wywozu zapisywane osobno w pamięci (wcześniej nie mieściły się w ustawieniach i ginęły po zapisie); nowe /api/trash/fetch i /api/trash/status.
+- Odjazdy SKM / PKM / PolRegio: rozkład z GTFS (mkuran.pl, dane PKP PLK). Urządzenie pobiera tylko potrzebne części pliku i liczy rozkład dla stacji raz na dobę; linie S1, S2, R3… w kolorze kolei. 51 stacji z numerami PLK.
+- Nowe ekrany odjazdów: „Następny odjazd (duży)”, „Tablica z godzinami”, „Odjazdy wg linii”.
+- Dashboard: „Własny dashboard” – wybierasz do 6 kafelków, układ liczy się sam. Nowa zakładka Ustawienia ekranów → Dashboard (z podglądem gotowych układów).
+- Czujniki: tylko wykryte czujniki, wszystkie wartości na żywo co 2 s ze zmianą podświetloną (gaz VOC, położenie X/Y/Z, ostatnie stuknięcie, gest, zbliżenie, odległość radaru); mniejsze kafelki.
+- Górny pasek: „Wyciszone” z przekreślonym czerwonym dzwonkiem; czujniki bez napisu „pokój” – temperatura, wilgotność, CO₂, IAQ, ciśnienie.
+- Start: kafelki w kolejności Czas, Pogoda, Dane z sieci (kursy, powietrze, odjazdy, śmieci), WiFi, Czujniki, Wersja; zamiast kafelka „Na ekranie” podpis pod podglądem: liczba ekranów w rotacji i czas jednego ekranu.
+- Symulator: światełka choinkowe w jednej linii na wszystkich panelach.
+- Nowy ekran Dom → „Dojazd do pracy” i zakładka Ustawienia ekranów → Dojazd do pracy: adres domu, dla 2 osób imię, adres pracy, ikona celu, środek transportu i godziny pokazywania; klucz TomTom (zostaje w urządzeniu). Czas z korkami w firmware – w następnej wersji.
+- Ekran aktualizacji: 4 warianty (śnieg, pasek, pierścień, etapy) – wybór i podgląd w Ustawienia → Aktualizacja.
+- Powiadomienia: 14–17 rodzajów w każdej grupie.
+- Pasek: kliknięcie „Powiadomienia wł. / Wyciszone” przełącza wyciszenie (zostają tylko ważne), także w urządzeniu.
+- Górny pasek taki sam na każdej stronie: tylko czujniki i powiadomienia (czas i WiFi są na Pulpicie). Przycisk powiadomień działa też w nocy – klik włącza je mimo ciszy nocnej albo wycisza.
+- Start: każdy kafelek ma tę samą drugą linię „Synchronizacja: X min temu”.
+
+## 26.001412.2300.004
+- Firmware: odjazdy na żywo także dla ZKM Gdynia – Tristar Gdynia (api.zdiz.gdynia.pl/pt/delays?stopId=…), numery linii z GTFS Gdyni (92 linie, trolejbusy w kolorze zielonym), kierunek bez numeru słupka. Przystanki ZTM Gdańsk dalej z ckan2.multimediagdansk.pl.
+- Wywóz śmieci: nazwa frakcji wyśrodkowana w pionie między „JUTRO” a listą kolejnych odbiorów (symulator i urządzenie).
+
+## 26.001412.2300.003
+- Firmware: prawdziwe odjazdy na żywo z API ZTM Gdańsk (ckan2.multimediagdansk.pl, co 30 s, do 6 słupków pierwszego przystanku, też przystanki ZKM Gdynia), czas dojścia i filtr linii z panelu, kolory linii; ekran „Najbliższe odjazdy” (nowa grupa Odjazdy) i kafelki odjazdów w Dashboardzie. Stacje SKM/PKM – rozkład jeszcze nie w urządzeniu.
+- Panel: górny pasek bez powtórzeń – pogoda i wersja usunięte (są na kafelkach), na Starcie WiFi i czas chowane; zostaje stan powiadomień i pokój/CO₂ na innych stronach.
+
+## 26.001412.2300.002
+- Odjazdy: pełna lista przystanków Trójmiasta (1388 przystanków ZTM Gdańsk i ZKM Gdynia z otwartych danych ZTM Gdańsk + 34 stacje SKM i 20 stacji PKM), wyszukiwanie bez polskich znaków, do 10 podpowiedzi, przy przystanku zapisywane id słupków (do pobierania odjazdów).
+
+## 26.001412.2300.001
+- Firmware: przyciski UP/DOWN (krótko, przytrzymanie z powtarzaniem, oba razem, oba 10 s = konfiguracja WiFi), akcelerometr LIS3DH (stuknięcie, podwójne, potrząśnięcie, autoobrót obrazu), gesty APDS9960 (lewo/prawo/góra/dół, ręka blisko) – wszystko wywołuje akcje z panelu; nakładka jasności / nazwy ekranu / pauzy.
+- Firmware: sterowniki TSL2591 (auto wzmocnienie, czas pomiaru, korekta, źródło auto jasności) i BME688 (temperatura z korektą, wilgotność, ciśnienie, przybliżony indeks jakości powietrza z oporu gazu – bez biblioteki Bosch BSEC); nowe ekrany: ciśnienie i trend 3 h, jakość powietrza (VOC), obecność przy biurku (radar LD2410C).
+- Panel: pasek stanu – pogoda, pokój i CO₂, stan powiadomień (cisza nocna), wersja; podgląd na telefonie zawsze na całą szerokość (bez S/M/L/XL), na komputerze nowy rozmiar „Auto”; dolne menu na telefonie w jednym rzędzie (6 pozycji).
+
+## 26.001412.2245.001
+- Firmware: Powiadomienia – rodzaje „grupa.id” jak w panelu, włączanie/wyłączanie (ntOn), ważne przerywają zwykłe, kolejka do 4, czas z ustawień, mrugająca czerwona ramka dla ważnych, cisza w nocy (tylko ważne). Ikony dla każdego rodzaju.
+- Firmware: webhook przyjmuje {"kind","title","text","src","important"}; z alarmu UniFi rodzaj jest zgadywany (drzwi, dzwonek, osoba, auto, paczka, WAN, AP, urządzenie). Nowy POST /api/notify/show – przycisk „Pokaż” w panelu działa na urządzeniu.
+- Firmware: automatyczne powiadomienia – CO₂ powyżej progu alarmu (raz na 30 min), ponowne połączenie z WiFi.
+- Strona produktu: bez symulatora; nowe sekcje „Od rana do nocy” i „Pytania”.
+
+## 26.001412.2225.001
+- Firmware (port z symulatora): grupa Dashboard – 10 ekranów z kafelkami na prawdziwych danych (zegar, data, pogoda, opady, wiatr, słońce, powietrze, pokój, CO₂, kursy, wydarzenia, śmieci, dziecko, niedziela handlowa, praca, WiFi, jutro); kafelki bez danych w urządzeniu (odjazdy, krypto, UniFi, prąd, dojazdy) pokazują „WKRÓTCE”.
+- Firmware: 10 przejść między ekranami (ustawienie „tr”, bufory w PSRAM), zegar dla dziecka (c_kid), niedziela handlowa (d_trade, „pokazuj N dni przed”) i zielone niedziele w kalendarzu, wywóz śmieci (h_trash) z frakcjami w kolorach, regułami i datami z importu.
+- Firmware: ustawienia z panelu (cfg.extra) czytane z bufora odświeżanego po każdej zmianie (cfgRev).
+
+## 26.001412.2135.001
+- LD2410C: po zmianie Bluetooth DeskDots restartuje radar (zmiana działa od razu).
+- LD2410C: prawdziwa kalibracja pustego pokoju – 10 s trybu inżynierskiego, najwyższa energia szumu w każdej z 9 bramek (ruch i bezruch), progi = szum + 10, zapis w radarze; flaga ldCalOk. Endpoint POST /api/ld/calibrate, postęp w /api/sensors (ldCal 0–100).
+- LD2410C: ustawienia z panelu trafiają do radaru (zasięg → liczba bramek, czas „pusto”, czułość ruchu/bezruchu gdy brak kalibracji, Bluetooth).
+- Panel: pasek postępu kalibracji, stan „skalibrowany / bez kalibracji”, „Usuń kalibrację”.
+
+## 26.001412.2130.001
+- LD2410C: dwa tryby – prosty (OUT → A0) i pełne dane przez UART (TX/RX, 256000 bodów): odległość, energia ruchu i bezruchu. Firmware: parser ramek LD2410C, /api/sensors podaje ldDist/ldMove/ldStill/ldState.
+- Panel: karta radaru ze schematem podłączenia, zasięg, czułość ruchu i bezruchu, „pusto po…”, Bluetooth, kalibracja pustego pokoju.
+- Nowy ekran „Obecność przy biurku (radar)”.
+- Poprawki: dBm małymi literami, CO₂ z indeksem obok „O”, Stan połączenia bez niejasnych kropek i wyśrodkowany, WIG20 nie zachodzi na 1 panelu, Sparowane urządzenia jako lista (nazwa, funkcja, stan) ze stronami.
+
+## 26.001412.2115.001
+- Czujniki: pełne ustawienia zamówionych – TSL2591 (auto jasność, czułość, czas pomiaru, próg ciemności, korekta), BME688 (źródło temperatury, korekta, próg IAQ, grzałka, trend ciśnienia), APDS9960 (gesty → akcje, ręka blisko, czułość, barwa światła), SCD41 bez zmian.
+- LIS3DH wbudowany = zawsze aktywny: stuknięcie, podwójne, potrząśnięcie → akcje, czułość, autoobrót, powiadomienie po przesunięciu.
+- Przyciski UP/DOWN: krótko / przytrzymaj / razem → wybierane akcje; UP+DOWN 10 s = konfiguracja WiFi; przyciski „Symuluj”.
+- Katalog: oznaczenia „zamówiony” / „wbudowany”; ekrany ciśnienia i VOC wymagają BME688, światło – TSL2591 lub BH1750.
+
+## 26.001412.2100.001
+- Wywóz śmieci: frakcje w kolorach pojemników (papier, metale i tworzywa, szkło, zmieszane, bio, bio zielone, wielkogabarytowe, popiół); dwie frakcje jednego dnia na zmianę co 2 s (+ kreski, która teraz); kolejne odbiory z kolorami.
+- Panel: Harmonogram z gminy (miasto → ulica i numer → zabudowa), import pliku iCal/CSV z rozpoznawaniem frakcji po nazwie, stałe odbiory z wyborem frakcji i kolorem.
+
+## 26.001412.2045.001
+- Nowa grupa Dashboard: 10 ekranów z wieloma danymi naraz (Najważniejsze, Poranek, Dom, Finanse, Praca, Pogoda, Rodzina, Sieć, Wieczór, Dojazdy); każdy panel = 2 kafelki.
+- Nowa sekcja Powiadomienia (32 jednorazowe komunikaty): Czujniki, UniFi Network, UniFi Protect, UniFi Access, Dom i HA, System – włączanie, „Pokaż”, czas wyświetlania, mruganie ważnych, cisza w nocy. Alarmy (powiadomienie, dzwonek, okno, zalanie, czad, pralka) zniknęły z Ekranów. Nowe ikony powiadomień; dzwonek na 1 panelu nieucięty.
+- 10 przejść między ekranami (+ brak, losowe), domyślnie przesunięcie w lewo; wybór i podgląd w Ustawienia → Wygląd.
+- Zegar „Dzień i noc dla dziecka” (słońce / zachód / księżyc, godzina spania i pobudki).
+- Strefy czasowe: dzień/noc według prawdziwego wschodu i zachodu słońca.
+- Listy przełączają strony, gdy się nie mieszczą (waluty, krypto, wydarzenia, TOP UniFi, strefy) + kropki stron; waluta z wykresem rotuje po wybranych; lista wydarzeń: limit dni naprzód.
+- Odjazdy: naprawiony błąd (pole „stop” kolidowało z garażem); nowa zakładka Odjazdy: do 3 przystanków Trójmiasta, czas dojścia, filtr linii.
+
+## 26.001412.2030.001
+- Pogoda: symulator pokazuje kolejno wszystkie miejsca z panelu (co obieg rotacji), kropki w rogu = które miejsce.
+- Automatyczne wyśrodkowanie w pionie (ikona i tekst osobno) dla kilkudziesięciu ekranów; poprawki: pasek sekund niżej, PACZKA DZIŚ, 23 DNI, 421 ZŁ, 13 GRU, −58 dBm, ESP32 (178 KB), QR → DESKDOTS.LOCAL.
+- Panel: „Treści” → „Ustawienia ekranów”, nowe podsekcje Godziny pracy i Internet (ping); grupa Uruchomienie przeniesiona do Ustawień (podglądy); podgląd motywu i ekranu startowego; tryb nocny automatyczny (słońce / czujnik światła / godziny); jasność zmienia podgląd; pełna szerokość strony; Pulpit: czas pobrania pogody i karta Status zamiast Pierwszych kroków; logowanie z wersją i wyśrodkowanym logo; katalog czujników zwinięty.
+
+## 26.001412.1815.001
+- Nowy ekran „Niedziela handlowa” (grupa Data) + zielone oznaczenie niedziel handlowych w kalendarzu miesiąca; lista 2026–2027 wbudowana, ustawienia w Treści → Wydarzenia (dni przed, link iCal).
+- 7 nowych ekranów czujników: kwiatek, woda wypita, barwa światła, burza, zalanie, czad CO, pralka.
+- Dzwonek z kamerą UniFi (u_ring), Spotify z okładką (m_spot), grupa Odjazdy (t_dep), nakładka pokrętła.
+- Poprawki: 58% niżej, dzień roku między „Tydzień” a paskiem, zaznaczenie dnia o 1 px węższe.
+
+## 26.001312.1745.001
+- Domyślnie jasność 100 % i 4 s na ekran.
+- Czas wyświetlania powiadomień ustawiany w panelu (5–120 s).
+- Panel: grupa „Czujniki” w ekranach, osobne ustawienia każdego czujnika, lampki „wykryty”, symulacje i scenariusz UniFi, 10 ekranów UniFi do wyboru, kliknięcie ekranu nie przewija strony.
+- Symulator: poprawione położenie tekstów (kropki, wydarzenia, pasek), nowa ikona sieci, nowe ekrany czujników i UniFi.
+
+## 26.001312.1710.001
+- UniFi w panelu: adres konsoli, klucz API, osoby i ich telefony („kto w domu”), adres webhooka dla Alarm Managera.
+- Powiadomienia z zewnątrz: POST /api/notify?k=… – dzwonek i tekst na 30 s z mrugającą ramką (UniFi, Home Assistant, skrypty).
+- Katalog 19 czujników z opisem, co robią i co pokaże DeskDots (działa / planowany).
+- Kafelki ekranów z zieloną lub czerwoną lampką źródła danych (czujnik, HA, UniFi).
+- Klucz UniFi nie jest odsyłany do przeglądarki.
+
+## 26.001312.1705.001
+- Panel: mniejsze czcionki, podgląd tylko z panelami (bez czarnego tła), kafelki pulpitu w jednej linii.
+- Ekrany na całą szerokość: grupy jako przełączniki u góry, ekrany jako kafelki; „Wygląd” przeniesiony do Ustawień.
+- Własne waluty, kryptowaluty i metale; kilka adresów do pingowania (do 4).
+- Wywóz śmieci: poprawione wiersze, termin odbioru i podgląd najbliższego odbioru.
+
+## 26.001312.1610.001
+- Panel w przeglądarce od nowa: logowanie hasłem, pulpit ze stanem, pięć działów (Start, Ekrany, Treści, Czujniki, System), wersja na telefon z dolnym menu.
+- Czas i data z serwera NTP przez WiFi: wybór serwerów, strefy, co ile synchronizować, „Synchronizuj teraz”; zegar pokazuje --:-- do pierwszej synchronizacji.
+- Pogoda dla głównego miejsca i do 2 dodatkowych, „moje miejsce” z telefonu, wykrywanie miasta z adresu IP, ekran „Kilka miejsc naraz”, odczuwalna i UV.
+- Czujniki: SHT40, BH1750, SCD40 wykrywane same na STEMMA QT, czujnik ruchu PIR/LD2410C na A0, wygaszanie bez obecności, auto jasność; grupa ekranów „Dom i czujniki”.
+- Home Assistant: odczyt do 4 encji przez token.
+- Wybór walut NBP (do 4) w firmware. Ustawienia motywu, krypto, metali, kalendarza iCal, wywozu śmieci i garażu zapisują się na urządzeniu (ekrany do nich – w kolejnej wersji).
+
+## 26.001312.1350.001
+- Pierwsza wersja firmware na Matrix Portal S3 (1–3 panele 64×64 P2.5).
+- Ekrany: zegar (8 wariantów), data (4), pogoda (9, Open-Meteo), kursy NBP, odliczanie do Wigilii i Sylwestra, ekrany połączenia i systemu.
+- Start z logo i wersją, łączenie z WiFi, tryb konfiguracji z kodem QR i portalem, ekran „połączono” z IP i QR.
+- Panel zarządzania w przeglądarce (PL/EN, jasny/ciemny), podgląd na żywo, OTA, tryb nocny, moduł garażowy (domyślnie wyłączony).
+- Polskie znaki na wyświetlaczu.

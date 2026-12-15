@@ -1,0 +1,48 @@
+# Buduje firmware i publikuje wydanie (Release) z plikami dla aktualizacji automatycznej.
+# Uruchamia się po wypchnięciu tagu v* (np. v26.001512.1227.001) albo ręcznie w zakładce Actions.
+name: Wydanie firmware
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Instalacja PlatformIO
+        run: pip install platformio esptool
+      - name: Budowanie
+        working-directory: firmware
+        run: pio run -e matrixportal_s3
+      - name: Pliki wydania
+        working-directory: firmware
+        run: |
+          B=.pio/build/matrixportal_s3
+          BA=$(ls ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin)
+          mkdir -p ../out
+          cp $B/firmware.bin ../out/firmware.bin
+          esptool --chip esp32s3 merge_bin -o ../out/deskdots_full.bin --flash_mode dio --flash_size 8MB 0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BA 0x10000 $B/firmware.bin
+          python tools/make_manifest.py "${{ github.repository }}" > ../out/deskdots.json
+          cat ../out/deskdots.json
+      - name: Wersja
+        id: v
+        run: echo "ver=$(python -c "import json;print(json.load(open('out/deskdots.json'))['version'])")" >> $GITHUB_OUTPUT
+      - name: Publikacja wydania
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.ver }}
+          name: DeskDots ${{ steps.v.outputs.ver }}
+          body_path: out/notes.md
+          files: |
+            out/firmware.bin
+            out/deskdots_full.bin
+            out/deskdots.json

@@ -1,0 +1,22 @@
+// Proste rysowanie do bufora fb – te same funkcje co w symulatorze
+#pragma once
+#include "app.h"
+struct RGB { uint8_t r, g, b; };
+static const RGB RED{235,35,35}, YEL{255,190,0}, GRN{30,230,70}, WHT{235,235,235}, GRY{120,120,125}, DIM{38,38,40},
+  AMB{255,170,0}, CY{60,190,255}, BLU{120,170,255}, BLK{0,0,0}, WARM{255,236,215};
+inline RGB mixc(RGB a, RGB b, float f) { return RGB{uint8_t(a.r + (b.r - a.r) * f), uint8_t(a.g + (b.g - a.g) * f), uint8_t(a.b + (b.b - a.b) * f)}; }
+void gClear();
+void px(int x, int y, RGB c);
+void rect(int x, int y, int w, int h, RGB c);
+void disc(int cx, int cy, int r, RGB c);
+void ring(int cx, int cy, float r, RGB c);
+void line(float x0, float y0, float x1, float y1, RGB c, int th = 1);
+int  tw(const String& s, int k);
+void text(const String& s, int x, int y, int k, RGB c);
+void textC(const String& s, int cx, int y, int k, RGB c);
+int  fitK(const String& s, int maxk, int w);
+int  tw3(const String& s);
+void text3(const String& s, int x, int y, RGB c);
+void text3C(const String& s, int cx, int y, RGB c);
+void arrow(int x, int y, bool up, int n, RGB c);
+String pad2(int v);

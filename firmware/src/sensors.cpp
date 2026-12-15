@@ -1,0 +1,165 @@
+// Czujniki: wykrywane same na złączu STEMMA QT (I2C) + czujnik ruchu na pinie + Home Assistant
+//  SHT40 (0x44) temperatura/wilgotność · BH1750 (0x23) światło · SCD40/41 (0x62) CO2+temp+wilg.
+//  PIR albo LD2410C: wyjście OUT na pinie A0 albo UART (TX/RX, 256000 bodów) z odległością · Home Assistant: odczyt encji przez REST API
+#include "app.h"
+#include <Wire.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <Adafruit_TSL2591.h>
+#include <Adafruit_BME680.h>
+Sensors sens;
+static Adafruit_TSL2591 tsl(2591);
+static Adafruit_BME680 bme(&Wire);
+static void tslSetup();
+static float gasBase = 0;   // najwyższy opór gazu z ostatnich godzin = „czyste powietrze” (przybliżenie bez biblioteki Bosch BSEC)
+static bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
+static bool cmd16(uint8_t a, uint16_t c) { Wire.beginTransmission(a); Wire.write(c >> 8); Wire.write(c & 0xFF); return Wire.endTransmission() == 0; }
+
+void sensorsBegin() {
+  sens = Sensors();
+  if (cfg.i2cOn) {
+    Wire.begin(16, 17); Wire.setClock(100000);
+    sens.sht = ping(0x44); sens.bh = ping(0x23); sens.scd = ping(0x62);
+    if (sens.bh) { Wire.beginTransmission(0x23); Wire.write(0x10); Wire.endTransmission(); }   // pomiar ciągły 1 lx
+    if (sens.scd) cmd16(0x62, 0x21B1);                                                           // pomiar okresowy co 5 s
+    if (ping(0x29) && tsl.begin(&Wire)) { sens.tsl = true; tslSetup(); }                       // TSL2591 – światło
+    if ((ping(0x77) && bme.begin(0x77, true)) || (ping(0x76) && bme.begin(0x76, true))) { sens.bme = true;   // BME688 – warunki
+      bme.setTemperatureOversampling(BME680_OS_8X); bme.setHumidityOversampling(BME680_OS_2X); bme.setPressureOversampling(BME680_OS_4X); bme.setIIRFilterSize(BME680_FILTER_SIZE_3); }
+  }
+  sens.mot = cfg.motion != "none";
+  if (cfg.motion == "ld2410u") { Serial1.begin(256000, SERIAL_8N1, RX, TX); delay(100); ldApplyConfig(); }   // LD2410C TX → RX płytki, RX → TX płytki
+  else if (sens.mot) pinMode(cfg.motionPin, INPUT_PULLDOWN);
+  sens.lastMove = millis(); sens.present = true;
+}
+static void tslSetup() {
+  JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto"; int ms = x["tslTime"] | 200;
+  tsl.setGain(!strcmp(gn, "low") ? TSL2591_GAIN_LOW : !strcmp(gn, "high") ? TSL2591_GAIN_HIGH : !strcmp(gn, "max") ? TSL2591_GAIN_MAX : TSL2591_GAIN_MED);
+  tsl.setTiming(ms <= 100 ? TSL2591_INTEGRATIONTIME_100MS : ms <= 200 ? TSL2591_INTEGRATIONTIME_200MS : ms <= 300 ? TSL2591_INTEGRATIONTIME_300MS : ms <= 400 ? TSL2591_INTEGRATIONTIME_400MS : TSL2591_INTEGRATIONTIME_500MS);
+}
+static void readTsl() {
+  uint32_t lum = tsl.getFullLuminosity(); uint16_t ir = lum >> 16, full = lum & 0xFFFF; float lux = tsl.calculateLux(full, ir); sens.ir = ir; sens.full = full;
+  JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto";
+  if (!strcmp(gn, "auto")) { tsl2591Gain_t g = tsl.getGain();                                            // auto: dobierz wzmocnienie do jasności
+    if (full > 60000 && g != TSL2591_GAIN_LOW) tsl.setGain(g == TSL2591_GAIN_MAX ? TSL2591_GAIN_HIGH : g == TSL2591_GAIN_HIGH ? TSL2591_GAIN_MED : TSL2591_GAIN_LOW);
+    else if (full < 200 && g != TSL2591_GAIN_MAX) tsl.setGain(g == TSL2591_GAIN_LOW ? TSL2591_GAIN_MED : g == TSL2591_GAIN_MED ? TSL2591_GAIN_HIGH : TSL2591_GAIN_MAX); }
+  if (lux >= 0 && (x["tslAuto"] | true || !sens.bh)) sens.lux = lux * (int)(x["tslMul"] | 100) / 100.0f;
+}
+static void readBme() {
+  static uint32_t started = 0; JsonDocument x; deserializeJson(x, cfg.extra); bool gasOn = x["bmeGas"] | true;
+  if (!started) { bme.setGasHeater(gasOn ? 320 : 0, gasOn ? 150 : 0); started = bme.beginReading() ? millis() : 0; return; }
+  if (millis() - started < 200) return; started = 0; if (!bme.endReading()) return;
+  float tOff = (int)(x["bmeOff"] | -15) / 10.0f; sens.press = bme.pressure / 100.0f; sens.bmeT = bme.temperature + tOff; sens.bmeH = bme.humidity;
+  const char* src = x["tSrc"] | "bme";
+  if (!strcmp(src, "bme") || (!sens.sht && !sens.scd)) { sens.t = bme.temperature + tOff; sens.h = bme.humidity; }
+  else if (!strcmp(src, "avg") && !isnan(sens.t)) { sens.t = (sens.t + bme.temperature + tOff) / 2; }
+  if (gasOn && bme.gas_resistance > 0) { float g = bme.gas_resistance / 1000.0f; sens.gas = g;
+    gasBase = max(gasBase * 0.9995f, g);                                                       // powoli zapominaj stary maks
+    float hs = 100 - min(100.0f, fabsf(bme.humidity - 40) * 2.5f), gs = min(100.0f, 100 * g / max(1.0f, gasBase));
+    sens.iaq = constrain((int)lroundf((100 - (0.25f * hs + 0.75f * gs)) * 5), 0, 500); }          // 0 = świetnie … 500 = bardzo źle
+}
+static void readSht() {
+  Wire.beginTransmission(0x44); Wire.write(0xFD); if (Wire.endTransmission()) return; delay(10);
+  if (Wire.requestFrom(0x44, 6) != 6) return; uint8_t b[6]; for (auto& x : b) x = Wire.read();
+  sens.t = -45 + 175.0f * ((b[0] << 8) | b[1]) / 65535.0f + cfg.tOff; sens.h = constrain(-6 + 125.0f * ((b[3] << 8) | b[4]) / 65535.0f, 0.0f, 100.0f);
+}
+static void readBh() { if (Wire.requestFrom(0x23, 2) != 2) return; uint16_t v = (Wire.read() << 8) | Wire.read(); sens.lux = v / 1.2f; }
+static void readScd() {
+  if (!cmd16(0x62, 0xE4B8)) return; delay(1); if (Wire.requestFrom(0x62, 3) != 3) return;      // czy są nowe dane
+  uint16_t rdy = (Wire.read() << 8) | Wire.read(); Wire.read(); if (!(rdy & 0x07FF)) return;
+  if (!cmd16(0x62, 0xEC05)) return; delay(1); if (Wire.requestFrom(0x62, 9) != 9) return;
+  uint16_t w[3]; for (int i = 0; i < 3; i++) { w[i] = (Wire.read() << 8) | Wire.read(); Wire.read(); }
+  sens.co2 = w[0]; sens.scdT = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.scdH = 100.0f * w[2] / 65535.0f; if (!sens.sht) { sens.t = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.h = 100.0f * w[2] / 65535.0f; }
+}
+static void readHa() {
+  if (!cfg.haUrl.length() || !cfg.haToken.length() || WiFi.status() != WL_CONNECTED) { sens.ha = false; return; }
+  String l = cfg.haEnt + ","; int n = 0; bool any = false;
+  while (n < 4 && l.length()) { int p = l.indexOf(','); String e = l.substring(0, p); e.trim(); l = l.substring(p + 1); if (!e.length()) continue;
+    HTTPClient h; h.begin(cfg.haUrl + "/api/states/" + e); h.addHeader("Authorization", "Bearer " + cfg.haToken); h.setTimeout(4000);
+    if (h.GET() == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { any = true;
+        sens.haName[n] = d["attributes"]["friendly_name"] | e.c_str(); sens.haVal[n] = String((const char*)(d["state"] | "?")) + String((const char*)(d["attributes"]["unit_of_measurement"] | ""));
+        if (!sens.sht && !sens.scd && e.indexOf("temperature") >= 0) sens.t = String((const char*)(d["state"] | "")).toFloat(); n++; } }
+    h.end(); }
+  sens.ha = any; sens.haN = n;
+}
+// ---- LD2410C: polecenia konfiguracyjne (ramka FD FC FB FA | długość | polecenie | dane | 04 03 02 01) ----
+static void ldCmd(uint16_t cmd, const uint8_t* d = nullptr, uint8_t n = 0) {
+  uint8_t h[] = {0xFD, 0xFC, 0xFB, 0xFA, (uint8_t)(n + 2), 0, (uint8_t)(cmd & 0xFF), (uint8_t)(cmd >> 8)}; Serial1.write(h, 8);
+  if (n) Serial1.write(d, n); const uint8_t t[] = {0x04, 0x03, 0x02, 0x01}; Serial1.write(t, 4); Serial1.flush(); delay(60);
+  while (Serial1.available()) Serial1.read();   // potwierdzenie (ACK) pomijamy
+}
+static void ldCfgOn() { const uint8_t v[] = {0x01, 0x00}; ldCmd(0x00FF, v, 2); }
+static void ldCfgOff() { ldCmd(0x00FE); }
+static void put32(uint8_t* p, uint16_t key, uint32_t v) { p[0] = key; p[1] = key >> 8; p[2] = v; p[3] = v >> 8; p[4] = v >> 16; p[5] = v >> 24; }
+static void ldGateSens(uint16_t gate, uint8_t move, uint8_t still) { uint8_t d[18]; put32(d, 0, gate); put32(d + 6, 1, move); put32(d + 12, 2, still); ldCmd(0x0064, d, 18); }
+static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; return x[k] | def; }
+void ldApplyConfig() {
+  if (cfg.motion != "ld2410u") return;
+  int gates = constrain((int)roundf(ex("ldGate", 3) / 0.75f), 2, 8), hold = constrain((int)ex("ldHold", 30), 1, 65535);
+  uint8_t mv = 100 - constrain((int)ex("ldMove", 50), 0, 100), st = 100 - constrain((int)ex("ldStill", 40), 0, 100);   // czułość % → próg energii
+  ldCfgOn();
+  uint8_t d[18]; put32(d, 0, gates); put32(d + 6, 1, gates); put32(d + 12, 2, hold); ldCmd(0x0060, d, 18);         // zasięg i czas „pusto”
+  if (!ex("ldCalOk", 0)) ldGateSens(0xFFFF, mv, st);                                                                  // bez kalibracji: jedna czułość dla wszystkich bramek
+  static int lastBt = -1; int btOn = ex("ldBt", 0) ? 1 : 0;
+  const uint8_t bt[] = {(uint8_t)btOn, 0}; ldCmd(0x00A4, bt, 2);                                                      // Bluetooth radaru
+  if (lastBt >= 0 && lastBt != btOn) { ldCmd(0x00A3); lastBt = btOn; delay(1500); return; }                          // zmiana Bluetooth działa po restarcie radaru
+  lastBt = btOn;
+  ldCfgOff();
+}
+// kalibracja: przez 10 s tryb inżynierski, zapamiętaj najwyższą energię w każdej bramce pustego pokoju,
+// potem ustaw progi = szum + 10 (maks. 100), żeby radar nie widział w pustym pokoju „kogoś”
+void ldCalibrate() {
+  if (cfg.motion != "ld2410u") return;
+  memset(sens.ldMaxM, 0, 9); memset(sens.ldMaxS, 0, 9); sens.ldCal = 0; sens.ldCalStart = millis();
+  ldCfgOn(); ldCmd(0x0062); ldCfgOff();   // tryb inżynierski: energie wszystkich bramek
+}
+static void ldCalFinish() {
+  ldCfgOn(); ldCmd(0x0063);               // koniec trybu inżynierskiego
+  for (int g = 0; g < 9; g++) ldGateSens(g, min(100, sens.ldMaxM[g] + 10), min(100, sens.ldMaxS[g] + 10));
+  ldCfgOff(); sens.ldCal = 100;
+  JsonDocument x; deserializeJson(x, cfg.extra); x["ldCalOk"] = 1; cfg.extra = ""; serializeJson(x, cfg.extra); saveSettings();
+}
+// LD2410C: ramka danych F4 F3 F2 F1 | długość(2) | typ 0x02 | 0xAA | stan | ruch cm(2) | energia ruchu | bezruch cm(2) | energia bezruchu | odległość(2) | 0x55 0x00 | F8 F7 F6 F5
+static void readLd() {
+  static uint8_t b[64]; static int n = 0;
+  while (Serial1.available()) {
+    uint8_t c = Serial1.read();
+    if (n < 4) { const uint8_t H[4] = {0xF4, 0xF3, 0xF2, 0xF1}; if (c == H[n]) b[n++] = c; else n = (c == 0xF4); if (n == 1) b[0] = c; continue; }
+    b[n++] = c; if (n >= (int)sizeof(b)) { n = 0; continue; }
+    if (n >= 6) { int len = b[4] | (b[5] << 8); if (len > 40) { n = 0; continue; }
+      if (n == 6 + len + 4) {
+        if (b[n - 4] == 0xF8 && b[n - 1] == 0xF5 && b[7] == 0xAA) {
+          sens.ldState = b[8]; sens.ldMove = b[11]; sens.ldStill = b[14]; sens.ldDist = b[15] | (b[16] << 8); sens.ldOk = true;
+          if (b[6] == 0x01 && sens.ldCal >= 0 && sens.ldCal < 100) for (int g = 0; g < 9; g++) {   // ramka inżynierska: 9 bramek ruchu i 9 bezruchu
+            sens.ldMaxM[g] = max(sens.ldMaxM[g], b[19 + g]); sens.ldMaxS[g] = max(sens.ldMaxS[g], b[28 + g]); }
+          if (sens.ldState) { sens.lastMove = millis(); sens.present = true; }
+        }
+        n = 0; } }
+  }
+}
+void sensorsLoop() {
+  static uint32_t tI2c = 0, tHa = 0; uint32_t m = millis();
+  if (cfg.motion == "ld2410u") { readLd();
+    if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
+  else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
+  if (sens.mot && cfg.offAfter && m - sens.lastMove > cfg.offAfter * 60000UL) sens.present = false;
+  if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh) readBh(); if (sens.scd) readScd(); if (sens.tsl) readTsl(); }
+  if (sens.bme) readBme();
+  if (m - tHa > 60000 || !tHa) { tHa = m; readHa(); }
+}
+String sensorsJson() {
+  JsonDocument d;
+  d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
+  if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot; d["ha"] = sens.ha;
+  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)sens.lux;
+  if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; }
+  auto f1 = [](float v) { return roundf(v * 10) / 10; };
+  if (!isnan(sens.scdT)) { d["scdT"] = f1(sens.scdT); d["scdH"] = (int)sens.scdH; } if (!isnan(sens.bmeT)) { d["bmeT"] = f1(sens.bmeT); d["bmeH"] = (int)sens.bmeH; }
+  if (sens.ir >= 0) { d["ir"] = sens.ir; d["full"] = sens.full; } if (sens.cc >= 0) { d["cr"] = sens.cr; d["cg"] = sens.cg; d["cb"] = sens.cb; d["cc"] = sens.cc; d["cct"] = sens.cct; d["clux"] = sens.clux; }
+  if (sens.shakeAt) d["shakeAgo"] = (millis() - sens.shakeAt) / 1000;
+  if (!isnan(sens.gas)) d["gas"] = roundf(sens.gas * 10) / 10;
+  if (!isnan(sens.ax)) { d["ax"] = roundf(sens.ax * 10) / 10; d["ay"] = roundf(sens.ay * 10) / 10; d["az"] = roundf(sens.az * 10) / 10; d["tapAgo"] = sens.tapAt ? (long)((millis() - sens.tapAt) / 1000) : -1; d["upside"] = upsideDown; }
+  if (sens.prox >= 0) d["prox"] = sens.prox; if (sens.gestAt) { d["gest"] = sens.gest; d["gestAgo"] = (millis() - sens.gestAt) / 1000; }
+  if (sens.ldCal >= 0) d["ldCal"] = sens.ldCal; d["moveAgo"] = (millis() - sens.lastMove) / 1000;
+  JsonArray a = d["haEnt"].to<JsonArray>(); for (int i = 0; i < sens.haN; i++) { JsonObject o = a.add<JsonObject>(); o["n"] = sens.haName[i]; o["v"] = sens.haVal[i]; }
+  String s; serializeJson(d, s); return s;
+}

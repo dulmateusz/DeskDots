@@ -1,0 +1,114 @@
+// Panel zarządzania w przeglądarce + API JSON + aktualizacja OTA
+#include "app.h"
+#include <ESPAsyncWebServer.h>
+#include <ArduinoJson.h>
+#include <Update.h>
+#include "web_index.h"
+static AsyncWebServer server(80);
+static bool restartAt = false; static uint32_t restartMs = 0;
+static void restartSoon() { restartAt = true; restartMs = millis() + 1200; }
+// logowanie: hasło z ustawień; po zalogowaniu ciasteczko "dd" z losowym tokenem (ważne do restartu)
+static String token;
+static bool authed(AsyncWebServerRequest* r) {
+  if (!cfg.pin.length() || netState == NS_AP) return true;              // bez hasła albo pierwsza konfiguracja
+  if (!token.length() || !r->hasHeader("Cookie")) return false;
+  return r->header("Cookie").indexOf("dd=" + token) >= 0;
+}
+#define NEED_AUTH(r) if (!authed(r)) { r->send(401, "application/json", "{\"auth\":false}"); return; }
+
+static String statusJson() {
+  JsonDocument d; d["name"] = FW_NAME; d["ver"] = FW_VERSION; d["mode"] = netState == NS_AP ? "ap" : netState == NS_OK ? "sta" : "connecting";
+  d["ssid"] = WiFi.SSID(); d["ip"] = WiFi.localIP().toString(); d["ap"] = apSsid; d["rssi"] = WiFi.RSSI(); d["host"] = cfg.host;
+  d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["screen"] = currentId; d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
+  struct tm t; if (ts.synced && getLocalTime(&t, 0)) { char b[20]; strftime(b, 20, "%Y-%m-%d %H:%M:%S", &t); d["time"] = b; }
+  d["sync"] = ts.synced; d["syncAgo"] = ts.synced ? (long)(time(nullptr) - ts.last) : -1; d["ntp"] = cfg.ntp; d["tzName"] = cfg.tzName;
+  d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; }
+  d["wx"] = wx.ok; d["temp"] = wx.t; d["air"] = air.ok; d["fx"] = fx.ok;
+  dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
+  d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
+  String s; serializeJson(d, s); return s;
+}
+static String statusFor(AsyncWebServerRequest* r) { String s = statusJson(); s.remove(s.length() - 1); return s + ",\"authed\":" + (authed(r) ? "true" : "false") + "}"; }
+static String screensJson() {
+  JsonDocument d; JsonArray g = d["groups"].to<JsonArray>();
+  for (int i = 0; i < GROUP_COUNT; i++) { JsonObject o = g.add<JsonObject>(); o["id"] = GROUPS[i].id; o["pl"] = GROUPS[i].pl; o["en"] = GROUPS[i].en; }
+  JsonArray s = d["screens"].to<JsonArray>();
+  for (int i = 0; i < SCREEN_COUNT; i++) { JsonObject o = s.add<JsonObject>(); o["id"] = SCREENS[i].id; o["g"] = SCREENS[i].grp; o["pl"] = SCREENS[i].pl; o["en"] = SCREENS[i].en; }
+  String out; serializeJson(d, out); return out;
+}
+static void onBody(AsyncWebServerRequest* r, uint8_t* data, size_t len, size_t idx, size_t total) {
+  if (!idx) r->_tempObject = new String(); String* b = (String*)r->_tempObject; b->concat((const char*)data, len);
+}
+static String body(AsyncWebServerRequest* r) { return r->_tempObject ? *(String*)r->_tempObject : String(); }
+
+void webBegin() {
+  auto index = [](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "text/html", WEB_INDEX_GZ, WEB_INDEX_GZ_LEN);
+    res->addHeader("Content-Encoding", "gzip"); r->send(res); };
+  server.on("/", HTTP_GET, index);
+  server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", statusFor(r)); });
+  server.on("/api/login", HTTP_POST, [](AsyncWebServerRequest* r) {
+    JsonDocument d; deserializeJson(d, body(r)); String p = d["pin"] | "";
+    if (cfg.pin.length() && p != cfg.pin) { delay(800); r->send(403, "application/json", "{\"ok\":false}"); return; }
+    char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b;
+    AsyncWebServerResponse* res = r->beginResponse(200, "application/json", "{\"ok\":true}");
+    res->addHeader("Set-Cookie", "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict"); r->send(res); }, nullptr, onBody);
+  server.on("/api/logout", HTTP_POST, [](AsyncWebServerRequest* r) { token = ""; r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
+  server.on("/api/ld/calibrate", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); if (cfg.motion != "ld2410u") { r->send(400, "application/json", "{\"ok\":false}"); return; } ldCalibrate(); r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/spotify/start", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); String c = d["cid"] | "";
+    if (c.length() < 16) { r->send(400, "application/json", "{\"ok\":false}"); return; } JsonDocument o; o["url"] = spotStart(c); String s; serializeJson(o, s); r->send(200, "application/json", s); });
+  server.on("/api/spotify/code", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); bool ok = spotCode(d["url"] | ""); r->send(ok ? 200 : 400, "application/json", spotStatusJson()); });
+  server.on("/api/spotify/unlink", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); spotUnlink(); r->send(200, "application/json", spotStatusJson()); });
+  server.on("/api/spotify/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", spotStatusJson()); });
+  server.on("/api/trash/fetch", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
+    bool ok = trashFetchStart(d["loc"].isNull() ? -1 : (int)(d["loc"] | -1)); r->send(ok ? 200 : 409, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); });
+  server.on("/api/update/check", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); updReq = r->hasParam("install") ? 2 : 1;
+    r->send(200, "application/json", String("{\"cur\":\"") + FW_VERSION + "\",\"ver\":\"" + ext.updVer + "\",\"new\":" + (ext.updNew ? "true" : "false") + ",\"err\":\"" + ext.updErr + "\"}"); });
+  server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
+    for (int i = 0; i < calN; i++) { time_t s = (time_t)calEv[i].dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); String n = calEv[i].o; n.replace("\"", "'");
+      o += String(i ? "," : "") + "{\"n\":\"" + n + "\",\"d\":\"" + b + "\",\"k\":\"" + calEv[i].k + "\"}"; } r->send(200, "application/json", o + "]"); });
+  server.on("/api/unifi/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uniForce();
+    r->send(200, "application/json", String("{\"ok\":") + (uni.ok ? "true" : "false") + ",\"err\":\"" + uni.err + "\",\"clients\":" + uni.clients + "}"); });
+  server.on("/api/trash/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", trashStatusJson()); });
+  server.on("/api/sensors/rescan", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sensorsBegin(); r->send(200, "application/json", sensorsJson()); });
+  // powiadomienie z zewnątrz (UniFi Alarm Manager, HA, skrypt): POST /api/notify?k=TOKEN  {"title":"…","text":"…"}
+  server.on("/api/notify", HTTP_POST, [](AsyncWebServerRequest* r) {
+    uint8_t m[6]; WiFi.macAddress(m); char tk[8]; snprintf(tk, sizeof tk, "%02x%02x%02x", m[3], m[4], m[5]);
+    if (!r->hasParam("k") || r->getParam("k")->value() != tk) { r->send(403, "application/json", "{\"ok\":false}"); return; }
+    JsonDocument d; deserializeJson(d, body(r));
+    String ti = d["title"] | (const char*)(d["alarm"]["name"] | "ALARM"); String tx2 = d["text"] | (const char*)(d["alarm"]["triggers"][0]["key"] | "");
+    String kind = d["kind"] | ""; if (!kind.length()) kind = notifyGuessKind(ti + " " + tx2);   // {"kind":"access.door"} albo zgadnięte z alarmu UniFi
+    String src = d["src"] | (d["alarm"].is<JsonObject>() ? "UNIFI" : ""); notifyShow(ti, tx2, kind, src, d["important"] | false);
+    r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+  // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”)
+  server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
+    String k = d["kind"] | "protect.bell"; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+  server.on("/api/time/sync", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); timeSyncNow(); r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
+  server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", settingsJson()); });
+  server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
+    bool rs = false; bool ok = applySettingsJson(body(r), rs); displaySetBrightness(cfg.bri); dataRefreshNow();
+    r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
+  server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
+    previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);     // podgląd na żywo: surowe RGB, W*64*3 bajtów
+    AsyncWebServerResponse* res = r->beginResponse(200, "application/octet-stream", fb, W * H * 3); res->addHeader("X-Width", String(W)); r->send(res); });
+  server.on("/api/wifi/scan", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
+    int n = WiFi.scanComplete(); if (n == WIFI_SCAN_FAILED) { WiFi.scanNetworks(true); r->send(202, "application/json", "[]"); return; }
+    if (n == WIFI_SCAN_RUNNING) { r->send(202, "application/json", "[]"); return; }
+    JsonDocument d; JsonArray a = d.to<JsonArray>(); for (int i = 0; i < n; i++) { JsonObject o = a.add<JsonObject>(); o["ssid"] = WiFi.SSID(i); o["rssi"] = WiFi.RSSI(i); o["lock"] = WiFi.encryptionType(i) != WIFI_AUTH_OPEN; }
+    WiFi.scanDelete(); String s; serializeJson(d, s); r->send(200, "application/json", s); });
+  server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
+    JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
+    cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
+  server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });
+  server.on("/api/update", HTTP_POST, [](AsyncWebServerRequest* r) {
+      if (!authed(r)) { r->send(401); return; } bool ok = !Update.hasError(); r->send(ok ? 200 : 500, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); if (ok) restartSoon(); },
+    [](AsyncWebServerRequest* r, String fn, size_t idx, uint8_t* data, size_t len, bool final) {
+      if (!authed(r)) return; if (!idx) { Update.begin(UPDATE_SIZE_UNKNOWN); otaPct = 0; } if (len) Update.write(data, len);
+      size_t tot = r->contentLength(); if (tot) otaPct = min(99, (int)((idx + len) * 100 / tot)); if (final) { Update.end(true); otaPct = 100; } });
+  server.onNotFound([](AsyncWebServerRequest* r) {                    // portal konfiguracji: każda strona prowadzi do panelu
+    if (netState == NS_AP) r->redirect("http://192.168.4.1/"); else r->send(404, "text/plain", "404"); });
+  server.begin();
+}
+void webLoop() { if (restartAt && millis() > restartMs) ESP.restart(); }
