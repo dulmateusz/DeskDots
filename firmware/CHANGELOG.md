@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.2351.001
+- Demo: pobór prądu (moc, prąd, napięcie, zużycie dziś) liczony z tego, co aktualnie świeci na ekranie – ok. 15 W na panel przy pełnej bieli + ok. 1,2 W sterownik, z uwzględnieniem jasności. Na urządzeniu z INA260 – prawdziwy pomiar.
+
 ## 26.001512.2346.001
 - Czujniki: karta „Ogólne” na samej górze, pod nią „Historia czujników” – teraz zwijana jak pozostałe karty (domyślnie zwinięta).
 
