@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1323.001
+- Panel: zakładki „Ustawienia ekranów” pogrupowane w 4 bloki (Czas i kalendarz, Pogoda i dom, Dane z sieci, Ekrany i konta) i zawijane – bez przewijania w bok.
+
 ## 26.001512.1322.001
 - Wyśrodkowanie w pionie: ekrany z ikoną i tekstem (YouTube, finanse, auto, garaż, sieć i inne) układają blok treści na środku – tak samo w symulatorze i w urządzeniu. Listy z małą liczbą pozycji (odjazdy, światła, drzwi, punkty dostępowe…) też są wyśrodkowane. Przygaszony tekst jest teraz czytelny (był prawie niewidoczny).
 - YouTube: pod liczbą subskrybentów cel kanału.
