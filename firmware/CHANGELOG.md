@@ -1,5 +1,50 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.2344.001
+- Aktualizacja: panel, symulator i firmware w tej samej wersji (zawiera zmiany 2110–2342: historia czujników z poziomami do 5 lat, obecność i pobór w historii, °F na wyświetlaczu, zegar słowny EN, INA260, ustawienia wykresów historii).
+
+## 26.001512.2342.001
+- Historia czujników: w Czujniki → Historia czujników można włączać i wyłączać wykresy (temperatura, wilgotność, CO₂, światło, obecność, pobór) i zmieniać ich kolejność strzałkami.
+- INA260 wykrywany automatycznie (też po podłączeniu w trakcie pracy) – usunięty przełącznik „Mierz pobór prądu”.
+- Poprawka: ucięte „zł/kWh” przy cenie prądu.
+
+## 26.001512.2336.001 (panel opublikowany; firmware skompilowane lokalnie)
+- INA260 – pobór prądu: nowa karta w Czujnikach (włącznik „Mierz pobór prądu”, cena prądu zł/kWh, ostrzeżenie o niskim napięciu, opis podłączenia); po włączeniu pojawia się w wykrytych czujnikach, na Start (moc, napięcie, prąd, dziś kWh i zł) i w Historii czujników („Pobór” z zużyciem kWh i kosztem). Katalog czujników: nowa grupa Zasilanie.
+- Firmware: biblioteka Adafruit INA260, adres 0x40, pomiar co 1 s (średnia z 16 próbek), energia dnia, powiadomienie ważne „Niskie napięcie” (raz na godzinę) i wpis w dzienniku; włączanie / wyłączanie bez restartu; historia: 6. pomiar (W), CSV z kolumną power_W.
+
+## 26.001512.2322.001 – Jednostka temperatury przeniesiona do Czujniki → Ogólne (karta otwarta, nie trzeba szukać w SHT40); symulator: samodzielne „°C” też zmienia się na °F
+
+## 26.001512.2258.001 – Powiadomienia: przycisk „Odznacz wszystko”
+
+## 26.001512.2257.002 – telefon: schowany podgląd = tylko „▾ Pokaż ekran”; widoczny = nazwa ekranu, pod nią rotacja i czas, przyciski; chowa się stuknięciem w ekran (bez przycisku Ukryj)
+
+## 26.001512.2257.001 – Czujniki: karty zwinięte (nagłówek, stan i wartości na żywo widoczne, kliknięcie rozwija ustawienia; „Ogólne” otwarte); na telefonie wiersze ustawień łamią się pod opisem, suwaki mieszczą się na ekranie
+
+## 26.001512.2253.001 – telefon: stuknięcie w podgląd chowa ekran (zostają napisy i przyciski), „▾ Pokaż ekran” przywraca; zapamiętywane
+
+## 26.001512.2249.001 – Opcje: kliknięta kategoria rozwija się w dół w miejscu, bez przeskakiwania strony
+
+## 26.001512.2247.001 – historia: min/śr./maks. niżej, po prawej, pod osią czasu
+
+## 26.001512.2237.001 (panel i symulator opublikowane; firmware skompilowane lokalnie – GitHub przy następnej aktualizacji)
+- Historia czujników: nowa metryka Obecność (% czasu, gdy ktoś jest przy biurku); kolejność: temperatura, wilgotność, CO₂, światło, obecność; na telefonie przyciski w dwóch rzędach, min/śr./maks. pod wykresem. Firmware: 5 metryk (ok. 165 KB), CSV w tej samej kolejności.
+- °F działa: panel (kafelki, czujniki, punkt rosy, historia), symulator i firmware (liczby przed znakiem stopnia przeliczane na °F).
+- Opcje (dawniej „Ustawienia ekranów”): przełącznik Ustawienia ekranów / Ustawienia powiadomień; kategorie jako lista rozwijana w grupach; „Jak działają powiadomienia” przeniesione do Ustawień powiadomień. Powiadomienia: bez filtrów „Wszystkie” i grup.
+- Po wejściu w zakładkę z menu zawsze pierwsza podstrona (np. Czujniki → Czujniki), zwinięte listy.
+- Mniejsze nagłówki grup i przełączniki w całym panelu.
+- Telefon: podgląd na żywo na górze (większy), dolne menu w jednej linii z przewijaniem, „Powiadomienia” zamiast „Powiadomienia wł.”, logo prowadzi do Start.
+- Zmiana języka zapisuje się od razu; logowanie: przełącznik PL/EN, tytuł i opis wyśrodkowane, „by mowmimejt” pod „Dots”.
+- Start: zasięg WiFi w kolorze (zielony / żółty / czerwony), Czujniki: „STEMMA QT + LD2410C” (albo PIR).
+- Ekrany: „Odznacz wszystko” wyłącza też przełączniki grup; zaznaczenie ekranu włącza jego grupę.
+- Podgląd: poprzedni / następny ekran przełączają symulację, „Uruchom ponownie” pokazuje start urządzenia.
+- Czujniki: nowa instrukcja podłączenia; korekta temperatury i wilgotności suwakami; wysokość n.p.m. w wąskim polu; LD2410C: schemat poprawiony (TX radaru → RX płytki, RX radaru → TX płytki) i zgodny z opisem.
+
+## 26.001512.2110.001 (panel opublikowany; firmware gotowe lokalnie – na GitHub przy następnej aktualizacji)
+- Historia czujników: widoki Dzień / Tydzień / Miesiąc / Rok; rok jako średnia dzienna z pasmem min–maks; podpowiedź z wartością i datą.
+- Historia: przycisk CSV (wszystkie czujniki, bieżący widok); Czujniki → Historia czujników: suwak „Dzień – zapis co” 1–30 min, CSV za rok i miesiąc, „Wyczyść historię” (z potwierdzeniem drugim kliknięciem).
+- Firmware: historia w poziomach – dzień co N min (do 1440 punktów), tydzień co 15 min, rok co 1 h, 5 lat dziennie min/śr./maks.; bufory kołowe w PSRAM (ok. 130 KB, stały rozmiar), zapis do /hist.bin (LittleFS) co godzinę i przed restartem / aktualizacją, odczyt przy starcie; /api/history (h=24/168/720/8760), /api/history.csv, /api/history/clear.
+- Panel: przyciski rozmiaru podglądu po lewej, wybrany na żółto; zegar na kafelku Start odświeża się co sekundę; czuwanie w wybranych godzinach widać od razu w podglądzie i w pasku stanu.
+
 ## 26.001512.2050.001 – aktualizacja: firmware skompilowane, symulator i GitHub
 - Firmware: szybkie akcje z panelu – /api/next?dir=±1, /api/pause?on=, /api/sleep?on= (Uśpij teraz / Obudź); /api/status podaje sleeping i paused.
 - Firmware: czuwanie – tryby: zawsze włączony, brak obecności (po N min), godziny czuwania, oba; 8 ekranów czuwania jak w panelu (wygaszony, migająca kropka, oddychająca kropka, wędrujący piksel, cichy zegar, kropki logo, gwiazdki, linia minuty), bardzo przygaszone.

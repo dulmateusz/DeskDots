@@ -90,6 +90,11 @@ void webBegin() {
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
   server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
   server.on("/api/history", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String m = r->hasParam("m") ? r->getParam("m")->value() : "co2"; int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; r->send(200, "application/json", histJson(m, h)); });
+  server.on("/api/history/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); histClear(); r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/history.csv", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; char* buf = nullptr; size_t len = histCsv(h, &buf);
+    if (!buf) { r->send(500, "text/plain", "no memory"); return; }
+    AsyncWebServerResponse* res = r->beginResponse("text/csv; charset=utf-8", len, [buf, len](uint8_t* out, size_t maxLen, size_t index) -> size_t { if (index >= len) return 0; size_t n = min(maxLen, len - index); memcpy(out, buf + index, n); return n; });
+    res->addHeader("Content-Disposition", String("attachment; filename=\"deskdots-historia-") + (h <= 24 ? "dzien" : h <= 168 ? "tydzien" : h <= 744 ? "miesiac" : "rok") + ".csv\""); r->onDisconnect([buf]() { free(buf); }); r->send(res); });
   server.on("/api/refresh", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); dataRefreshNow(); uniForce(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/time/sync", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); timeSyncNow(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
@@ -119,4 +124,4 @@ void webBegin() {
     if (netState == NS_AP) r->redirect("http://192.168.4.1/"); else r->send(404, "text/plain", "404"); });
   server.begin();
 }
-void webLoop() { if (restartAt && millis() > restartMs) ESP.restart(); }
+void webLoop() { if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }

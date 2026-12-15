@@ -43,6 +43,7 @@ void updCheckNow(bool install) {
   if (!install || !ext.updNew) return;
   httpUpdate.onProgress([](int cur, int tot) { otaPct = tot ? cur * 100 / tot : 0; static uint32_t f = 0; if (millis() - f > 60) { f = millis(); screensLoop(); displayFlush(); } });   // ekran aktualizacji też w trakcie httpUpdate.rebootOnUpdate(true);
   WiFiClientSecure s2; s2.setInsecure(); static WiFiClient plain; httpUpdate.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  histSave();
   t_httpUpdate_return r = ext.updUrl.startsWith("https") ? httpUpdate.update(s2, ext.updUrl) : httpUpdate.update(plain, ext.updUrl);
   otaPct = -1; if (r == HTTP_UPDATE_FAILED) ext.updErr = httpUpdate.getLastErrorString(); }
 volatile int updReq = 0;   // 1 = sprawdź, 2 = sprawdź i zainstaluj (z panelu)

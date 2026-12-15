@@ -26,8 +26,19 @@ void line(float x0, float y0, float x1, float y1, RGB c, int th) {
   for (int i = 0; i <= n; i++) { float x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
     if (th > 1) rect(lroundf(x - th / 2.0f), lroundf(y - th / 2.0f), th, th, c); else px(lroundf(x), lroundf(y), c); }
 }
+static String normRaw(const String& s);
+// °F: liczby przed znakiem stopnia przeliczane z °C (ustawienie tUnit z panelu); |v| >= 100 zostaje (kierunki wiatru itp.)
+static bool degF() { static uint32_t rev = 0xFFFFFFFF; static bool f = false; if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); f = !strcmp(x["tUnit"] | "C", "F"); } return f; }
+static String toF(const String& s) { String o; size_t i = 0, n = s.length();
+  while (i < n) { size_t j = s.indexOf('\x01', i); if (j == (size_t)-1 || (int)j < 0) { o += s.substring(i); break; }
+    size_t b = j; while (b > i && (isdigit((uint8_t)s[b - 1]) || s[b - 1] == '.' || s[b - 1] == ',')) b--; if (b > i && s[b - 1] == '-' ) b--;
+    String num = s.substring(b, j); o += s.substring(i, b); num.replace(',', '.'); float v = num.toFloat();
+    if (num.length() && num != "-" && fabsf(v) < 100) { float f = v * 9 / 5 + 32; o += num.indexOf('.') >= 0 ? String(f, 1) : String((int)lroundf(f)); } else o += s.substring(b, j);
+    o += '\x01'; if (j + 1 < n && s[j + 1] == 'C') { o += 'F'; i = j + 2; } else i = j + 1; }
+  return o; }
 // zamienia UTF-8 "°" na kod 1
-static String norm(const String& s) { String o; o.reserve(s.length()); for (size_t i = 0; i < s.length(); i++) { uint8_t ch = s[i];
+static String norm(const String& s0) { const String& s = s0; String o = normRaw(s); return degF() && o.indexOf('\x01') >= 0 ? toF(o) : o; }
+static String normRaw(const String& s) { String o; o.reserve(s.length()); for (size_t i = 0; i < s.length(); i++) { uint8_t ch = s[i];
   if (i + 1 < s.length() && ch >= 0xC2 && ch <= 0xC5) { uint16_t cp = ((ch & 0x1F) << 6) | ((uint8_t)s[i + 1] & 0x3F); i++;
     static const uint16_t PLCP[9] = {0x104,0x106,0x118,0x141,0x143,0xD3,0x15A,0x179,0x17B};
     if (cp == 0xB0) { o += '\x01'; continue; } if (cp == 0xB7) { o += '\x0B'; continue; } char c = ' '; for (int k = 0; k < 9; k++) if (PLCP[k] == cp) c = (char)(2 + k); o += c; }

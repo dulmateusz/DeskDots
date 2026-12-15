@@ -7,9 +7,12 @@
 #include <ArduinoJson.h>
 #include <Adafruit_TSL2591.h>
 #include <Adafruit_BME680.h>
+#include <Adafruit_INA260.h>
 Sensors sens;
 static Adafruit_TSL2591 tsl(2591);
 static Adafruit_BME680 bme(&Wire);
+static Adafruit_INA260 ina;
+static float inaLow() { JsonDocument x; deserializeJson(x, cfg.extra); return x["vLow"] | 4.75f; }
 static void tslSetup();
 static float gasBase = 0;   // najwyższy opór gazu z ostatnich godzin = „czyste powietrze” (przybliżenie bez biblioteki Bosch BSEC)
 static bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
@@ -26,6 +29,7 @@ void sensorsBegin() {
     if ((ping(0x77) && bme.begin(0x77, true)) || (ping(0x76) && bme.begin(0x76, true))) { sens.bme = true;   // BME688 – warunki
       bme.setTemperatureOversampling(BME680_OS_8X); bme.setHumidityOversampling(BME680_OS_2X); bme.setPressureOversampling(BME680_OS_4X); bme.setIIRFilterSize(BME680_FILTER_SIZE_3); }
   }
+  if (cfg.i2cOn && ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); }   // INA260 – moc, napięcie, prąd
   sens.mot = cfg.motion != "none";
   if (cfg.motion == "ld2410u") { Serial1.begin(256000, SERIAL_8N1, RX, TX); delay(100); ldApplyConfig(); }   // LD2410C TX → RX płytki, RX → TX płytki
   else if (sens.mot) pinMode(cfg.motionPin, INPUT_PULLDOWN);
@@ -144,10 +148,20 @@ void sensorsLoop() {
   if (sens.mot && cfg.offAfter && m - sens.lastMove > cfg.offAfter * 60000UL) sens.present = false;
   if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh) readBh(); if (sens.scd) readScd(); if (sens.tsl) readTsl(); }
   if (sens.bme) readBme();
+  { static uint32_t tTry = 0; if (cfg.i2cOn && !sens.ina && m - tTry > 30000) { tTry = m;            // INA260 podłączony później – wykryj bez restartu
+      if (ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); } } }
+  if (sens.ina) { static uint32_t tI = 0, low = 0, lowMsg = 0; if (m - tI >= 1000) { float dt = tI ? (m - tI) / 3600000.0f : 0; tI = m;
+      sens.cur = ina.readCurrent() / 1000.0f; sens.vbus = ina.readBusVoltage() / 1000.0f; sens.pw = ina.readPower() / 1000.0f;
+      struct tm t; if (ts.synced && getLocalTime(&t, 0)) { if (sens.whYday != t.tm_yday) { sens.whYday = t.tm_yday; sens.whDay = 0; } }
+      if (!isnan(sens.pw)) sens.whDay += sens.pw * dt;
+      if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
+          notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", "INA260", true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
+      else low = 0; } }
   if (m - tHa > 60000 || !tHa) { tHa = m; readHa(); }
 }
 String sensorsJson() {
   JsonDocument d;
+  d["ina"] = sens.ina; if (sens.ina) { d["pw"] = roundf(sens.pw * 100) / 100; d["vbus"] = roundf(sens.vbus * 1000) / 1000; d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot; d["ha"] = sens.ha;
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)sens.lux;

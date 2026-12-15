@@ -26,7 +26,7 @@ static void buttons() {
   static uint32_t tUp = 0, tDn = 0, tBoth = 0, rep = 0; static bool both = false;
   bool up = !digitalRead(PIN_BUTTON_UP), dn = !digitalRead(PIN_BUTTON_DOWN); uint32_t m = millis();
   if (up && dn) { if (!both) { both = true; tBoth = m; screenAction(act("bBoth", "ip")); }
-    if (m - tBoth > 10000) { cfg.ssid = ""; saveSettings(); delay(200); ESP.restart(); } tUp = tDn = 0; return; }
+    if (m - tBoth > 10000) { cfg.ssid = ""; saveSettings(); histSave(); delay(200); ESP.restart(); } tUp = tDn = 0; return; }
   if (both) { if (!up && !dn) both = false; return; }
   auto handle = [&](bool p, uint32_t& t0, const char* kS, const char* dS, const char* kL, const char* dL) {
     if (p && !t0) { t0 = m; rep = 0; }

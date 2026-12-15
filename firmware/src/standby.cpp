@@ -36,26 +36,3 @@ void standbyDraw() {
   // "off" – całkiem wygaszony (jasność 0)
 }
 
-// ---------- historia czujników: doba co 15 min (96), tydzień co 1 h (168) ----------
-struct Hist { float v[168]; uint16_t n = 0, head = 0, cap; uint32_t step; time_t last = 0; };
-static Hist HD[4], HW[4];              // 0 CO₂, 1 temperatura, 2 wilgotność, 3 światło
-static double acc[2][4]; static uint16_t accN[2][4];
-static float metric(int m) { switch (m) { case 0: return sens.co2 > 0 ? sens.co2 : NAN; case 1: return sens.t; case 2: return sens.h; default: return sens.lux; } }
-static void push(Hist& h, float v, time_t at) { h.v[h.head] = v; h.head = (h.head + 1) % h.cap; if (h.n < h.cap) h.n++; h.last = at; }
-void histLoop() {
-  static bool init = false; if (!init) { init = true; for (int m = 0; m < 4; m++) { HD[m].cap = 96; HD[m].step = 900; HW[m].cap = 168; HW[m].step = 3600; } }
-  static uint32_t lastS = 0; if (millis() - lastS < 30000) return; lastS = millis();
-  for (int m = 0; m < 4; m++) { float v = metric(m); if (!isnan(v)) for (int b = 0; b < 2; b++) { acc[b][m] += v; accN[b][m]++; } }
-  if (!ts.synced) return; time_t now = time(nullptr);
-  static time_t slotD = 0, slotW = 0; time_t sd = now / 900, sw = now / 3600;
-  if (!slotD) slotD = sd; if (!slotW) slotW = sw;
-  if (sd != slotD) { for (int m = 0; m < 4; m++) { push(HD[m], accN[0][m] ? acc[0][m] / accN[0][m] : NAN, slotD * 900); acc[0][m] = 0; accN[0][m] = 0; } slotD = sd; }
-  if (sw != slotW) { for (int m = 0; m < 4; m++) { push(HW[m], accN[1][m] ? acc[1][m] / accN[1][m] : NAN, slotW * 3600); acc[1][m] = 0; accN[1][m] = 0; } slotW = sw; }
-}
-String histJson(const String& metricId, int hours) {
-  int m = metricId == "co2" ? 0 : metricId == "t" ? 1 : metricId == "h" ? 2 : 3; Hist& h = hours > 24 ? HW[m] : HD[m];
-  time_t last = h.last ? h.last : (ts.synced ? time(nullptr) : 0); String o = "{\"step\":" + String(h.step) + ",\"t0\":" + String((long)(last - (long)(h.cap - 1) * h.step)) + ",\"v\":[";
-  for (int i = 0; i < h.cap; i++) { if (i) o += ','; int back = h.cap - 1 - i; if (back >= h.n || !h.last) { o += "null"; continue; }
-    float v = h.v[(h.head + h.cap - 1 - back) % h.cap]; if (isnan(v)) o += "null"; else o += String(v, m == 1 ? 1 : 0); }
-  return o + "]}";
-}
