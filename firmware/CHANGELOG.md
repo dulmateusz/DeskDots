@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1338.001
+- „Ekrany” i „Ustawienia ekranów” znowu osobno. Na „Ekranach” zostały zwarte, rozwijane grupy z oczkiem podglądu; zębatka przy grupie przenosi prosto do jej ustawień. W ustawieniach pod zakładkami linia „Dotyczy ekranów: …” z przyciskiem „Pokaż ekrany”.
+- Spotify: w instrukcji dopisane, że w aplikacji Spotify trzeba dodać swój e-mail w User Management, a Client secret nie jest potrzebny.
+
 ## 26.001512.1332.001
 - Nowy układ panelu: podgląd wyświetlacza przeniesiony na prawo i przyklejony – ustawienia zaczynają się od góry strony (S/M/L/XL zmienia szerokość kolumny podglądu). Na telefonie podgląd jest małym paskiem nad dolnym menu; dotknięcie go powiększa.
 - „Ekrany” i „Ustawienia ekranów” połączone: każda grupa to rozwijany wiersz (licznik, włącznik grupy, ikona ustawień). Po rozwinięciu – zwarta lista ekranów z oczkiem podglądu, a pod nią ustawienia tej grupy (np. Finanse: waluty, akcje, krypto, portfel…). Menu ma 5 pozycji zamiast 6.
