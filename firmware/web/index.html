@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DeskDots 26.001512.1323.001</title>
+<title>DeskDots 26.001512.1332.001</title>
 <meta name="claude:search" content="Panel zarządzania DeskDots w przeglądarce: logowanie, pulpit ze stanem, wybór ekranów, pogoda dla kilku miejsc, czas z serwera NTP, waluty, akcje, wydarzenia, czujniki, Home Assistant, WiFi, hasło i aktualizacja.">
 <style>
 :root{color-scheme:light;--bg:#f3f2ee;--card:#fff;--ink:#1b1c1e;--mute:#62646a;--line:#dedcd5;--acc:#f2b800;--accInk:#1b1c1e;--ctl:#f7f6f2;--ok:#1f9d55;--bad:#d64545;--warn:#c98a00;--side:#fff}
@@ -133,6 +133,25 @@ input[type=text],input[type=password],input[type=number],input[type=date],input[
 .sc p{margin:0;font-size:13px;line-height:1.45}.sc p.scd{margin-top:6px;color:var(--mute)}.sc p.scd b{color:var(--ink);font-weight:600}
 /* ekrany */
 .gchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.gacc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;overflow:hidden}
+.gaccH{display:flex;align-items:center;gap:8px;padding:0 12px 0 0}
+.gtog{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;background:none;border:0;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.gtog b{font-size:16px}.gtog .cnt{font-size:12px;color:var(--mute);font-weight:600;background:var(--ctl);border-radius:10px;padding:2px 8px}
+.gtog .gcog{opacity:.45;display:inline-flex}.gtog .gcog .i{width:15px;height:15px}
+.gtog .chev{margin-left:auto;font-size:22px;color:var(--mute);transition:transform .15s}.gacc.open .chev{transform:rotate(90deg)}
+.gacc.off .gtog b{opacity:.5}
+.gaccB{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.srows{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px 14px;margin:8px 0 6px}
+.srow{display:flex;align-items:center;gap:6px;border-radius:9px;padding:0 2px 0 6px;min-height:38px}
+.srow:hover{background:var(--ctl)}.srow.pv{box-shadow:inset 0 0 0 2px var(--acc)}
+.srow label{flex:1;display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14px;font-weight:600;min-width:0}
+.srow label span{display:flex;flex-direction:column;min-width:0}.srow small.src{font-weight:500}
+.srow input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.srow .eye{border:0;background:none;cursor:pointer;color:var(--mute);width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none}
+.srow .eye:hover{background:var(--line)}.srow .eye .i{width:17px;height:17px}
+.gset{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.gsetH{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.gsetH b{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.gset .card{box-shadow:none}
 .gchips button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:13.5px}
 .gchips button em{font-style:normal;font-size:11px;font-weight:700;min-width:18px;text-align:center;padding:1px 6px;border-radius:9px;background:var(--ctl);color:var(--mute)}
 .gchips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -224,7 +243,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
   .mtools{display:flex}
   main{padding:12px 14px 150px}
   .ph h1{font-size:22px}
-  .bnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
   .bnav button{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;min-height:54px;font-size:10.5px;white-space:nowrap;overflow:hidden;font-weight:700;color:var(--mute);cursor:pointer;border-radius:10px}
   .bnav button[aria-current=true]{color:var(--ink);background:var(--ctl)}
   .save{left:0;bottom:calc(62px + env(safe-area-inset-bottom));padding:10px 14px}
@@ -232,12 +251,27 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
   .ev{grid-template-columns:1fr 1fr;}
   .ev .evn{grid-column:1/-1}
 }
+
+/* 15.12: podgląd z prawej (przyklejony), ustawienia od góry strony; na telefonie mały pasek nad dolnym menu */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) var(--pvw,clamp(340px,30vw,540px));align-items:start}
+.pvcol{position:sticky;top:var(--tbh,56px);padding:14px clamp(14px,2vw,28px) 14px 0;max-height:calc(100vh - var(--tbh,56px));overflow:auto}
+#prevWrap{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.pcap{flex-wrap:wrap}
+@media (max-width:1000px){.cols{grid-template-columns:1fr}
+  .pvcol{position:fixed;left:0;right:0;top:auto;bottom:calc(62px + env(safe-area-inset-bottom));z-index:7;padding:0;max-height:none;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+  #prevWrap{border:0;border-radius:0;padding:6px 10px;background:var(--bg)}
+  .pcap{padding-top:4px}
+  main{padding-bottom:calc(var(--pvh,120px) + 150px)}
+  .save{bottom:calc(62px + var(--pvh,120px) + env(safe-area-inset-bottom))}}
+@media (min-width:821px) and (max-width:1000px){.pvcol{bottom:0}.save{bottom:var(--pvh,120px)}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></symbol>
   <symbol id="i-scr" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="12" rx="2"/><circle cx="7" cy="11" r="1"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="11" r="1"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
   <symbol id="i-cnt" viewBox="0 0 24 24"><path d="M7 16a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9 3.5 3.5 0 0 1 17 16z"/><path d="M12 12v8M9 17l3 3 3-3"/></symbol>
   <symbol id="i-sen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-sys" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
@@ -265,7 +299,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
     <div class="lerr" id="lErr" role="alert"></div>
     <button class="btn acc" type="submit" data-t="lBtn"></button>
     <p class="note" data-t="lNote"></p>
-    <div class="lver" id="lVer">DeskDots 26.001512.1323.001</div>
+    <div class="lver" id="lVer">DeskDots 26.001512.1332.001</div>
   </form>
 </section>
 
@@ -291,10 +325,14 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}dt{color:va
         <span class="sp"></span>
         <div class="mtools"><button class="tbtn" type="button" id="lngB2">EN</button><button class="tbtn" type="button" id="thB2" aria-label="Motyw"><svg class="i"><use href="#i-moon"/></svg></button></div>
       </div>
+    </div>
+    <div class="cols">
+    <main id="main"></main>
+    <div class="pvcol" id="pvcol">
       <div id="prevWrap"><canvas id="cv" role="img" aria-label="Podgląd wyświetlacza"></canvas><iframe id="simf" title="Podgląd wyświetlacza" hidden></iframe>
         <div class="pcap"><span data-t="live"></span>·<b id="pScr">–</b><span id="pRot" class="prot"></span><span class="psz" id="psz" role="group" aria-label="Rozmiar podglądu"><button type="button" data-psz="auto">Auto</button><button type="button" data-psz="s">S</button><button type="button" data-psz="m">M</button><button type="button" data-psz="l">L</button><button type="button" data-psz="xl">XL</button></span></div></div>
     </div>
-    <main id="main"></main>
+    </div>
   </div>
   <nav class="bnav" id="bnav"></nav>
   <div class="save" id="saveBar" hidden><span data-t="unsaved"></span><button class="btn sec" type="button" id="undo" data-t="undo"></button><button class="btn acc" type="button" id="saveB" data-t="save"></button></div>
@@ -471,7 +509,7 @@ const DEMO_SET={lang:'pl',panels:3,bri:100,dur:4,xmas:true,on:'c_big,c_bar,c_ana
  haUrl:'',haEnt:'',hasHaToken:false,fxList:'EUR,USD,CHF,GBP',fxX:'',crX:'',metX:'',stk:'CDR,PKN,PZU,AAPL.US',zones:'America/Los_Angeles,America/New_York',workS:7,workE:15,boot:'dots',theme:'xmas',crList:'BTC,ETH,SOL',metList:'XAU,XAG',pingHost:'1.1.1.1,google.com',pingX:'',cdXmas:30,ldGate:3,ldMove:50,ldStill:40,ldHold:30,ldTx:'tx',depStops:'Gdynia Wzgórze Św. Maksymiliana (SKM)|Wzgórze Św. Maksymiliana SKM (ZKM Gdynia · autobus)#35100,35111,35113',depWalk:4,depLines:'',tr:'slideL',kidSleep:'19:30',kidWake:'07:00',listDays:60,tradeMark:true,tradeDays:7,tradeIcs:'',cdEaster:14,cdNy:7,abMin:5,abMax:80,
  icals:'',calOnly:'',uniUrl:'',uniSite:'default',hasUniKey:false,uniOk:false,uniWho:JSON.stringify([{n:'TOMEK',d:'iPhone-Tomka'},{n:'ANIA',d:'iPhone-Ani'}]),trashCity:'gdansk',trashStreet:'Kwiatowa',trashNo:'5',trashType:'jedno',trashDates:JSON.stringify(ZUB_DEMO.map(x=>[x[0],x[1],0]).concat(GDY_DEMO.map(x=>[x[0],x[1],1]))),trash:JSON.stringify([{f:'plas',n:'PLASTIK',d:1,e:2},{n:'PAPIER',d:3,e:4},{n:'BIO',d:5,e:1}]),garTol:5,garStart:280,garSide:true,garBack:20,garCo:50,garDoor:10,garAl:'co,door,fault,hello,bye',garPaired:false,
  events:JSON.stringify([{n:'MAMA',d:'1966-03-21',k:'bday',y:true},{n:'ANIA',d:'2019-12-20',k:'bday',y:true},{n:'ROCZNICA ŚLUBU',d:'2018-06-15',k:'anniv',y:true},{n:'NARTY',d:'2027-01-23',k:'trip',y:false}])};
-const DEMO_ST={mode:'sta',ssid:'DOM_5G',ip:'192.168.1.47',ver:'26.001512.1323.001',uptime:93600,heap:182000,host:'deskdots',rssi:-58,screen:'c_big',sync:true,syncAgo:420,wxAgo:600,fxAgo:1500,airAgo:480,depAgo:20,trashAgo:172800,trashN:147,ntp:'pl.pool.ntp.org',
+const DEMO_ST={mode:'sta',ssid:'DOM_5G',ip:'192.168.1.47',ver:'26.001512.1332.001',uptime:93600,heap:182000,host:'deskdots',rssi:-58,screen:'c_big',sync:true,syncAgo:420,wxAgo:600,fxAgo:1500,airAgo:480,depAgo:20,trashAgo:172800,trashN:147,ntp:'pl.pool.ntp.org',
  wxl:[{n:'Gdynia',ok:true,t:3.4},{n:'Warszawa',ok:true,t:1.2},{n:'Zakopane',ok:true,t:-4.8}],authed:true};
 const DEMO_SENS={sht:false,bh:false,scd:false,mot:false,ha:false,present:true,moveAgo:0,haEnt:[]};
 
@@ -558,7 +596,7 @@ function enter(){$('login').hidden=true;$('app').hidden=false;render();draw();si
 async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}if(!set.hasPin&&!demo){toast(tx('pNone'));return}showLogin()}
 
 // ---------- nawigacja ----------
-const AREAS=[['home','nHome','home'],['scr','nScr','scr'],['ntf','nNtf','bell'],['cnt','nCnt','cnt'],['sen','nSen','sen'],['sys','nSys','sys']];
+const AREAS=[['home','nHome','home'],['scr','nScr','scr'],['ntf','nNtf','bell'],['sen','nSen','sen'],['sys','nSys','sys']];
 const SUBG={cnt:[['Czas i kalendarz','Time & calendar',['time','work','ev','lists']],['Pogoda i dom','Weather & home',['wx','trash','commute','dep']],['Dane z sieci','Online data',['fin','sport','car','net']],['Ekrany i konta','Screens & accounts',['dash','spot','media']]]};
 const SUBS={cnt:[['wx','sWx'],['time','sTime'],['work','sWork'],['fin','sFin'],['ev','sEv'],['trash','trash'],['dep','sDep'],['dash','sDash'],['commute','sCom'],['lists','sLists'],['car','sCar'],['sport','sSport'],['spot','sSpot'],['media','sMedia'],['net','sNet']],sen:[['sens','sSens'],['ha','sHa'],['uni','sUni'],['gar','sGar']],sys:[['look','sLook'],['wifi','sWifi'],['pass','sPass'],['upd','sUpd']]};
 function haScreens(){const E=lang=='en',f=(k,l,ph,h,pv)=>`<div class="row"><div class="lab">${l}<small>${h}</small></div><input type="text" data-k="${k}" value="${esc(set[k]||'')}" placeholder="${ph}" autocomplete="off" spellcheck="false"></div>`;
@@ -595,7 +633,7 @@ function planeCard(){const E=lang=='en';return card(E?'Planes overhead (ADS-B)':
   `<div class="row first"><div class="lab">${E?'Radius':'Promień'}</div>${kRng('plR',3,50,1,15,'km')}</div>
   <div class="row"><div class="lab">${E?'Own ADS-B receiver':'Własny odbiornik ADS-B'}<small>${E?'optional – readsb / dump1090 / tar1090, e.g. http://192.168.1.50/tar1090/data/aircraft.json':'opcjonalnie – readsb / dump1090 / tar1090, np. http://192.168.1.50/tar1090/data/aircraft.json'}</small></div><input type="text" data-k="plUrl" value="${esc(set.plUrl||'')}" placeholder="http://…/data/aircraft.json" autocomplete="off"></div>
   <div class="btns" style="margin-top:8px"><button class="btn sec sm" type="button" data-pv="t_plane">${E?'Preview':'Podgląd'}</button><button class="btn sec sm" type="button" data-pv="t_plradar">${E?'Radar':'Radar'}</button></div>`)}
-function go(a,s){area=a;if(s)subs[a]=s;if(a=='cnt'&&subs.cnt=='spot'&&!demo)api('/api/spotify/status').then(r=>r.json()).then(j=>{st.spot=j;if(area=='cnt'&&subs.cnt=='spot')render()}).catch(()=>{});render();status();window.scrollTo({top:0});if(a=='sys'&&subs.sys=='wifi'&&!nets)scan();if(a=='sen')loadSens()}
+function go(a,s){if(a=='cnt'){const c=s||subs.cnt;subs.cnt=c;st.gOpen=grpOfSub(c)||st.gOpen;a='scr';s=null;render();status();setTimeout(()=>{const e=document.querySelector('.gacc.open');if(e)e.scrollIntoView({block:'start'})},30);area=a;}area=a;if(s)subs[a]=s;if(a=='cnt'&&subs.cnt=='spot'&&!demo)api('/api/spotify/status').then(r=>r.json()).then(j=>{st.spot=j;if(area=='cnt'&&subs.cnt=='spot')render()}).catch(()=>{});render();status();window.scrollTo({top:0});if(a=='sys'&&subs.sys=='wifi'&&!nets)scan();if(a=='sen')loadSens()}
 function navHtml(bottom){const n=(onSet().size);return AREAS.map(([id,k,ic])=>`<button type="button" data-a="${id}" aria-current="${id==area}">${svg(ic)}<span>${bottom&&({cnt:['Opcje','Options'],ntf:['Alerty','Alerts'],sys:['System','System']})[id]?({cnt:['Opcje','Options'],ntf:['Alerty','Alerts'],sys:['System','System']})[id][lang=='en'?1:0]:tx(k)}</span>${!bottom&&id=='scr'?`<em>${n}</em>`:''}</button>`).join('')}
 
 // ---------- widoki ----------
@@ -637,16 +675,21 @@ function vHome(){
   ${(()=>{const todo=steps.filter(x=>!x[0]);return card(lang=='en'?'Status':'Status',todo.length?(lang=='en'?'What is still worth setting up':'Co jeszcze warto ustawić'):'',todo.length?`<ul class="steps">${todo.map(([ok,k,a,s,d])=>`<li><span class="ck ${ok?'on':''}">${ok?'✓':''}</span><span>${tx(k)}${d?`<small>${esc(d)}</small>`:''}</span><button class="btn sec sm" type="button" data-go="${a}" data-s="${s}">${lang=='en'?'Open':'Otwórz'}</button></li>`).join('')}</ul>`:`<p class="note" style="margin:0">✓ ${lang=='en'?'Everything is set up and working.':'Wszystko ustawione i działa.'}</p>`)})()}`}
 
 const SCR_HIDE=new Set(['u_alert','u_ring','h_window','h_leak','h_co','h_wash']);
+// grupa ekranów → zakładki ustawień, które jej dotyczą (Ekrany i ustawienia w jednym miejscu)
+const G2C={wx:['wx'],clk:['time'],dash:['dash'],date:['ev','lists'],fin:['fin'],home:['trash','commute','lists'],media:['media','spot'],sport:['sport'],car:['car'],cd:['ev','lists','work'],trans:['dep'],sys:['net'],net:['net']};
+const G2S={uni:['sen','uni'],sens:['sen','sens'],gar:['sen','gar']};
+const grpOfSub=c=>{for(const g of (cat&&cat.groups||[]).map(x=>x.id))if((G2C[g]||[]).includes(c))return g;return null};
 function vScr(){
-  const on=onSet(),off=offG(),G=cat.groups.filter(g=>(!g.gar||set.gar)&&g.id!='sys'),sel=subs.grp||'all';
-  const chips=`<div class="gchips">${[{id:'all',pl:'Wszystkie',en:'All'}].concat(G).map(g=>{const it=g.id=='all'?cat.screens.filter(x=>G.some(q=>q.id==x.g)&&!SCR_HIDE.has(x.id)):cat.screens.filter(x=>x.g==g.id&&!SCR_HIDE.has(x.id)),n=it.filter(x=>on.has(x.id)).length;
-    return `<button type="button" data-grp="${g.id}" aria-pressed="${sel==g.id}" class="${g.id!='all'&&off.has(g.id)?'goff':''}">${esc(g[lang]||g.pl)}<em>${n}</em></button>`}).join('')}</div>`;
-  const sec=g=>{const it=cat.screens.filter(x=>x.g==g.id&&!SCR_HIDE.has(x.id)),n=it.filter(x=>on.has(x.id)).length;
-    return `<section class="gsec ${off.has(g.id)?'off':''}"><div class="ghead"><h2>${esc(g[lang]||g.pl)}</h2><span class="cnt">${n}/${it.length} ${tx('inRot')}</span><label class="gsw">${tx('groupOn')}${sw('g_'+g.id,!off.has(g.id))}</label></div>
-    <div class="stiles">${it.map(x=>{const src=SRC[x.id],ok=src?srcOk(src[0]):null,pv=st.preview==x.id;
-      return `<div class="stile ${on.has(x.id)?'on':''} ${pv?'pv':''}"><input type="checkbox" id="s_${x.id}" data-id="${x.id}" ${on.has(x.id)?'checked':''} aria-label="${tx('inRot')}: ${esc(x[lang]||x.pl)}">
-        <button type="button" data-prev="${x.id}" aria-pressed="${pv}"><span>${esc(x[lang]||x.pl)}</span><small>${pv?'▶ '+tx('showing'):tx('show')}</small>${src?`<small class="src ${ok?'ok':'no'}"><i></i>${ok?(lang=='en'?'connected: ':'podłączono: '):(lang=='en'?'needs ':'wymaga: ')}${src[lang=='en'?2:1]}</small>`:''}</button></div>`}).join('')}</div></section>`};
-  return `${chips}<div class="btns" style="margin:0 0 10px"><button class="btn sec sm" type="button" id="allOff">${tx('allOff')}</button></div>${(sel=='all'?G:G.filter(g=>g.id==sel)).map(sec).join('')}`}
+  const on=onSet(),off=offG(),G=cat.groups.filter(g=>(!g.gar||set.gar)),E=lang=='en',open=st.gOpen;
+  const sec=g=>{const it=cat.screens.filter(x=>x.g==g.id&&!SCR_HIDE.has(x.id)),n=it.filter(x=>on.has(x.id)).length,isO=open==g.id,C=G2C[g.id]||[],cur=C.includes(subs.cnt)?subs.cnt:C[0];
+    let body='';
+    if(isO){body=`<div class="srows">${it.map(x=>{const src=SRC[x.id],ok=src?srcOk(src[0]):null,pv=st.preview==x.id;
+        return `<div class="srow ${on.has(x.id)?'on':''} ${pv?'pv':''}"><label><input type="checkbox" id="s_${x.id}" data-id="${x.id}" ${on.has(x.id)?'checked':''}><span>${esc(x[lang]||x.pl)}${src?`<small class="src ${ok?'ok':'no'}"><i></i>${ok?(E?'connected':'podłączono'):(E?'needs ':'wymaga: ')+(ok?'':src[E?2:1])}</small>`:''}</span></label><button type="button" class="eye" data-prev="${x.id}" aria-pressed="${pv}" title="${E?'Preview':'Podgląd'}">${pv?'▶':svg('eye')}</button></div>`}).join('')}</div>`;
+      if(C.length){const prev=subs.cnt;subs.cnt=cur;let html='';try{html=vCnt()}catch(e){html=''}subs.cnt=prev;
+        body+=`<div class="gset"><div class="gsetH"><b>${E?'Settings':'Ustawienia'}</b>${C.length>1?`<div class="sub wrap">${C.map(c=>`<button type="button" role="tab" data-gsub="${c}" aria-selected="${c==cur}">${tx((SUBS.cnt.find(z=>z[0]==c)||[c,c])[1])}</button>`).join('')}</div>`:''}</div>${html}</div>`}
+      else if(G2S[g.id])body+=`<div class="gset"><button class="btn sec" type="button" data-go="${G2S[g.id][0]}" data-s="${G2S[g.id][1]}">${E?'Settings in Sensors →':'Ustawienia w Czujnikach →'}</button></div>`}
+    return `<section class="gacc ${isO?'open':''} ${off.has(g.id)?'off':''}"><div class="gaccH"><button type="button" class="gtog" data-gopen="${g.id}" aria-expanded="${isO}"><b>${esc(g[lang]||g.pl)}</b><span class="cnt">${n}/${it.length}</span>${C.length||G2S[g.id]?`<span class="gcog" title="${E?'has settings':'ma ustawienia'}">${svg('cog')}</span>`:''}<span class="chev">›</span></button><label class="gsw">${sw('g_'+g.id,!off.has(g.id))}</label></div>${isO?`<div class="gaccB">${body}</div>`:''}</section>`};
+  return `<div class="btns" style="margin:0 0 12px"><button class="btn sec sm" type="button" id="allOff">${tx('allOff')}</button></div>${G.map(sec).join('')}`}
 // [id, ikona, nazwa PL, nazwa EN, tytuł na wyświetlaczu, opis, ważne?]
 const NTF=[
  ['sens','Czujniki','Sensors','CZUJNIKI',[['co2','co2','CO₂ za wysokie','CO₂ too high','CO2 1450 PPM','PRZEWIETRZ POKÓJ',1],['window','window','Okno otwarte za długo','Window open too long','OKNO OTWARTE 15 MIN','SALON · ZAMKNIJ OKNO',0],['leak','leak','Zalanie','Water leak','ZALANIE!','ŁAZIENKA · ZAKRĘĆ ZAWÓR',1],['coal','coal','Czad (CO)','Carbon monoxide','CZAD 60 PPM','KOTŁOWNIA · WYWIETRZ',1],['noise','noise','Głośno w pokoju','Loud room','ZA GŁOŚNO 78 DB','BIURO',0],['storm','storm','Burza blisko','Storm nearby','BURZA 8 KM','ZBLIŻA SIĘ',0],['plant','plant','Podlej kwiatek','Water the plant','PODLEJ KWIATEK','ZIEMIA 18%',0],['desk','desk','Przerwa od biurka','Desk break','CZAS NA PRZERWĘ','SIEDZISZ 55 MIN',0],['water','water','Napij się wody','Drink water','NAPIJ SIĘ WODY','DZIŚ 0.8 L Z 2 L',0],['hot','window','Za gorąco w pokoju','Room too hot','27°C W POKOJU','OTWÓRZ OKNO',0],['cold','window','Za zimno w pokoju','Room too cold','17°C W POKOJU','SPRAWDŹ OGRZEWANIE',0],['dry','plant','Suche powietrze','Dry air','WILGOTNOŚĆ 28%','WŁĄCZ NAWILŻACZ',0],['humid','leak','Za wilgotno','Too humid','WILGOTNOŚĆ 72%','PRZEWIETRZ · PLEŚŃ',0],['voc','co2','Złe powietrze (VOC)','Poor air (VOC)','IAQ 180','PRZEWIETRZ POKÓJ',0],['press','storm','Szybki spadek ciśnienia','Pressure dropping','CIŚNIENIE −4 HPA','MOŻE PADAĆ',0],['dark','desk','Za ciemno przy biurku','Too dark at desk','ZA CIEMNO 40 LX','WŁĄCZ LAMPĘ',0],['away','desk','Nikogo przy biurku','Nobody at desk','WYGASZAM EKRAN','BRAK RUCHU 10 MIN',0]]],
@@ -660,7 +703,7 @@ const NTF=[
  ['finw','Finanse','Finance','FINANSE',[['eur','slow','Kurs EUR powyżej progu','EUR above threshold','EUR 4,30 ↑','PRÓG 4,25',0],['eurl','slow','Kurs EUR poniżej progu','EUR below threshold','EUR 4,15 ↓','PRÓG 4,20',0],['usd','slow','Kurs USD','USD rate','USD 3,90 ↑','PRÓG 3,85',0],['btc','ok','Bitcoin powyżej progu','BTC above threshold','BTC 450 000 ZŁ','+5% DZIŚ',1],['btcd','denied','Bitcoin spadek','BTC drop','BTC −8%','24 GODZ.',1],['eth','ok','Ethereum','Ethereum','ETH 16 000 ZŁ ↑','PRÓG 15 000',0],['gold','ok','Złoto','Gold','ZŁOTO 10 000 ZŁ','REKORD',0],['wig','slow','WIG20 mocny ruch','WIG20 big move','WIG20 −2,4%','SESJA',0],['div','ok','Dywidenda','Dividend','DYWIDENDA','PZU · 2,80 ZŁ',0],['rate','sensor','Decyzja RPP','Rate decision','RPP: STOPY BEZ ZMIAN','5,75%',0],['ike','ok','Wpłata IKE/IKZE','IKE/IKZE reminder','WPŁATA IKZE','LIMIT DO 31.12',1],['tax','sensor','Termin podatku','Tax deadline','RYCZAŁT DO 20.12','ZA 5 DNI',1]]],
  ['fam','Rodzina','Family','RODZINA',[['sleep','clock','Pora snu córki','Bedtime','CZAS SPAĆ','ZA 15 MIN · 19:30',0],['wake','clock','Pobudka','Wake-up','DZIEŃ DOBRY!','MOŻNA WSTAWAĆ · 7:00',0],['pickup','home','Odbiór z przedszkola','Kindergarten pickup','ODBIÓR Z PRZEDSZKOLA','ZA 30 MIN · 16:00',1],['dropoff','home','Przedszkole rano','Kindergarten drop-off','PRZEDSZKOLE','WYJŚCIE 7:40',0],['meal','clock','Obiad','Dinner','OBIAD','17:00',0],['bath','water','Kąpiel','Bath time','KĄPIEL','19:00',0],['med','sensor','Leki','Medicine','LEKI','WIECZÓR',0],['call','home','Zadzwoń do babci','Call grandma','ZADZWOŃ DO BABCI','NIEDZIELA',0],['event','home','Wydarzenie w przedszkolu','Kindergarten event','JASEŁKA JUTRO','STRÓJ ANIOŁKA',1],['home','home','Córka w domu','Daughter home','ANIA W DOMU','16:12',0],['pet','home','Nakarm zwierzaka','Feed the pet','NAKARM KOTA','KARMA W SZAFCE',0],['screen','desk','Limit bajek','Screen time','KONIEC BAJEK','30 MIN MINĘŁO',0]]],
  ['auto','Auto','Car','AUTO',[['service','car','Przegląd','Service','PRZEGLĄD ZA 14 DNI','AUTO · STACJA KONTROLI',1],['oil','car','Wymiana oleju','Oil change','WYMIANA OLEJU','ZA 1 200 KM',0],['tires','car','Wymiana opon','Tyre change','ZMIEŃ OPONY','TEMP. PONIŻEJ 7°C',0],['ins','denied','Ubezpieczenie','Insurance','OC KOŃCZY SIĘ','ZA 21 DNI',1],['fuel','car','Mało paliwa','Low fuel','MAŁO PALIWA','ZASIĘG 60 KM',0],['ice','window','Szyby oszronione','Frosted windows','SKROBACZKA!','−6°C · WYJDŹ 5 MIN WCZEŚNIEJ',0],['wash','water','Myjnia','Car wash','POGODA NA MYJNIĘ','3 DNI BEZ DESZCZU',0],['park','car','Parkowanie płatne','Paid parking','BILET PARKINGOWY','KOŃCZY SIĘ ZA 10 MIN',1],['vignette','sensor','Winieta','Vignette','WINIETA CH','KUP PRZED WYJAZDEM',0],['recall','denied','Akcja serwisowa','Recall','AKCJA SERWISOWA','INFINITI · SPRAWDŹ VIN',0],['battery','sensor','Akumulator','Battery','AKUMULATOR SŁABY','12,1 V',1],['garage','door','Garaż otwarty','Garage open','GARAŻ OTWARTY','OD 20 MIN',1]]],
- ['sys','System','System','DESKDOTS',[['upd','upd','Aktualizacja oprogramowania','Firmware update','AKTUALIZACJA','INSTALUJĘ · NIE WYŁĄCZAJ',0],['wifioff','wifioff','Utracono WiFi','WiFi lost','BRAK WIFI','DOM_5G · ŁĄCZĘ PONOWNIE',1],['wifi','wifi','Połączono ponownie','Reconnected','POŁĄCZONO','DOM_5G · -58 DBM',0],['clock','clock','Brak synchronizacji czasu','Time sync failed','BRAK CZASU','SERWER NTP NIE ODPOWIADA',0],['sensor','sensor','Czujnik odłączony','Sensor disconnected','CZUJNIK ODŁĄCZONY','SCD41 · SPRAWDŹ KABEL',1],['updnew','upd','Jest nowa wersja','New version available','NOWA WERSJA','26.001412 · ZAINSTALUJ',0],['updok','ok','Zaktualizowano','Updated','ZAKTUALIZOWANO','26.001512.1323.001',0],['updfail','denied','Aktualizacja nieudana','Update failed','AKTUALIZACJA NIEUDANA','WRÓCIŁEM DO POPRZEDNIEJ',1],['restart','clock','Ponowne uruchomienie','Restarted','URUCHOMIONO PONOWNIE','PO ZANIKU ZASILANIA',0],['weak','wifi','Słaby sygnał WiFi','Weak WiFi','SŁABE WIFI −82 DBM','PRZYBLIŻ ROUTER',0],['mem','sensor','Mało pamięci','Low memory','MAŁO PAMIĘCI','RESTART O 4:00',0],['hot','coal','Urządzenie się grzeje','Device running hot','GORĄCO 68°C','ZMNIEJSZAM JASNOŚĆ',1],['api','wan','Źródło danych nie odpowiada','Data source down','BRAK DANYCH POGODY','OPEN-METEO · PONAWIAM',0],['login','denied','Błędne hasło do panelu','Wrong panel password','BŁĘDNE HASŁO','3 PRÓBY · 192.168.1.60',1],['backup','ok','Kopia ustawień zapisana','Settings backed up','KOPIA ZAPISANA','USTAWIENIA · JSON',0]]]];
+ ['sys','System','System','DESKDOTS',[['upd','upd','Aktualizacja oprogramowania','Firmware update','AKTUALIZACJA','INSTALUJĘ · NIE WYŁĄCZAJ',0],['wifioff','wifioff','Utracono WiFi','WiFi lost','BRAK WIFI','DOM_5G · ŁĄCZĘ PONOWNIE',1],['wifi','wifi','Połączono ponownie','Reconnected','POŁĄCZONO','DOM_5G · -58 DBM',0],['clock','clock','Brak synchronizacji czasu','Time sync failed','BRAK CZASU','SERWER NTP NIE ODPOWIADA',0],['sensor','sensor','Czujnik odłączony','Sensor disconnected','CZUJNIK ODŁĄCZONY','SCD41 · SPRAWDŹ KABEL',1],['updnew','upd','Jest nowa wersja','New version available','NOWA WERSJA','26.001412 · ZAINSTALUJ',0],['updok','ok','Zaktualizowano','Updated','ZAKTUALIZOWANO','26.001512.1332.001',0],['updfail','denied','Aktualizacja nieudana','Update failed','AKTUALIZACJA NIEUDANA','WRÓCIŁEM DO POPRZEDNIEJ',1],['restart','clock','Ponowne uruchomienie','Restarted','URUCHOMIONO PONOWNIE','PO ZANIKU ZASILANIA',0],['weak','wifi','Słaby sygnał WiFi','Weak WiFi','SŁABE WIFI −82 DBM','PRZYBLIŻ ROUTER',0],['mem','sensor','Mało pamięci','Low memory','MAŁO PAMIĘCI','RESTART O 4:00',0],['hot','coal','Urządzenie się grzeje','Device running hot','GORĄCO 68°C','ZMNIEJSZAM JASNOŚĆ',1],['api','wan','Źródło danych nie odpowiada','Data source down','BRAK DANYCH POGODY','OPEN-METEO · PONAWIAM',0],['login','denied','Błędne hasło do panelu','Wrong panel password','BŁĘDNE HASŁO','3 PRÓBY · 192.168.1.60',1],['backup','ok','Kopia ustawień zapisana','Settings backed up','KOPIA ZAPISANA','USTAWIENIA · JSON',0]]]];
 const ntOn=()=>new Set((set.ntOn??NTF.flatMap(g=>g[4].map(a=>g[0]+'.'+a[0])).join(',')).split(',').filter(Boolean));
 function ntShow(g,a){if(!demo){api('/api/notify/show',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:g[0]+'.'+a[0],title:a[4],text:a[5],src:g[3],important:!!a[6]})}).then(()=>toast(lang=='en'?'Shown on DeskDots':'Pokazano na DeskDots')).catch(()=>{});return}if(a[0]=='ring'){preview('u_ring',{ring:{who:'MAMA',cam:'DRZWI WEJŚCIOWE'}});return}preview('u_alert',{alert:{k:a[1],title:a[4],text:a[5],src:g[3]}})}
 // przystanki Trójmiasta: [nazwa, przewoźnik+typ, id przystanków ZTM/ZKM]; G = ZKM Gdynia, Z = ZTM Gdańsk, S = SKM, P = PKM; B autobus, T tramwaj
@@ -1054,7 +1097,7 @@ function vSys(){
       <div class="btns" style="margin-top:10px"><button class="btn" type="button" id="pSet">${tx('pSet')}</button>${set.hasPin?`<button class="btn sec" type="button" id="pOff">${tx('pOff')}</button>`:''}</div>`);
   return card(tx('info'),'',`<dl><dt>${tx('ver')}</dt><dd>${esc(st.ver)}</dd><dt>${tx('ip')}</dt><dd>${esc(st.ip)} · ${esc(set.host)}.local</dd><dt>${tx('up')}</dt><dd>${upt(st.uptime||0)}</dd><dt>${tx('mem')}</dt><dd>${Math.round((st.heap||0)/1024)} KB</dd></dl>`)+
     card(tx('upd'),tx('updH'),`<div class="row first"><input type="file" id="fw" accept=".bin"><button class="btn" type="button" id="fwGo">${svg('up')}${tx('send')}</button></div><div class="bar"><i id="fwBar"></i></div>`)+
-    card(lang=='en'?'Automatic updates':'Aktualizacje automatyczne',lang=='en'?'The device can check a manifest file once a day (and 1 min after start) and install a newer version by itself. The manifest is a small JSON: {"version":"26.001512.1323.001","url":"https://…/firmware.bin"} – put it with firmware.bin e.g. on GitHub (Releases) or your own server.':'Urządzenie może raz na dobę (i minutę po starcie) sprawdzić plik z numerem wersji i samo zainstalować nowszą. Ten plik to mały JSON: {"version":"26.001512.1323.001","url":"https://…/firmware.bin"} – połóż go razem z firmware.bin np. na GitHubie (Releases) albo własnym serwerze.',
+    card(lang=='en'?'Automatic updates':'Aktualizacje automatyczne',lang=='en'?'The device can check a manifest file once a day (and 1 min after start) and install a newer version by itself. The manifest is a small JSON: {"version":"26.001512.1332.001","url":"https://…/firmware.bin"} – put it with firmware.bin e.g. on GitHub (Releases) or your own server.':'Urządzenie może raz na dobę (i minutę po starcie) sprawdzić plik z numerem wersji i samo zainstalować nowszą. Ten plik to mały JSON: {"version":"26.001512.1332.001","url":"https://…/firmware.bin"} – połóż go razem z firmware.bin np. na GitHubie (Releases) albo własnym serwerze.',
       `<div class="row first"><div class="lab">${lang=='en'?'Manifest address':'Adres pliku z wersją'}<small>${lang=='en'?'empty = DeskDots releases on GitHub, “off” = never check':'puste = wydania DeskDots z GitHuba, „off” = nie sprawdzaj'}</small></div><input type="url" data-k="updUrl" value="${esc(set.updUrl||'')}" placeholder="https://github.com/dulmateusz/DeskDots/releases/latest/download/deskdots.json" autocomplete="off" spellcheck="false"></div>
       <div class="row"><div class="lab">${lang=='en'?'Install by itself':'Instaluj samo'}<small>${lang=='en'?'off = only show that a new version exists':'wył. = tylko pokaż, że jest nowa wersja'}</small></div>${kSw('updAuto',false)}</div>
       <div class="btns" style="margin-top:10px"><button class="btn sec" type="button" id="updChk">${lang=='en'?'Check now':'Sprawdź teraz'}</button><button class="btn sec" type="button" id="updIns">${lang=='en'?'Install now':'Zainstaluj teraz'}</button></div>`)+
@@ -1122,6 +1165,8 @@ document.addEventListener('click',async e=>{const t=e.target;let b;
   if(b=t.closest('[data-nts]')){const [gi,ai]=b.dataset.nts.split('.'),g=NTF.find(x=>x[0]==gi),a=g[4].find(x=>x[0]==ai);clearTimeout(window.__scen);ntShow(g,a);return}
   if(b=t.closest('[data-scat]')){subs.scat=b.dataset.scat;subs.scatOpen=1;render();return}
   if(b=t.closest('[data-grp]')){subs.grp=b.dataset.grp;render();return}
+  if(b=t.closest('[data-gopen]')){const g=b.dataset.gopen;st.gOpen=st.gOpen==g?null:g;const C=G2C[g]||[];if(C.length&&!C.includes(subs.cnt))subs.cnt=C[0];render();if(st.gOpen){const e=b.closest('.gacc');if(e)e.scrollIntoView({block:'nearest'})}return}
+  if(b=t.closest('[data-gsub]')){subs.cnt=b.dataset.gsub;render();return}
   if(b=t.closest('[data-main]')){const L=locs(),i=+b.dataset.main;[L[0],L[i]]=[L[i],L[0]];setLocs(L);dirty();render();return}
   if(b=t.closest('[data-dl]')){const L=locs();L.splice(+b.dataset.dl,1);setLocs(L);dirty();render();return}
   if(t.closest('#qGo')){findCity();return}
@@ -1283,10 +1328,11 @@ function demoFrame(){fw=64*(set.panels||3);const b=new Uint8Array(fw*64*3),d=new
       txt(b,s,Math.round(i*cw+cw/2-(s.length*6*k-k)/2),P==1?8+i*20:24,k,c);if(i)for(let y=4;y<60;y+=2){const p=(y*fw+Math.round(i*cw))*3;b[p]=b[p+1]=b[p+2]=38}});st.screen='w_multi'}
   return b}
 const PSZ={auto:.3,s:.16,m:.24,l:.34,xl:.5};let psz='auto';try{psz=localStorage.getItem('dd-psz')||'auto'}catch(e){}
-function setPsz(v){psz=v;try{localStorage.setItem('dd-psz',v)}catch(e){}document.querySelectorAll('#psz button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.psz==v));draw()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-psz]');if(b)setPsz(b.dataset.psz)});setTimeout(()=>setPsz(psz),0);
-function draw(){if($('app').hidden)return;const buf=frame||demoFrame(),wrap=$('prevWrap'),np=Math.round(fw/64),u=fw+(np-1),mob=innerWidth<820,p=mob?(wrap.clientWidth-16)/u:psz=='auto'?Math.min((wrap.clientWidth-40)/u,innerHeight*.32/64):Math.min((wrap.clientWidth-40)/u,Math.max(2,innerHeight*PSZ[psz]/64)),wpx=Math.round(u*p),h=Math.round(64*p),dpr=devicePixelRatio||1;
+function setPsz(v){psz=v;root.style.setProperty('--pvw',{auto:'clamp(340px,30vw,540px)',s:'300px',m:'420px',l:'560px',xl:'720px'}[v]||'');try{localStorage.setItem('dd-psz',v)}catch(e){}document.querySelectorAll('#psz button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.psz==v));draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-psz]');if(b)setPsz(b.dataset.psz);if(e.target.id=='cv'&&innerWidth<=1000){st.pvBig=!st.pvBig;draw()}});addEventListener('resize',()=>draw());setTimeout(()=>setPsz(psz),0);
+function draw(){if($('app').hidden)return;const buf=frame||demoFrame(),wrap=$('prevWrap'),np=Math.round(fw/64),u=fw+(np-1),side=innerWidth>1000,p=side?Math.min((wrap.clientWidth-24)/u,innerHeight*.5/64):st.pvBig?(wrap.clientWidth-20)/u:Math.min((wrap.clientWidth-20)/u,(innerWidth<820?54:80)/64),wpx=Math.round(u*p),h=Math.round(64*p),dpr=devicePixelRatio||1;
   if(cv.width!=Math.round(wpx*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(wpx*dpr);cv.height=Math.round(h*dpr);cv.style.width=wpx+'px';cv.style.height=h+'px'}
+  {const pc=$('pvcol');if(pc){root.style.setProperty('--pvh',(innerWidth>1000?0:pc.offsetHeight)+'px');const tb=document.querySelector('.topbar');if(tb)root.style.setProperty('--tbh',tb.offsetHeight+'px')}}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,wpx,h);ctx.fillStyle='#0b0b0b';for(let k=0;k<np;k++){ctx.beginPath();ctx.roundRect(k*65*p,0,64*p,h,Math.max(1,p*0.6));ctx.fill()}const r=Math.max(.5,p*.42);
   for(let y=0;y<64;y++)for(let x=0;x<fw;x++){const i=(y*fw+x)*3,R=buf[i],G=buf[i+1],B=buf[i+2];const bk=.25+.75*Math.min(100,set.bri||100)/100;ctx.fillStyle=R+G+B<12?'#161616':`rgb(${R*bk|0},${G*bk|0},${B*bk|0})`;ctx.beginPath();ctx.arc((x+Math.floor(x/64))*p+p/2,y*p+p/2,r,0,6.2832);ctx.fill()}
   if(demo)return;const sc=cat&&cat.screens.find(s=>s.id==(st.preview||st.screen));if(sc)$('pScr').textContent=sc[lang]}

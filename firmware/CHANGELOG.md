@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001512.1332.001
+- Nowy układ panelu: podgląd wyświetlacza przeniesiony na prawo i przyklejony – ustawienia zaczynają się od góry strony (S/M/L/XL zmienia szerokość kolumny podglądu). Na telefonie podgląd jest małym paskiem nad dolnym menu; dotknięcie go powiększa.
+- „Ekrany” i „Ustawienia ekranów” połączone: każda grupa to rozwijany wiersz (licznik, włącznik grupy, ikona ustawień). Po rozwinięciu – zwarta lista ekranów z oczkiem podglądu, a pod nią ustawienia tej grupy (np. Finanse: waluty, akcje, krypto, portfel…). Menu ma 5 pozycji zamiast 6.
+- Ekran startowy z logo: kropki logo nie są już ucięte po lewej.
+
 ## 26.001512.1323.001
 - Panel: zakładki „Ustawienia ekranów” pogrupowane w 4 bloki (Czas i kalendarz, Pogoda i dom, Dane z sieci, Ekrany i konta) i zawijane – bez przewijania w bok.
 
