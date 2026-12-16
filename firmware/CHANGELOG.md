@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.001612.1329.001
+- Aktualizacja: panel, symulator i firmware w tej samej wersji (zawiera 0008: suwaki wysyłają wartość do podglądu dopiero po puszczeniu).
+
+## 26.001612.0008.001
+- Suwaki (czas ekranu, jasność i inne): podgląd na żywo dostaje nową wartość dopiero po puszczeniu suwaka, nie w trakcie przesuwania – koniec „wariowania” podglądu.
+
 ## 26.001512.2353.001
 - Czujniki: kolejność Ogólne → Historia czujników → Jak podłączyć czujnik (zwijane), potem katalog i karty czujników.
 - Czuwanie: usunięty powtórzony nagłówek „Czuwanie” w karcie.

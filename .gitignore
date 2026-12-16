@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 *.zip
 obudowa/DeskDots_v2_zlozenie.step
+obudowa/*.step

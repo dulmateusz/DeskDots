@@ -76,6 +76,15 @@ MP_POS = (WALL + 0.8, CHIN + 70.0, 31.0)        # (x lewej krawędzi płytki, y 
 MP_BTN_Y = (18.5, 28.5, 38.5)                    # przyciski RESET / UP / DOWN – od dolnej krawędzi płytki (model Adafruit)
 MP_USB_Y = (4.0, 13.0)
 MP_HOLES = [(7.62, 15.88), (48.26, 15.88), (7.62, 35.56), (48.26, 35.56)]  # otwory M2.5 na płytce (z modelu Adafruit 5778)
+# INA260 (Adafruit 4226, 22,86 x 22,86 mm, 2 otwory Ø2,5 u góry co 17,78 mm) – na pokrywie tylnej obok przelotu zasilania,
+# elementami (zacisk 5,08 mm Vin+/Vin−, złącze 8 pinów) do środka; tył płytki na z = INA_ZB, słupki z pokrywy
+INA_W = 22.86
+INA_POS = (54.0, CHIN + 6.0)                     # (x lewej krawędzi, y dolnej krawędzi) – zacisk u góry, piny u dołu nad przelotem w półce
+INA_ZB = D - BACK - 5.0                          # tył płytki 5 mm przed pokrywą (miejsce na końcówki pinów)
+INA_HOLES = [(2.54, 20.32), (20.32, 20.32)]      # lokalnie, od lewego dolnego rogu (widok od strony elementów)
+INA_REST = [(5.0, 6.5), (17.86, 6.5)]            # podpórki bez wkrętu przy dolnej krawędzi
+def ina_world(lx, ly):                           # płytka odwrócona (elementy do przodu): lokalne x -> świat w lewo
+    return (INA_POS[0] + INA_W - lx, INA_POS[1] + ly)
 # otwory montażowe płytek (z modeli Adafruit / rysunków): Ø2,5 mm, M2.5
 H4 = [(2.54, 2.54), (2.54, 15.24), (22.86, 2.54), (22.86, 15.24)]
 HOLES = {'apds': H4, 'bme': H4, 'sht': H4, 'hub': H4, 'scd': [(2.54, 2.54), (2.54, 20.32), (22.86, 2.54), (22.86, 20.32)],
@@ -190,6 +199,11 @@ def back_cover():
     mx, my, mz = MP_POS
     for hx, hy in MP_HOLES:
         c = c + cyl('z', (mx + hx, my + hy), mz + 1.6, D - BACK, 2.6) - cyl('z', (mx + hx, my + hy), mz + 1.5, D - BACK + 0.1, 1.1)
+    # INA260: 2 słupki M2.5 (wkręt samogwintujący 2,5 x 6) + 2 podpórki
+    for lx, ly in INA_HOLES:
+        x, y = ina_world(lx, ly); c = c + cyl("z", (x, y), INA_ZB, D - BACK, 2.4) - cyl("z", (x, y), INA_ZB - 0.1, D - BACK + 0.1, 1.05)
+    for lx, ly in INA_REST:
+        x, y = ina_world(lx, ly); c = c + cyl("z", (x, y), INA_ZB, D - BACK, 1.6)
     return c
 
 def split(m):

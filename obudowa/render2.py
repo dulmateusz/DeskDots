@@ -5,7 +5,7 @@ import obudowa2 as o, zlozenie2 as Z, stepload as SL
 
 F = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'; FB = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 fnt = lambda s, b=False: ImageFont.truetype(FB if b else F, s)
-RAST = os.path.join(os.path.dirname(__file__), 'tools', 'rast')
+RAST = '/home/claude/pixeldesk/obudowa/tools/rast'
 
 def mm(m):
     g = m.to_mesh(); return np.asarray(g.vert_properties)[:, :3].astype(float), np.asarray(g.tri_verts).astype(int)

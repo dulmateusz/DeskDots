@@ -33,6 +33,8 @@ for k, x0, z0 in o.FLAT: flat_board(FN[k][0], FN[k][1], o.SIZES[k], x0, z0, k)
 mx, my, mz = o.MP_POS
 BOARDS.append(('Matrix_Portal_S3', '5778_Matrix_Portal_S3.step', (64.6, 44.5, 1.6, 10.0), M_tr(mx, my, mz), 'mp'))
 
+# INA260 – pomiar poboru, w przewodzie +5 V (zasilacz → Vin+, Vin− → panele); I2C kablem JST SH do huba
+BOARDS.append(('INA260_pobor_pradu', None, (o.INA_W, o.INA_W, 1.6, 0), M_tr(o.INA_POS[0] + o.INA_W, o.INA_POS[1], o.INA_ZB) @ M_rot('y', 180), 'ina'))
 def tube(pts, r=1.0):
     out = None
     for a, b in zip(pts, pts[1:]):
@@ -56,7 +58,10 @@ CABLES = [
     ('tasma_HUB75_MP_panel', (0.62, 0.62, 0.66), [bpt('Matrix_Portal_S3', 59.0, 23.0, -5.0), (o.X0 + 32, CHIN + 80, o.RAILZ[1] + 1)]),
     ('tasma_HUB75_1_2', (0.62, 0.62, 0.66), [(o.X0 + 128, CHIN + 80, o.RAILZ[1] + 1), (o.X0 + 160, CHIN + 80, o.RAILZ[1] + 3), (o.X0 + 192, CHIN + 80, o.RAILZ[1] + 1)]),
     ('tasma_HUB75_2_3', (0.62, 0.62, 0.66), [(o.X0 + 288, CHIN + 80, o.RAILZ[1] + 1), (o.X0 + 320, CHIN + 80, o.RAILZ[1] + 3), (o.X0 + 352, CHIN + 80, o.RAILZ[1] + 1)]),
-    ('zasilanie_5V', (0.12, 0.12, 0.12), [(40, CHIN + 20, o.D + 4), (40, CHIN + 20, o.D - 8), (o.X0 + 80, CHIN + 70, o.RAILZ[1] + 2)]),
+    ('zasilanie_5V_z_zasilacza', (0.85, 0.1, 0.1), [(40, CHIN + 20, o.D + 4), (40, CHIN + 20, o.D - 8), (40, bpt('INA260_pobor_pradu', 8.9, 18.5, 4.0)[1] + 6, 36), bpt('INA260_pobor_pradu', 8.9, 18.5, 4.0)]),
+    ('zasilanie_5V_do_paneli', (0.85, 0.1, 0.1), [bpt('INA260_pobor_pradu', 14.0, 18.5, 4.0), (o.INA_POS[0] + 2, o.INA_POS[1] + 30, 30), (o.X0 + 80, CHIN + 70, o.RAILZ[1] + 2)]),
+    ('masa_GND', (0.12, 0.12, 0.12), [(42, CHIN + 20, o.D + 4), (42, CHIN + 20, o.D - 8), (o.X0 + 82, CHIN + 66, o.RAILZ[1] + 2)]),
+    ('kabel_QT_INA260', (0.15, 0.45, 0.95), [bpt('INA260_pobor_pradu', 11.43, 2.54, 9.0), (41, o.INA_POS[1] - 2, 36), (41, o.SHELF[0] - 2, 36), (41, CHIN - 6, 34), HUBP(0)]),
 ]
 
 WHITE = (0.93, 0.93, 0.92)
@@ -76,6 +81,14 @@ def box_board(w, h, t, comp, kind=None):
     if kind == 'tsl':   # TSL2591: 19,05 x 16,51, 2 otwory Ø2,54 u góry, czujnik na środku, złącza 6 pinów u dołu
         for lx, ly in o.HOLES['tsl']: b = b - o.cyl('z', (lx, ly), -1, t + 1, 1.27)
         return b + o.box(w / 2 - 1.5, h / 2 - 1.5, t, w / 2 + 1.5, h / 2 + 1.5, t + 1.2) + o.box(2, 0.8, -2.5, w - 2, 3.3, 0)
+    if kind == 'ina':   # INA260 (wymiary z Adafruit-INA260-PCB .brd): płytka 22,86 x 22,86, otwory Ø2,5 (2,54; 20,32) i (20,32; 20,32), zacisk 5,08 mm (2 tory) u góry, układ, złącze 8 pinów u dołu (piny do przodu)
+        for lx, ly in o.INA_HOLES: b = b - o.cyl('z', (lx, ly), -1, t + 1, 1.25)
+        b = b + o.box(w / 2 - 5.08, 19.05 - 3.8, t, w / 2 + 5.08, 22.85, t + 10.0)        # zacisk 5,08 mm, środek (11,43; 19,05) z pliku .brd Adafruit
+        for cx in (w / 2 - 2.54, w / 2 + 2.54): b = b - o.cyl('z', (cx, 19.05), t + 7.0, t + 10.1, 1.3)
+        b = b + o.box(11.43 - 2.5, 10.16 - 2.2, t, 11.43 + 2.5, 10.16 + 2.2, t + 1.0)   # INA260 (TSSOP16)
+        b = b + o.box(w / 2 - 10.16, 1.27, t, w / 2 + 10.16, 3.81, t + 2.5)             # listwa 8 pinów
+        for i in range(8): b = b + o.box(w / 2 - 8.89 + i * 2.54 - 0.32, 2.22, t + 2.5, w / 2 - 8.89 + i * 2.54 + 0.32, 2.86, t + 8.5)
+        return b
     if kind == 'ld':    # LD2410C: 22 x 16, 5 pinów (TX RX OUT GND VCC) co 2,54 u góry, antena na przodzie
         return b + o.box(3, 2, t, 19, 11, t + 0.6) + o.box(11 - 6.35 - 1.27, h - 3.8, -8.5, 11 + 6.35 + 1.27, h - 1.3, 0)
     return b + o.box(w * 0.3, h * 0.3, t, w * 0.7, h * 0.7, t + comp)
@@ -104,7 +117,7 @@ if __name__ == '__main__':
         L = ST.AddShape(shape, False); TDataStd_Name.Set_s(L, TCollection_ExtendedString(name)); CT.SetColor(L, Quantity_Color(*col, Quantity_TOC_RGB), XCAFDoc_ColorSurf)
         cl = ST.AddComponent(root, L, TopLoc_Location()); TDataStd_Name.Set_s(cl, TCollection_ExtendedString(name))
     for n, c, m, lab in housing_parts(): put(n, to_brep(m), c); print('ok', n, flush=True)
-    BC = {'ld': (0.55, 0.25, 0.65), 'tsl': (0.1, 0.25, 0.55)}
+    BC = {'ld': (0.55, 0.25, 0.65), 'tsl': (0.1, 0.25, 0.55), 'ina': (0.05, 0.2, 0.55)}
     for n, st, (w, h, t, comp), M, lab in BOARDS:
         sh = SL.load(DL + st) if st else to_brep(box_board(w, h, t, comp, lab))
         tr = gp_Trsf(); tr.SetValues(*[float(v) for v in M[:3, :].flatten()])
