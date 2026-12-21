@@ -93,3 +93,4 @@ Wprowadzone: 15–27, 29 (taśmy płaskie; kołki zostają do decyzji), 30, 31, 
 - 49: żaden przewód nie przechodził przez wspornik MP (sprawdzone w złożeniu) – wspornik dostał kropki (lżejszy, przewiew pod MP); przy okazji poprawione trasy przewodów (taśmy HUB75 łukiem nad słupkami, kabel QT prawej strony i TSL na mostkach), mostki na opaski przesunięte przed tulejki pokrywy.
 - 53: otwory poziome w kształcie kropli (przepust w przegrodzie, otwór w półce, pogłębienia od spodu); okienka Ø7 i kropki drukują się bez podpór (oś pionowa w druku / mostki < 4 mm).
 - Kontrola kolizji 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; wszystkie STL szczelne.
+- 21.12: DECYZJA pkt 29 – zostają kołki Ø3 × 10 (bez pióra-wpustu).
