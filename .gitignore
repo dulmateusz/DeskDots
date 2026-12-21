@@ -4,4 +4,6 @@ __pycache__/
 .DS_Store
 *.zip
 obudowa/DeskDots_v2_zlozenie.step
-obudowa/*.step
+obudowa/**/*.step
+obudowa/cad/adafruit_step
+obudowa/cad/tools/rast

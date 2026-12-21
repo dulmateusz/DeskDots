@@ -78,7 +78,7 @@ Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce.
 
 ## Obudowa
 
-Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem ok. 230 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
+Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
 
 - Front: plexi z pianką. Panele przykręcane do słupków, które łączą moduły.
 - Pod panelami listwa z elektroniką: Matrix Portal, INA260, hub STEMMA QT, radar, czujnik gestów.
@@ -86,7 +86,7 @@ Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem ok. 230 
 - Pokrywa tylna ma otwory w półtonowy wzór kropek, dziurki do powieszenia na ścianie i miejsce na naklejkę.
 - Do wyboru nóżki proste albo pochylone o 6°.
 
-Lista części, czasy druku i instrukcja składania są w dokumentacji druku 3D.
+Pliki, lista części i sposób generowania: [obudowa/README.md](obudowa/README.md).
 
 ## Wydania i aktualizacje automatyczne
 
