@@ -1,10 +1,92 @@
 # DeskDots by mowmimejt
 
-Wyświetlacz informacyjny WiFi na biurko: Adafruit Matrix Portal S3 (ESP32-S3) i 1–3 panele LED HUB75 P2.5 64×64.
+Wyświetlacz informacyjny WiFi na biurko, zbudowany z gotowych modułów: płytka **Adafruit Matrix Portal S3** (ESP32-S3) i 1–3 panele LED **HUB75 P2.5 64×64** obok siebie (do 192×64 pikseli, ok. 50 × 21 cm).
+Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i wiele więcej. Wszystko ustawia się z przeglądarki, bez aplikacji i bez chmury.
 
-- `firmware/` – oprogramowanie urządzenia (PlatformIO), z wbudowanym panelem zarządzania (`firmware/web/index.html`)
-- `sim/` – symulator ekranów w przeglądarce
-- `obudowa/` – pliki obudowy
+| Folder | Zawartość |
+|---|---|
+| [`firmware/`](firmware/) | oprogramowanie urządzenia (PlatformIO, Arduino) z wbudowanym panelem zarządzania (`firmware/web/index.html`) – [instrukcja](firmware/README.md) |
+| [`sim/`](sim/) | symulator ekranów w przeglądarce – podgląd bez sprzętu |
+| [`obudowa/`](obudowa/) | obudowa do druku 3D (modułowa, 2 albo 3 panele): skrypty CAD, STL, STEP |
+
+## Co potrafi
+
+**Ekrany** (grupy z wariantami, własna kolejność i czas wyświetlania):
+- **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe, data, numer tygodnia, dzień roku, pora roku, imieniny.
+- **Pogoda** (Open-Meteo, bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
+- **Finanse:** kursy NBP z wyborem walut, akcje, kryptowaluty, złoto i metale.
+- **Dom:** Home Assistant (encje, prąd i fotowoltaika), UniFi (sieć, łącze, kto w domu, punkty dostępowe, kamery, goście z kodem QR, test prędkości, zdarzenia), czujniki w obudowie z historią.
+- **Kalendarz:** wydarzenia i odliczanie, kalendarz iCal, wywóz śmieci z przypomnieniem.
+- **Dojazdy:** czas dojazdu z korkami (TomTom), odjazdy pociągów SKM / PKM / PolRegio z rozkładu GTFS (liczone na urządzeniu), rowery MEVO, komunikaty ZTM Gdańsk.
+- **Rozrywka:** Spotify „teraz gra” z okładką, statystyki YouTube, Twitch, Steam, podcasty z RSS, wyniki sportowe (TheSportsDB).
+- **System:** połączenie, wersja, dziennik zdarzeń; motywy (m.in. świąteczny) i tapety z logo.
+
+**Czujniki** (STEMMA QT / I²C, wykrywane automatycznie):
+
+| Czujnik | Co mierzy |
+|---|---|
+| SHT40 | temperatura, wilgotność |
+| SCD40 / SCD41 | CO₂ |
+| BME688 | temperatura, wilgotność, ciśnienie, jakość powietrza |
+| TSL2591 / BH1750 | światło – automatyczna jasność |
+| LD2410C (radar) / PIR | obecność – wygaszanie, gdy nikogo nie ma |
+| APDS9960 | gesty ręką |
+| INA260 | pobór prądu, napięcie, zużycie kWh i koszt |
+| LIS3DH (na płytce) | stuknięcia i obrót |
+
+Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
+
+**Sterowanie:** przyciski UP/DOWN na płytce, gesty, stuknięcia i panel w przeglądarce. Każdemu zdarzeniu można przypisać akcję: następny ekran, pauza, jasność, czuwanie.
+
+**Powiadomienia z zewnątrz:** `POST /api/notify?k=TOKEN` z JSON-em `{"title":"…","text":"…"}`. Wysyłać mogą np. UniFi Alarm Manager (drzwi, dzwonek, osoba, auto, paczka), Home Assistant albo własny skrypt. Gotowy adres z `TOKEN` pokazuje panel przy integracji UniFi.
+
+**Moduł garażowy:** asystent parkowania z czujnikiem odległości. Wysyła dane przez ESP-NOW i pokazuje ekran parkowania.
+
+## Sprzęt
+
+| Element | Uwagi |
+|---|---|
+| Adafruit Matrix Portal S3 | sterownik, wpinany bezpośrednio w pierwszy panel |
+| 1–3 × panel HUB75 P2.5 64×64 (160 × 160 mm) | łączone taśmami HUB75 |
+| zasilacz 5 V | ok. 4 A na panel (3 panele: min. 10 A / 50 W); bezpiecznik 10 A przed INA260 |
+| czujniki STEMMA QT + hub 5-portowy | opcjonalnie, dowolny zestaw |
+| plexi 3 mm (opal albo dymiona), pianka EPDM 1–2 mm | front obudowy |
+| wkręty M3 i M2,5 z wkładkami, kołki, podkładki gumowe | lista w dokumentacji druku |
+
+## Pierwsze uruchomienie – w skrócie
+
+1. Wgraj `deskdots_full.bin` z [najnowszego wydania](https://github.com/dulmateusz/DeskDots/releases/latest) przez https://web.esphome.io (Chrome/Edge, kabel USB-C z transmisją danych).
+2. Połącz się telefonem z siecią `DESKDOTS-xxxx` (albo zeskanuj kod QR z ekranu) i wybierz swoją sieć WiFi.
+3. Otwórz panel: http://deskdots.local (albo adres IP pokazany na ekranie).
+
+Szczegóły i rozwiązywanie problemów: [firmware/README.md](firmware/README.md).
+
+## Panel zarządzania i symulator
+
+Panel jest wbudowany w firmware i działa pod adresem urządzenia. Zakładki:
+- **Start** – podgląd na żywo i najważniejsze odczyty,
+- **Ekrany** – co pokazywać, z wariantami,
+- **Kolejność ekranów**,
+- **Powiadomienia**,
+- **Opcje** – integracje i źródła danych,
+- **Czujniki** – z historią,
+- **Ustawienia** – wyświetlacz, WiFi, aktualizacje, system.
+
+Panel jest chroniony hasłem. Hasła i klucze (Home Assistant, UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
+
+Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce.
+
+## Obudowa
+
+Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem ok. 230 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
+
+- Front: plexi z pianką. Panele przykręcane do słupków, które łączą moduły.
+- Pod panelami listwa z elektroniką: Matrix Portal, INA260, hub STEMMA QT, radar, czujnik gestów.
+- Komora powietrza z czujnikami SHT40, BME688 i SCD41 jest oddzielona od ciepła elektroniki. Przewiew zapewniają otwory w kształcie kropek, jak w logo.
+- Pokrywa tylna ma otwory w półtonowy wzór kropek, dziurki do powieszenia na ścianie i miejsce na naklejkę.
+- Do wyboru nóżki proste albo pochylone o 6°.
+
+Lista części, czasy druku i instrukcja składania są w dokumentacji druku 3D.
 
 ## Wydania i aktualizacje automatyczne
 
@@ -20,17 +102,33 @@ Urządzenie domyślnie sprawdza
 https://github.com/dulmateusz/DeskDots/releases/latest/download/deskdots.json
 ```
 
-(inny adres albo „off” – w panelu: **Ustawienia → Aktualizacja**).
+minutę po starcie i raz na dobę. Z opcją „Instaluj samo” samo wgrywa nowszą wersję. Inny adres albo „off” ustawisz w panelu: **Ustawienia → Aktualizacja**.
 
-Urządzenie sprawdza go minutę po starcie i raz na dobę; z opcją „Instaluj samo” samo wgrywa nowszą wersję.
-
-Repozytorium musi być **publiczne** (albo przynajmniej wydania muszą być publiczne), bo urządzenie pobiera pliki bez logowania. Klucze i hasła nie są w repozytorium – zostają w pamięci urządzenia.
+Repozytorium musi być **publiczne** (albo przynajmniej wydania muszą być publiczne), bo urządzenie pobiera pliki bez logowania.
 
 ## Budowanie lokalnie
 
 ```
 cd firmware
-pio run -e matrixportal_s3
+pio run -e matrixportal_s3          # kompilacja (panel WWW pakowany automatycznie)
+pio run -e matrixportal_s3 -t upload
 ```
 
-Numer wersji: `rr.00ddmm.ggmm.nnn` w `firmware/src/app.h` (`FW_VERSION`), historia w `firmware/CHANGELOG.md`.
+Numer wersji ma format `rr.00ddmm.ggmm.nnn` (rok, dzień, miesiąc, godzina, minuta, numer kolejny). Jest w `firmware/src/app.h` (`FW_VERSION`), a historia zmian w [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
+
+## API (skrót)
+
+| Adres | Do czego |
+|---|---|
+| `GET /api/status` | stan urządzenia i wersja (bez logowania) |
+| `GET /api/sensors` | bieżące odczyty czujników |
+| `GET /api/history` | historia czujników (też CSV) |
+| `GET /api/frame` | aktualna klatka ekranu |
+| `POST /api/notify?k=TOKEN` | powiadomienie z zewnątrz |
+| `POST /api/next`, `/api/pause`, `/api/sleep` | sterowanie ekranami |
+
+Oprócz `/api/status` i `/api/notify` (chronione tokenem) adresy wymagają zalogowania w panelu.
+
+---
+
+DeskDots by mowmimejt · projekt hobbystyczny, urządzenie nie ma certyfikatów (CE itp.).
