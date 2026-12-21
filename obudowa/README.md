@@ -15,6 +15,7 @@ Obudowa jest modułowa. Ma dwa moduły skrajne: lewy z elektroniką i prawy z ko
 | [`podglady`](podglady) | rendery: przód, tył, wnętrze, widok rozłożony, zbliżenia |
 | [`naklejka`](naklejka) | naklejka 64 × 32 mm na lewą pokrywę (PDF do druku, PNG 600 dpi ze spadem) |
 | [`cad`](cad) | skrypty, z których powstaje model (Python) |
+| [`DeskDots_druk_3D_obudowy_v3.3.pdf`](DeskDots_druk_3D_obudowy_v3.3.pdf) | instrukcja druku i montażu |
 | [`POPRAWKI_CAD.md`](POPRAWKI_CAD.md) | historia poprawek modelu (punkty 1–57) |
 
 ## Części
@@ -34,7 +35,7 @@ Obudowa jest modułowa. Ma dwa moduły skrajne: lewy z elektroniką i prawy z ko
 | `pianka_komory_wzor_EPDM` | – | – | **nie drukować**: wzór do wycięcia pianki EPDM 2 mm |
 
 Materiał: biały PETG, warstwa 0,2 mm, 3 obrysy, 15 % gyroid. Potrzebny stół min. 220 × 180 mm. Razem ok. 0,8 kg i 30 h druku (3 panele) albo ok. 0,58 kg i 22 h (2 panele).
-Pełna instrukcja (ustawienia druku, kolejność montażu, mocowanie płytek, lista śrub i zakupów) jest w dokumencie „DeskDots – druk 3D obudowy”.
+Pełna instrukcja (ustawienia druku, kolejność montażu, mocowanie płytek, lista śrub i zakupów): [DeskDots_druk_3D_obudowy_v3.3.pdf](DeskDots_druk_3D_obudowy_v3.3.pdf).
 
 ## Co jest w środku
 

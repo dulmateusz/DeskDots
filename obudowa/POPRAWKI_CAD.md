@@ -88,3 +88,8 @@ Wprowadzone: 15–27, 29 (taśmy płaskie; kołki zostają do decyzji), 30, 31, 
 55. Uchwyty na przewody do paneli: klipsy/kanaliki na listwach, przewody 5 V nie leżą na tyłach paneli i nie ocierają o tulejki.
 56. Jeden parametr luzu (np. FIT = 0,3 mm) dla wszystkich pasowań: plexi, pokrywa, listewka blokująca, grzebień, nóżki, kołki.
 57. Próbka testowa do druku (~1 h): narożnik z rowkiem plexi, wkładką M3, okienkiem Ø7, kawałkiem rowka płytki czujnika i tulejką pokrywy – do sprawdzenia pasowań przed pełnym drukiem.
+
+## Status 21.12 – v3.3 (cad/obudowa3.py, step/DeskDots_v3.3_3p/2p_zlozenie.step.gz): wprowadzone 45–57.
+- 49: żaden przewód nie przechodził przez wspornik MP (sprawdzone w złożeniu) – wspornik dostał kropki (lżejszy, przewiew pod MP); przy okazji poprawione trasy przewodów (taśmy HUB75 łukiem nad słupkami, kabel QT prawej strony i TSL na mostkach), mostki na opaski przesunięte przed tulejki pokrywy.
+- 53: otwory poziome w kształcie kropli (przepust w przegrodzie, otwór w półce, pogłębienia od spodu); okienka Ø7 i kropki drukują się bez podpór (oś pionowa w druku / mostki < 4 mm).
+- Kontrola kolizji 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; wszystkie STL szczelne.
