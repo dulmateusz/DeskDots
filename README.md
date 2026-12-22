@@ -7,7 +7,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 |---|---|
 | [`firmware/`](firmware/) | oprogramowanie urządzenia (PlatformIO, Arduino) z wbudowanym panelem zarządzania (`firmware/web/index.html`) – [instrukcja](firmware/README.md) |
 | [`sim/`](sim/) | symulator ekranów w przeglądarce – podgląd bez sprzętu |
-| [`obudowa/`](obudowa/) | obudowa do druku 3D (modułowa, 2 albo 3 panele): skrypty CAD, STL, STEP |
+| [`obudowa/`](obudowa/) | obudowy do druku 3D (2 albo 3 panele) w trzech wariantach: [`standard`](obudowa/standard/), [`ribbed`](obudowa/ribbed/) (ryflowana), [`wooden`](obudowa/wooden/) (drewniana rama) |
 
 ## Co potrafi
 
@@ -78,6 +78,8 @@ Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce.
 
 ## Obudowa
 
+Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.5), **ribbed** (ryflowana, v1.0) i **wooden** (drewniana rama, v1.0). Poniżej opis wariantu standard.
+
 Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
 
 - Front: plexi z pianką. Panele przykręcane do słupków, które łączą moduły.
@@ -86,7 +88,7 @@ Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220
 - Pokrywa tylna ma otwory w półtonowy wzór kropek, dziurki do powieszenia na ścianie i miejsce na naklejkę.
 - Do wyboru nóżki proste albo pochylone o 6°.
 
-Pliki, lista części i sposób generowania: [obudowa/README.md](obudowa/README.md).
+Pliki, lista części i sposób generowania: [obudowa/standard/README.md](obudowa/standard/README.md).
 
 ## Wydania i aktualizacje automatyczne
 
