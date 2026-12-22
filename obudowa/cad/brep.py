@@ -2,7 +2,6 @@
 Bryły z manifold3d → B-rep (płaskie ściany scalone, walce zostają jako fasetki)."""
 import math, sys
 import numpy as np
-import obudowa as o
 from OCP.gp import gp_Pnt, gp_Trsf, gp_Vec, gp_Ax1, gp_Dir
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeFace, BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Transform
 from OCP.TopoDS import TopoDS

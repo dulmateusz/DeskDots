@@ -1,5 +1,5 @@
 """Złożenie DeskDots v3 (modułowe, DD_NP = 2 albo 3): moduły, pokrywy, słupki, plexi, panele, płytki (modele STEP Adafruit), kable.
-Wynik: DeskDots_v3.3_<NP>p_zlozenie.step"""
+Wynik: DeskDots_v3.4_<NP>p_zlozenie.step"""
 import math, os, numpy as np, manifold3d as m3d
 import obudowa3 as o
 DL = os.environ.get('DD_STEP_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adafruit_step')) + '/'   # modele STEP płytek Adafruit (Adafruit_CAD_Parts na GitHubie)
@@ -52,7 +52,7 @@ CABLES = [
     ('kabel_QT_gesty', BLUE, [bpt('APDS9960_gesty', 12.7, 17.0, -1.0), (o.APDS_C[0], 30, 14), (HUB(10)[0], 20, 34), HUB(10)]),
     ('kabel_QT_INA260', BLUE, [INA(11.43, 2.54, 6.0), (INA(11.43, 2.54, 6.0)[0], 16, 36), (HUB(-10)[0], 20, 36), HUB(-10)]),
     ('kabel_QT_do_Matrix_Portal', BLUE, [HUB(0), (HUB(0)[0], 24, QZ), (SH[0], 30, QZ), (SH[0], SH[1] + 6, QZ), (SH[0], o.MP_Y0 - 4, QZ), MPp(49.0, 3.0, 3.0)]),
-    ('kabel_QT_prawa_strona', BLUE, [bpt('SCD41_CO2', 2.0, 11.0, 3.0), (o.AX1 - 5, 20, 38), (o.AX1 + 5, 20, 38), (o.AX1 + 20, 7.2, 31), (HUB(-5)[0] - 30, 7.2, 31), (HUB(-5)[0], 14, 30), HUB(-5)]),
+    ('kabel_QT_prawa_strona', BLUE, [bpt('SCD41_CO2', 2.0, 11.0, 3.0), (o.AX1 - 5, 20, 38), (o.AX1 + 5, 20, 38), (o.AX1 + 20, 7.2, 31), (HUB(-5)[0] - 15, 7.2, 31), (HUB(-5)[0], 14, 30), HUB(-5)]),
     ('kabel_QT_TSL', BLUE, [bpt('TSL2591_swiatlo', 9.5, 15.5, -1.0), (o.TSL_C[0], 30, 20), (o.TSL_C[0] + 5, 7.2, 31)]),
     ('kabel_QT_BME_SCD', BLUE, [bpt('BME688_powietrze', 2.0, 9.0, 3.0), bpt('SCD41_CO2', 23.0, 11.0, 3.0)]),
     ('kabel_QT_SHT_BME', BLUE, [bpt('SHT40_temp_wilg', 2.0, 9.0, 3.0), bpt('BME688_powietrze', 23.0, 9.0, 3.0)]),
@@ -119,7 +119,7 @@ if __name__ == '__main__':
     from OCP.IFSelect import IFSelect_RetDone
     app = XCAFApp_Application.GetApplication_s(); doc = TDocStd_Document(TCollection_ExtendedString('XmlOcaf')); app.InitDocument(doc)
     ST = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()); CT = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
-    root = ST.NewShape(); TDataStd_Name.Set_s(root, TCollection_ExtendedString(f'DeskDots_v3.3_{o.NP}p'))
+    root = ST.NewShape(); TDataStd_Name.Set_s(root, TCollection_ExtendedString(f'DeskDots_v3.4_{o.NP}p'))
     def put(name, shape, col):
         L = ST.AddShape(shape, False); TDataStd_Name.Set_s(L, TCollection_ExtendedString(name)); CT.SetColor(L, Quantity_Color(*col, Quantity_TOC_RGB), XCAFDoc_ColorSurf)
         cl = ST.AddComponent(root, L, TopLoc_Location()); TDataStd_Name.Set_s(cl, TCollection_ExtendedString(name))
@@ -131,4 +131,4 @@ if __name__ == '__main__':
     ST.UpdateAssemblies()
     Interface_Static.SetCVal_s('write.step.schema', 'AP214IS'); Interface_Static.SetCVal_s('write.step.unit', 'MM')
     w = STEPCAFControl_Writer(); w.SetColorMode(True); w.SetNameMode(True); w.Transfer(doc, STEPControl_AsIs)
-    fn = f'DeskDots_v3.3_{o.NP}p_zlozenie.step'; assert w.Write(fn) == IFSelect_RetDone; print('STEP ok', fn)
+    fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'step', f'DeskDots_v3.4_{o.NP}p_zlozenie.step'); assert w.Write(fn) == IFSelect_RetDone; print('STEP ok', fn)

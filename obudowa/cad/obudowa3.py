@@ -1,4 +1,5 @@
-"""DeskDots – obudowa v3.3 (modułowa: 2 albo 3 panele).
+"""DeskDots – obudowa v3.4 (modułowa: 2 albo 3 panele).
+v3.3 → v3.4 (pkt 58–61): przepusty i pogłębienia okrągłe, kropki na całym wsporniku MP, pełne otwory pod MP, mostki na opaski poza płytkami.
 v3.2 → v3.3 (POPRAWKI_CAD.md pkt 45–57): kropki dna komory w sekcjach, logo przy ścianie, podparcie TSL2591, popychacze
 UP/DOWN wystające + RESET schowany + oznaczenia ○▲▼, kropki we wsporniku MP, tulejki pokrywy jednakowe z żebrami 45°,
 odciążenie przewodu zasilania, pianka uszczelniająca komorę, otwory poziome w kształcie kropli, jeden luz FIT.
@@ -50,10 +51,6 @@ def cyl(ax, c, a0, a1, r, n=40, r1=None):
     if ax == 'z': return m.translate([c[0], c[1], a0])
     if ax == 'x': return m.rotate([0, 90, 0]).translate([a0, c[0], c[1]])
     if ax == 'y': return m.rotate([-90, 0, 0]).translate([c[0], a0, c[1]])
-def tcyl(ax, c, a0, a1, r, n=24):
-    """otwór poziomy (oś x albo y) w kształcie kropli – szpic w +z (druk czołem w dół, pkt 53)"""
-    tip = (c[0], c[1] + r * 1.41) if ax == 'x' else (c[0], c[1] + r * 1.41)
-    return m3d.Manifold.batch_hull([cyl(ax, c, a0, a1, r, n), cyl(ax, tip, a0, a1, 0.05, 4)])
 def rbox(x0, y0, z0, x1, y1, z1, r, n=24):
     s = m3d.Manifold.sphere(r, n); P = []
     for x in (x0 + r, x1 - r):
@@ -129,7 +126,8 @@ COVER_BOT = [x for x in COVER_TOP if x > AX1 + 6]
 CT_R, CT_YT, CT_YB = 3.8, H - WALL - 3.0, WALL + 3.0
 LOGO_C = (17.0, CHIN / 2)                     # 6 otworów Ø3,5 na wylot do komory – przy bocznej ścianie, przed SHT40 (pkt 27, 46)
 LOGO_DOTS = [(LOGO_C[0] + (i - 1) * 5.6, LOGO_C[1] + (0.5 - j) * 5.6, 1.75) for j in range(2) for i in range(3)]
-TIE_X = [float(x) for x in np.arange(AX1 + 30, W - 20, 48.0)]
+# mostki na opaski: liczone od końców (moduły skrajne identyczne w 2p i 3p), poza obrysem huba i INA260 (pkt 60)
+TIE_X = [AX1 + 30.0] + ([W / 2 + 14.0] if NP == 3 else []) + [XL(163.0), XL(76.0)]
 STICKER = (64.0, 32.0)                        # naklejka (szer. × wys.) – wgłębienie 0,4 mm na pokrywie nad panelem lewym (z przodu)
 
 def front_xy(k, c, lx, ly): w, h = SIZES[k]; return (c[0] + w / 2 - lx, c[1] - h / 2 + ly)
@@ -216,9 +214,9 @@ def shell():
     # nad komorą: półka podwójna – górna 1,2 mm, szczelina 3 mm, dolna 1,2 mm, szczelina zamknięta z tyłu (pkt 40)
     sh = sh - box(WALL + 1.2, SHELF[0] - 0.1, LIP + 1.2, AX1, SHELF[1] - 1.2, D - BACK - 2.6)
     sh = sh + box(WALL, SHELF2[0], LIP, AX1, SHELF2[1], D - BACK - 0.4) + box(WALL, SHELF2[0], D - BACK - 2.6, AX1, SHELF[1], D - BACK - 0.4)
-    sh = sh - tcyl('y', (XL(60.0), 38.0), SHELF[0] - 1, SHELF[1] + 1, 6.0)
+    sh = sh - cyl('y', (XL(60.0), 38.0), SHELF[0] - 1, SHELF[1] + 1, 6.0)
     s = s + sh
-    s = s + (box(AX1 - 1.8, WALL, WALL, AX1, SHELF[0], D - BACK - 0.4) - tcyl('x', (20.0, 38.0), AX1 - 3, AX1 + 1, 5.0))
+    s = s + (box(AX1 - 1.8, WALL, WALL, AX1, SHELF[0], D - BACK - 0.4) - cyl('x', (20.0, 38.0), AX1 - 3, AX1 + 1, 5.0))
     s = s - U([box(c[0] - 0.01, c[1], c[2], c[3] + 0.01, c[4], D) for c in CH_FOAM])      # miejsce na piankę komory
     s = s + bar_blocks()
     for x in COVER_TOP: s = s + cover_tube(x, CT_YT, H - WALL)
@@ -244,7 +242,7 @@ def shell():
     s = s - U([cyl('x', (v, u), -1, WALL + 1, r, 16) for u, v, r in side])
     rl, fn = vert_parts(); s = s + U(rl + fn)
     for xc, zc in clamp_screws():                       # wkręty M3 od spodu w listewkę (łeb w pogłębieniu)
-        s = s - cyl('y', (xc, zc), -1, WALL + 1, 1.7) - tcyl('y', (xc, zc), -1, 1.0, 3.1)
+        s = s - cyl('y', (xc, zc), -1, WALL + 1, 1.7) - cyl('y', (xc, zc), -1, 1.0, 3.1)
     for k, c in (('apds', APDS_C), ('tsl', TSL_C)):
         for lx, ly in HOLES[k]:
             x, y = front_xy(k, c, lx, ly)
@@ -260,7 +258,6 @@ def shell():
             for lx, ly in INA_REST:
                 x, z = flat_xz(x0, z0, d, lx, ly); s = s + cyl('y', (x, z), WALL - 0.1, WALL + FLAT_H0, 1.6)
     for xt in TIE_X:                                  # uchwyty na opaski (pkt 33)
-        if any(abs(xt - xf) < 10 for xf in FOOT_X) or any(abs(xt - xc) < 10 for xc in COVER_BOT) or any(abs(xt - xb) < BLK_HW + 4 for xb in XB): continue
         s = s + (box(xt - 3.0, WALL - 0.1, 27.0, xt + 3.0, WALL + 3.6, 35.0) - box(xt - 2.1, WALL - 0.2, 26.9, xt + 2.1, WALL + 1.7, 35.1))
     # odciążenie przewodu zasilania (pkt 51): mostek na opaskę tuż za wejściem, kabel przypięty do dna
     s = s + (box(PWR_X + 5.0, WALL - 0.1, 36.0, PWR_X + 11.0, WALL + 4.5, 43.0) - box(PWR_X + 4.9, WALL - 0.2, 38.0, PWR_X + 11.1, WALL + 2.2, 41.0))
@@ -335,15 +332,17 @@ def mp_bracket():
     mx, my, mz = MP_D, MP_Y0, MP_Z
     p = box(mx - 0.5, my - 2.0, mz - 5.0, mx + 65.0, my + 46.5, mz - 2.0)
     p = p - box(mx + 53.0, my + 8.0, mz - 6, mx + 61.5, my + 36.5, mz)
-    p = p + box(mx + 4, my + 18, mz - 5.0, mx + 44, my + 24, mz - 0.5) + box(mx + 44, my + 2, mz - 5.0, mx + 52, my + 42, mz - 0.5)
+    p = p + box(mx + 4, my + 15.5, mz - 5.0, mx + 43.7, my + 24.5, mz - 0.5) + box(mx + 43.7, my + 2, mz - 5.0, mx + 52, my + 42, mz - 0.5)
     for hx, hy in MP_HOLES: p = p + cyl('z', (mx + hx, my + hy), mz - 5.0, mz, 2.4) - cyl('z', (mx + hx, my + hy), mz - 5.1, mz + 0.1, 1.1)
-    av = [(mx + 3.5, my + 17.5, mx + 52.5, my + 24.5), (mx + 43.5, my + 1.5, mx + 52.5, my + 42.5), (mx + 52.5, my + 7.5, mx + 62.0, my + 37.0)]
-    av += [(mx + hx - 3.0, my + hy - 3.0, mx + hx + 3.0, my + hy + 3.0) for hx, hy in MP_HOLES]
-    p = p - dots_cut(dot_grid(mx + 9.0, mx + 64.0, my - 1.0, my + 45.5, 4.5, 1.5, avoid=av), 'z', mz - 6, mz - 1.9)   # kropki: lżej, przewiew pod MP (pkt 49)
     xb = XB[0]
     for y0 in MPB_TABS:
-        t = box(xb + 0.5, y0, TAB_Z[0], mx + 8, y0 + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, min(y0, my - 2.0), mz - 5.0, mx + 8, y0 + 6.0, TAB_Z[0] + 2.0)
+        t = box(xb + 0.5, y0, TAB_Z[0], mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, min(y0, my - 2.0), mz - 5.0, mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0)
         p = p + t - cyl('z', (xb + 4, y0 + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 3, 1.7)
+    # kropki na całej płycie, także przez żebra i pas przy zaczepach (pkt 49, 59); omijają tulejki, okno i krawędzie
+    av = [(mx + 52.5, my + 7.5, mx + 62.0, my + 37.0), (mx + 62.5, my - 5, mx + 80, my + 50)]
+    av += [(mx + hx - 2.4, my + hy - 2.4, mx + hx + 2.4, my + hy + 2.4) for hx, hy in MP_HOLES]
+    p = p - dots_cut(dot_grid(mx + 3.3, mx + 69.7, my - 1.0, my + 45.5, 4.5, 1.5, avoid=av), 'z', mz - 6, mz + 1)
+    for hx, hy in MP_HOLES: p = p - cyl('z', (mx + hx, my + hy), mz - 6.0, mz + 1.0, 1.1)     # na końcu: pas przy zaczepach nie zalewa otworów
     return mp_Tm(p)
 
 def comb():

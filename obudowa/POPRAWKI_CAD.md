@@ -94,3 +94,18 @@ Wprowadzone: 15–27, 29 (taśmy płaskie; kołki zostają do decyzji), 30, 31, 
 - 53: otwory poziome w kształcie kropli (przepust w przegrodzie, otwór w półce, pogłębienia od spodu); okienka Ø7 i kropki drukują się bez podpór (oś pionowa w druku / mostki < 4 mm).
 - Kontrola kolizji 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; wszystkie STL szczelne.
 - 21.12: DECYZJA pkt 29 – zostają kołki Ø3 × 10 (bez pióra-wpustu).
+
+## Feedback do v3.3 (22.12, od 09:11) – TYLKO ZAPISYWAĆ
+58. (09:11) Przepust kabli w półce (nad lewą listwą) ma być okrągły, nie w kształcie łezki. To samo przepust w przegrodzie komory czujników (ta sama funkcja tcyl).
+59. (09:11) Wspornik Matrix Portal: dołożyć kropki w zaznaczonych miejscach – (a) pas po prawej przy zaczepach do słupka (elipsa), (b) pionowe zgrubienie z tulejkami i poziome żebro (prostokąt). Dziś pominięte, bo to miejsca pogrubione. Siatka ma być ta sama co obok (4,5 mm, Ø3), pełne kropki z min. 1,2 mm materiału od tulejek, śrub i krawędzi; po dodaniu sprawdzić sztywność (ew. płyta 3 → 3,5 mm).
+60. (09:12) Mostek na opaskę w dnie wypada pod płytką huba STEMMA QT – przesunąć w lewo (patrząc od tyłu), poza obrys płytki, min. 5 mm luzu na włożenie opaski; sprawdzić w wersji 2p i 3p oraz pozostałe mostki względem płytek.
+61. (09:13) Pogłębienia pod 2 wkręty listewki od spodu – okrągłe, nie łezki.
+Uwaga do 58 i 61: przy druku czołem w dół okrągły otwór ma płaski strop – pogłębienie Ø6,2 (głębokość 1 mm) wydrukuje się bez podpór, przepusty Ø10–12 mogą lekko opaść u góry (niewidoczne po złożeniu) albo dostać małą podporę.
+
+## Status 22.12 – v3.4 (cad/obudowa3.py, step/DeskDots_v3.4_3p/2p_zlozenie.step.gz): wprowadzone 58–61
+- 58, 61: przepusty i pogłębienia okrągłe (3 miejsca, funkcja „kropli” usunięta).
+- 59: kropki na całej płycie wspornika, także na żebrze i pasie przy zaczepach; żebro poszerzone 6 → 9 mm, żeby objęło 2 pełne rzędy kropek.
+- Przy okazji: 2 z 4 otworów pod Matrix Portal były w v3.3 zalane w ok. 3/4 pasem przy zaczepach (prawdopodobnie o to chodziło w pkt 49) – teraz wszystkie 4 są pełne.
+- 60: mostki liczone od końców obudowy: x 122, 266 (środek, tylko 3p) oraz 163 i 76 mm od lewego końca – poza hubem i INA260.
+- cad/zlozenie3.py nie uruchamiał się po porządkach z 21.12 (brak usuniętego modułu) – naprawione.
+- Kontrola 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; żaden przewód nie przechodzi przez litą część; moduły skrajne identyczne w 2p i 3p; wszystkie STL szczelne.
