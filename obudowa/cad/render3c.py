@@ -1,4 +1,4 @@
-"""Podglądy obudowy v3.4 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render3c.py ../podglady"""
+"""Podglądy obudowy v3.5 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render3c.py ../podglady"""
 import math, os, sys, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import obudowa3 as o, zlozenie3 as Z, stepload as SL
@@ -132,7 +132,7 @@ def led_on(img, pj, path):
     mask = Image.new('L', img.size, 0); ImageDraw.Draw(mask).polygon(dst, fill=255)
     img.paste(warped, (0, 0), mask); return img
 PW_ = o.PW
-img = led_on(img, pj, f'/tmp/led{NP}.png'); legend(title(img, f'DeskDots v3.4 – {NP} panele', 'widok z przodu')).save(f'{out}/{NP}p_1_przod.png')
+img = led_on(img, pj, f'/tmp/led{NP}.png'); legend(title(img, f'DeskDots v3.5 – {NP} panele', 'widok z przodu')).save(f'{out}/{NP}p_1_przod.png')
 img, _, _ = render(sel(noc), 200, 18, 1800, 1050, pad=90); legend(title(img, 'Wnętrze od tyłu (bez pokryw)', 'żółte słupki, pomarańczowy wspornik Matrix Portal, listwa z czujnikami')).save(f'{out}/{NP}p_2_wnetrze.png')
 img, _, _ = render(explode(P), 205, 24, 1800, 1050, pad=90); legend(title(img, 'Widok rozłożony', 'moduły, plexi, panele, słupki, wspornik, pokrywy')).save(f'{out}/{NP}p_7_rozlozony.png')
 if NP == 3:
@@ -161,7 +161,7 @@ if NP == 3:
     img, pj2, _ = render(PT_, -62, 8, 1800, 1050, pad=90); title(img, 'Wariant: nóżki pochylone 6°', 'obudowa odchylona do tyłu – lepszy kąt patrzenia przy biurku; obie nóżki mają gniazda na podkładki gumowe').save(f'{out}/{NP}p_8_pochylone.png')
     print('ok2')
 if NP == 3:
-    # zbliżenia zmian v3.4
+    # zbliżenia zmian v3.5
     near = lambda lo, hi: [p for p in P if (p[2].min(0) < hi).all() and (p[2].max(0) > lo).all()]
     S_ = [p for p in P if p[4] not in ('cable',)]
     def crop_parts(parts, lo, hi):
@@ -195,5 +195,5 @@ if NP == 3:
     img, _, _ = render(crop_parts([p for p in S_ if p[4] not in ('cover', 'panel', 'plexi', 'foam')], lo, hi), 165, 20, 1400, 1000, pad=60)
     title(img, 'Logo i czujnik światła od środka', 'logo z 6 otworów przy ścianie (przed SHT40), TSL2591 z podparciem dolnej krawędzi').save(f'{out}/3p_14_logo_tsl.png')
     img, _, _ = render([p for p in S_ if p[0] == 'wspornik_matrix_portal'], 200, 25, 1400, 1000, pad=80)
-    title(img, 'Wspornik Matrix Portal', 'kropki na całej płycie, 4 pełne otwory pod płytkę').save(f'{out}/3p_15_wspornik_sam.png')
+    title(img, 'Wspornik Matrix Portal', 'kropki tylko w cienkiej płycie, zgrubienia z pełnego materiału, 4 otwory pod płytkę').save(f'{out}/3p_15_wspornik_sam.png')
     print('ok3')

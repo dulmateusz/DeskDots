@@ -109,3 +109,10 @@ Uwaga do 58 i 61: przy druku czołem w dół okrągły otwór ma płaski strop �
 - 60: mostki liczone od końców obudowy: x 122, 266 (środek, tylko 3p) oraz 163 i 76 mm od lewego końca – poza hubem i INA260.
 - cad/zlozenie3.py nie uruchamiał się po porządkach z 21.12 (brak usuniętego modułu) – naprawione.
 - Kontrola 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; żaden przewód nie przechodzi przez litą część; moduły skrajne identyczne w 2p i 3p; wszystkie STL szczelne.
+
+## Feedback do v3.4 (22.12, 11:19) – zaakceptowane 11:22
+62. Wspornik Matrix Portal: w miejscach zaznaczonych na zielono (pionowe zgrubienie z tulejkami, poziome żebro, pas przy zaczepach) ma być pełny materiał, bez kropek. Kropki zostają tylko w cienkiej płycie.
+
+## Status 22.12 – v3.5 (cad/obudowa3.py, step/DeskDots_v3.5_3p/2p_zlozenie.step.gz): wprowadzony pkt 62
+- Zmienia się tylko `wspornik_matrix_portal`; pozostałe części są identyczne z v3.4.
+- Kontrola 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; siatka szczelna.

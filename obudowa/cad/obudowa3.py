@@ -1,4 +1,5 @@
-"""DeskDots – obudowa v3.4 (modułowa: 2 albo 3 panele).
+"""DeskDots – obudowa v3.5 (modułowa: 2 albo 3 panele).
+v3.4 → v3.5 (pkt 62): wspornik MP – zgrubienia i pas przy zaczepach z pełnego materiału, kropki tylko w cienkiej płycie.
 v3.3 → v3.4 (pkt 58–61): przepusty i pogłębienia okrągłe, kropki na całym wsporniku MP, pełne otwory pod MP, mostki na opaski poza płytkami.
 v3.2 → v3.3 (POPRAWKI_CAD.md pkt 45–57): kropki dna komory w sekcjach, logo przy ścianie, podparcie TSL2591, popychacze
 UP/DOWN wystające + RESET schowany + oznaczenia ○▲▼, kropki we wsporniku MP, tulejki pokrywy jednakowe z żebrami 45°,
@@ -338,8 +339,9 @@ def mp_bracket():
     for y0 in MPB_TABS:
         t = box(xb + 0.5, y0, TAB_Z[0], mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, min(y0, my - 2.0), mz - 5.0, mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0)
         p = p + t - cyl('z', (xb + 4, y0 + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 3, 1.7)
-    # kropki na całej płycie, także przez żebra i pas przy zaczepach (pkt 49, 59); omijają tulejki, okno i krawędzie
+    # kropki tylko w cienkiej płycie (pkt 49, 59, 62); omijają zgrubienia, tulejki, okno i krawędzie
     av = [(mx + 52.5, my + 7.5, mx + 62.0, my + 37.0), (mx + 62.5, my - 5, mx + 80, my + 50)]
+    av += [(mx + 4, my + 15.5, mx + 43.7, my + 24.5), (mx + 43.7, my + 2, mx + 52, my + 42), (mx - 1, my - 60, mx + 7.2, my + 60)]   # zgrubienia i pas przy zaczepach – pełny materiał (pkt 62)
     av += [(mx + hx - 2.4, my + hy - 2.4, mx + hx + 2.4, my + hy + 2.4) for hx, hy in MP_HOLES]
     p = p - dots_cut(dot_grid(mx + 3.3, mx + 69.7, my - 1.0, my + 45.5, 4.5, 1.5, avoid=av), 'z', mz - 6, mz + 1)
     for hx, hy in MP_HOLES: p = p - cyl('z', (mx + hx, my + hy), mz - 6.0, mz + 1.0, 1.1)     # na końcu: pas przy zaczepach nie zalewa otworów

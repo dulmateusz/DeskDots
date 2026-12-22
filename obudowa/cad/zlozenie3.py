@@ -1,5 +1,5 @@
 """Złożenie DeskDots v3 (modułowe, DD_NP = 2 albo 3): moduły, pokrywy, słupki, plexi, panele, płytki (modele STEP Adafruit), kable.
-Wynik: DeskDots_v3.4_<NP>p_zlozenie.step"""
+Wynik: DeskDots_v3.5_<NP>p_zlozenie.step"""
 import math, os, numpy as np, manifold3d as m3d
 import obudowa3 as o
 DL = os.environ.get('DD_STEP_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adafruit_step')) + '/'   # modele STEP płytek Adafruit (Adafruit_CAD_Parts na GitHubie)
@@ -119,7 +119,7 @@ if __name__ == '__main__':
     from OCP.IFSelect import IFSelect_RetDone
     app = XCAFApp_Application.GetApplication_s(); doc = TDocStd_Document(TCollection_ExtendedString('XmlOcaf')); app.InitDocument(doc)
     ST = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()); CT = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
-    root = ST.NewShape(); TDataStd_Name.Set_s(root, TCollection_ExtendedString(f'DeskDots_v3.4_{o.NP}p'))
+    root = ST.NewShape(); TDataStd_Name.Set_s(root, TCollection_ExtendedString(f'DeskDots_v3.5_{o.NP}p'))
     def put(name, shape, col):
         L = ST.AddShape(shape, False); TDataStd_Name.Set_s(L, TCollection_ExtendedString(name)); CT.SetColor(L, Quantity_Color(*col, Quantity_TOC_RGB), XCAFDoc_ColorSurf)
         cl = ST.AddComponent(root, L, TopLoc_Location()); TDataStd_Name.Set_s(cl, TCollection_ExtendedString(name))
@@ -131,4 +131,4 @@ if __name__ == '__main__':
     ST.UpdateAssemblies()
     Interface_Static.SetCVal_s('write.step.schema', 'AP214IS'); Interface_Static.SetCVal_s('write.step.unit', 'MM')
     w = STEPCAFControl_Writer(); w.SetColorMode(True); w.SetNameMode(True); w.Transfer(doc, STEPControl_AsIs)
-    fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'step', f'DeskDots_v3.4_{o.NP}p_zlozenie.step'); assert w.Write(fn) == IFSelect_RetDone; print('STEP ok', fn)
+    fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'step', f'DeskDots_v3.5_{o.NP}p_zlozenie.step'); assert w.Write(fn) == IFSelect_RetDone; print('STEP ok', fn)
