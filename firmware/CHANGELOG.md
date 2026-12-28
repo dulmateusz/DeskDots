@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1944.001
+- Ekran „Wersja”: cały numer w jednej linii tą samą czcionką. „Stan połączenia”: ikona WiFi wyśrodkowana w pionie.
+
 ## 26.002812.1936.001
 - Panel: koniec z zacięciami po 5–10 s na komputerach Apple (adres IPv6 dla deskdots.local).
 - Kalendarz: osobna kolejka, szybsze czytanie dużych plików, bez pobierania, gdy plik się nie zmienił; panel pokazuje rozmiar i czas.

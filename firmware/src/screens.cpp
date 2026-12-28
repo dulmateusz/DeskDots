@@ -290,9 +290,9 @@ static void sConn() {
   bool ok = WiFi.status() == WL_CONNECTED; RGB c = ok ? GRN : RED; String ip = WiFi.localIP().toString(), ssid = WiFi.SSID(); ssid.toUpperCase();
   int lit = !ok ? 0 : WiFi.RSSI() > -55 ? 4 : WiFi.RSSI() > -65 ? 3 : WiFi.RSSI() > -75 ? 2 : 1;
   if (one()) { wifiArcs(32, 22, 14, lit, c); textC(ok ? "WIFI OK" : T("BRAK WIFI","NO WIFI"), 32, 28, 1, c); textC(String(WiFi.RSSI()) + " DBM", 32, 39, 1, WHT); text3C(ip, 32, 52, GRY); return; }
-  wifiArcs(24, 34, 20, lit, c); textC("WIFI", 24, 42, 1, WHT); textC(ok ? "OK" : "--", 24, 52, 1, c);
+  wifiArcs(24, 29, 20, lit, c); textC("WIFI", 24, 37, 1, WHT); textC(ok ? "OK" : "--", 24, 47, 1, c);
   text(ssid.substring(0, 12), 52, 3, 1, WHT); text(String(WiFi.RSSI()) + " DBM", 52, 15, 1, WHT); text(ip, 52, 27, 1, AMB);
-  text(cfg.host + ".LOCAL", 52, 39, 1, GRY); text3(String("V ") + FW_VERSION, 52, 53, AMB);
+  if (W > 128) { text(cfg.host + ".LOCAL", 52, 39, 1, GRY); text3(String("V ") + FW_VERSION, 52, 53, AMB); } else { text3(cfg.host + ".LOCAL", 52, 40, GRY); text3(FW_VERSION, 52, 53, AMB); }
   if (cfg.panels == 3) { uint32_t up = millis() / 1000; textC(T("CZAS PRACY","UPTIME"), 160, 4, 1, GRY); textC(String(up / 86400) + "D", 160, 15, 2, WHT);
     textC(String(up / 3600 % 24) + "H " + pad2(up / 60 % 60) + "M", 160, 32, 1, WHT); textC(T("PAMIĘĆ","MEMORY"), 160, 45, 1, GRY); text3C(String(ESP.getFreeHeap() / 1024) + " KB", 160, 56, AMB); }
 }
