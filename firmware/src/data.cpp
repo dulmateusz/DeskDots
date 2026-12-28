@@ -28,13 +28,15 @@ static void fetchWeather(int li) {
   Weather& w = WX[li];
   String u = "http://api.open-meteo.com/v1/forecast?latitude=" + String(LOCS[li].lat, 4) + "&longitude=" + String(LOCS[li].lon, 4) +
     "&current=temperature_2m,apparent_temperature,uv_index,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,is_day,dew_point_2m"
-    "&hourly=temperature_2m,precipitation_probability,surface_pressure,snowfall&forecast_hours=13&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration,"
+    "&hourly=temperature_2m,precipitation_probability,surface_pressure,snowfall,weather_code,is_day&forecast_hours=25&minutely_15=precipitation,snowfall&forecast_minutely_15=12&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration,"
     "snowfall_sum,precipitation_probability_max,wind_speed_10m_max&forecast_days=7&timezone=auto";
   JsonDocument d; if (!getJson(u, d)) return;
   JsonObject c = d["current"]; w.t = c["temperature_2m"]; w.feel = c["apparent_temperature"] | w.t; w.uv = c["uv_index"] | 0.0f; w.hum = c["relative_humidity_2m"]; w.code = c["weather_code"]; w.wind = c["wind_speed_10m"];
   w.wdir = c["wind_direction_10m"]; w.gust = c["wind_gusts_10m"]; w.press = c["surface_pressure"]; w.day = (int)c["is_day"]; w.dew = c["dew_point_2m"];
   JsonArray ht = d["hourly"]["temperature_2m"], hp = d["hourly"]["precipitation_probability"], hs = d["hourly"]["surface_pressure"], hn = d["hourly"]["snowfall"];
   for (int i = 0; i < 13; i++) { w.hourly[i] = ht[i] | w.t; w.rain[i] = hp[i] | 0; w.hpress[i] = hs[i] | w.press; w.hsnow[i] = hn[i] | 0.0f; }
+  JsonArray hc = d["hourly"]["weather_code"], hd = d["hourly"]["is_day"]; for (int i = 0; i < 25; i++) { w.h24[i] = ht[i] | w.t; w.r24[i] = hp[i] | 0; w.c24[i] = hc[i] | w.code; w.d24[i] = (hd[i] | 1) != 0; }
+  JsonArray np = d["minutely_15"]["precipitation"], ns = d["minutely_15"]["snowfall"]; w.ncOk = np.size() >= 8; w.ncSnow = false; for (int i = 0; i < 12; i++) { w.nc[i] = np[i] | 0.0f; if ((ns[i] | 0.0f) > 0) w.ncSnow = true; } w.ncAt = millis();
   String h0 = d["hourly"]["time"][0] | ""; w.hour0 = h0.length() > 12 ? h0.substring(11, 13).toInt() : 0;
   JsonObject dl = d["daily"];
   for (int i = 0; i < 7; i++) { w.dcode[i] = dl["weather_code"][i] | 0; w.dmax[i] = dl["temperature_2m_max"][i] | 0.0f; w.dmin[i] = dl["temperature_2m_min"][i] | 0.0f;

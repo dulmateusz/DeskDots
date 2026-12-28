@@ -1,96 +1,118 @@
-// UniFi Network Integration API: /proxy/network/integration/v1 – urządzenia, klienci, kto jest w domu, nowe urządzenia
+// UniFi: Integration API konsoli (Network i Protect), tylko odczyt. Dwie drogi, te same dane:
+//  – konsola w sieci lokalnej: https://<konsola>/proxy/…
+//  – chmura: https://api.ui.com/v1/connector/consoles/<id>/proxy/… (Site Manager) + historia łącza z 24 h (isp-metrics)
+// Pobieranie idzie w osobnym zadaniu, żeby nie zatrzymywać animacji na wyświetlaczu.
 #include "app.h"
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Uni uni; UniWan uwan; static String gwId;
+Uni uni; UniWan uwan; UniIsp uisp; UniTraf utraf;
 static JsonDocument& XU() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
-static bool uget(const String& path, JsonDocument& doc, JsonDocument& f) {
-  String base = XU()["uniUrl"] | "", key = XU()["uniKey"] | ""; if (!base.length() || !key.length()) { uni.err = "NO KEY"; return false; }
-  while (base.endsWith("/")) base.remove(base.length() - 1); if (!base.startsWith("http")) base = "https://" + base;
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); bool https = base.startsWith("https"); String u = base + "/proxy/network/integration/v1/" + path;
-  if (https) http.begin(sc, u); else http.begin(u); http.addHeader("X-API-KEY", key); http.addHeader("Accept", "application/json"); http.setTimeout(8000);
-  int code = hGET(http, "UniFi"); bool ok = code == 200 && !hJson(http, doc, &f); if (!ok) uni.err = "HTTP " + String(code); http.end(); return ok;
-}
-// lista sprzętu do panelu: t = gw brama, sw przełącznik, ap punkt dostępowy, ot inne
-struct UniD { String n, m, id; char t; bool on; }; static UniD dl[40]; static int dlN = 0; static int protCode = 0; static String isp;
+// duże odpowiedzi rozkładane w PSRAM
+struct PsA : ArduinoJson::Allocator { void* allocate(size_t n) override { return ps_malloc(n); } void deallocate(void* p) override { free(p); } void* reallocate(void* p, size_t n) override { return ps_realloc(p, n); } };
+static PsA psA;
+struct Job { String key, url, site, want, whoJ; bool cloud = false, chk = false, wantProt = false, wantIsp = false; };   // ustawienia skopiowane przed startem zadania
+struct Res { Uni u; UniWan w; UniIsp i; bool hasIsp = false; String base; };
+static Job J; static Res* R = nullptr; static volatile bool run = false, rdy = false, busy = false; static bool force = false; static uint32_t last = 0;
+static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona (site)
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
-static bool isGwM(const String& md) { return md.startsWith("UDM") || md.startsWith("UCG") || md.startsWith("UXG") || md.startsWith("USG") || md.startsWith("UDR") || md.startsWith("UX") || md.startsWith("EFG") || md.startsWith("DREAM") || md.startsWith("CLOUD GATEWAY"); }
-static bool isSwM(const String& md) { return md.startsWith("USW") || md.startsWith("US-") || md.startsWith("US ") || md.startsWith("USP") || md.startsWith("USF") || md.startsWith("USL") || md.indexOf("SWITCH") >= 0; }
-static void dlAdd(JsonObject x, const String& md, char t, bool on) { if (dlN >= 40) return; UniD& u = dl[dlN++]; u.n = x["name"] | ""; u.m = x["model"] | ""; if (!u.n.length()) u.n = md; u.id = x["id"] | ""; u.t = t; u.on = on; }
-static void mkSnap() {
-  JsonDocument d; d["ok"] = uni.ok; d["err"] = uni.err; d["clients"] = uni.clients; d["wifi"] = uni.wifi; d["wired"] = uni.wired; d["dev"] = uni.dev; d["devOn"] = uni.devOn; d["cloud"] = !strcmp(XU()["uniMode"] | "local", "cloud");
-  if (uni.at) d["ago"] = (millis() - uni.at) / 1000; if (isp.length()) d["isp"] = isp;
-  if (uni.ok) { for (int i = 0; i < dlN; i++) { JsonObject o = d["list"].add<JsonObject>(); o["n"] = dl[i].n; o["m"] = dl[i].m; o["t"] = String(dl[i].t); o["on"] = dl[i].on; if (dl[i].t == 'a') for (int k = 0; k < uni.apN; k++) if (uni.ap[k].id == dl[i].id) o["cl"] = uni.ap[k].cl; }
-    if (uwan.ok) { JsonObject w = d["wan"].to<JsonObject>(); w["rx"] = uwan.rx; w["tx"] = uwan.tx; w["cpu"] = uwan.cpu; w["mem"] = uwan.mem; w["upt"] = uwan.upt; }
-    d["prot"] = protCode; d["cam"] = uwan.cam; d["camOn"] = uwan.camOn; for (int i = 0; i < min(uwan.cam, 6); i++) { JsonObject o = d["cams"].add<JsonObject>(); o["n"] = uwan.camName[i]; o["on"] = uwan.camUp[i]; }
-    for (int i = 0; i < uni.whoN; i++) { JsonObject o = d["who"].add<JsonObject>(); o["n"] = uni.who[i]; o["on"] = uni.home[i]; } }
-  String s; serializeJson(d, s); xSemaphoreTake(snM, portMAX_DELAY); snap = s; xSemaphoreGive(snM);
-}
-String uniStatus() { String s; xSemaphoreTake(snM, portMAX_DELAY); s = snap; xSemaphoreGive(snM); if (s.length() < 3) s = "{\"ok\":false,\"none\":true}"; return "{\"busy\":" + String(uni.busy ? "true" : "false") + "," + s.substring(1); }
-static String siteId; static uint32_t seen[160]; static int seenN = 0; static bool seeded = false;
+
+static int getU(const String& u, JsonDocument& doc, JsonDocument& f) {
+  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
+  http.addHeader("X-API-KEY", J.key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
+  int c = hGET(http, "UniFi"); if (c == 200 && hJson(http, doc, &f)) c = 299; http.end(); return c; }   // 299 = odpowiedź nieczytelna
+static bool get(const String& u, JsonDocument& doc, JsonDocument& f) { int c = getU(u, doc, f); if (c != 200) R->u.err = "HTTP " + String(c == 299 ? 200 : c); return c == 200; }
 static uint32_t h32(const char* s) { uint32_t h = 2166136261u; while (*s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
-static uint32_t last = 0; static bool force = false;
-void uniForce() { force = true; last = 0; siteId = ""; uni.busy = true; uni.ok = false; uni.err = ""; }
-// tryb chmury: UniFi Site Manager API (api.ui.com) – ten sam klucz, bez dostępu do konsoli w sieci lokalnej
-static bool cget(const char* path, JsonDocument& doc, JsonDocument& f) {
-  String key = XU()["uniKey"] | ""; if (!key.length()) { uni.err = "NO KEY"; return false; }
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, String("https://api.ui.com") + path); http.addHeader("X-API-KEY", key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
-  int code = hGET(http, "UniFi"); bool ok = code == 200 && !hJson(http, doc, &f); if (!ok) uni.err = "HTTP " + String(code); http.end(); return ok;
-}
-static void uniCloud() {
-  String want = XU()["uniHost"] | ""; want.trim(); uint32_t m = millis();
-  { JsonDocument f; JsonObject h = f["data"].add<JsonObject>(); h["hostName"] = true; JsonObject dv = h["devices"].add<JsonObject>(); for (const char* k : {"id","name","model","status","isConsole"}) dv[k] = true; JsonDocument d;
-    if (!cget("/v1/devices", d, f)) { uni.ok = false; return; }
-    protCode = 0; uwan.ok = false; uwan.cam = uwan.camOn = 0; uni.dev = uni.devOn = uni.apN = 0;
-    for (JsonObject h2 : d["data"].as<JsonArray>()) { String hn = h2["hostName"] | ""; if (want.length() && !hn.equalsIgnoreCase(want)) continue;
-      for (JsonObject x : h2["devices"].as<JsonArray>()) { uni.dev++; bool o = !strcmp(x["status"] | "", "online"); if (o) uni.devOn++; String md = x["model"] | ""; md.toUpperCase();
-        if ((x["isConsole"] | false) && !uwan.gw.length()) uwan.gw = md;
-        bool ap = md.startsWith("U6") || md.startsWith("U7") || md.startsWith("UAP") || md.startsWith("UAL") || md.startsWith("E7") || md.startsWith("UWB") || md.indexOf("AP") >= 0;
-        dlAdd(x, md, (x["isConsole"] | false) || isGwM(md) ? 'g' : ap ? 'a' : isSwM(md) ? 's' : 'o', o);
-        if (ap && uni.apN < 6) { UniAp& p = uni.ap[uni.apN++]; p.name = x["name"] | ""; p.name.toUpperCase(); p.model = md; p.id = x["id"] | ""; p.on = o; p.cl = 0; } } } }
-  { JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); a["meta"]["desc"] = true; a["meta"]["name"] = true; a["hostId"] = true; JsonObject c = a["statistics"]["counts"].to<JsonObject>(); c["wifiClient"] = true; c["wiredClient"] = true; c["guestClient"] = true;
-    a["statistics"]["percentages"]["wanUptime"] = true; a["statistics"]["ispInfo"]["name"] = true; JsonDocument d;
-    if (cget("/v1/sites", d, f)) { uni.wifi = uni.wired = 0; isp = ""; for (JsonObject x : d["data"].as<JsonArray>()) { if (!isp.length()) isp = x["statistics"]["ispInfo"]["name"] | ""; JsonObject c2 = x["statistics"]["counts"]; uni.wifi += (int)(c2["wifiClient"] | 0) + (int)(c2["guestClient"] | 0); uni.wired += c2["wiredClient"] | 0; }
-      uni.clients = uni.wifi + uni.wired; } }
-  if (want.length() && !uni.dev) { uni.ok = false; uni.err = "NO HOST"; return; }
-  uni.whoN = 0; uni.ok = true; uni.err = ""; uni.at = m;
-}
-static void uniRun();
-void uniLoop() { bool w = uni.busy, was = uni.ok; uint32_t l0 = last; uniRun(); if (last != l0) { mkSnap(); if (!uni.ok && was && !w && millis() - uni.at < 600000UL) uni.ok = true; }   // jedna nieudana próba nie kasuje danych z ekranów (10 min)
-  if (w && !force) uni.busy = false; }   // busy = trwa sprawdzanie z panelu
-static void uniRun() {
-  uint32_t m = millis(); if (!ts.synced || WiFi.status() != WL_CONNECTED || (last && m - last < 60000UL)) return; bool conf = (XU()["uniKey"] | "")[0] && ((XU()["uniUrl"] | "")[0] || !strcmp(XU()["uniMode"] | "local", "cloud"));
-  if (!force && !conf) return; last = m; bool chk = force; force = false; dlN = 0;
-  if (!strcmp(XU()["uniMode"] | "local", "cloud")) { uniCloud(); return; }
-  if (!siteId.length()) { JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); a["id"] = true; a["internalReference"] = true; a["name"] = true; JsonDocument d; if (!uget("sites", d, f)) { uni.ok = false; return; }
-    String want = XU()["uniSite"] | "default"; for (JsonObject s : d["data"].as<JsonArray>()) if (!siteId.length() || want == (const char*)(s["internalReference"] | "") || want == (const char*)(s["name"] | "")) siteId = s["id"] | ""; if (!siteId.length()) { uni.err = "NO SITE"; return; } }
-  { JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); for (const char* k : {"id","name","model","state","features"}) a[k] = true; JsonDocument d;
-    if (!uget("sites/" + siteId + "/devices?limit=200", d, f)) { uni.ok = false; siteId = ""; return; }
-    uni.dev = uni.devOn = uni.apN = 0; for (JsonObject x : d["data"].as<JsonArray>()) { uni.dev++; bool o = !strcmp(x["state"] | "", "ONLINE"); if (o) uni.devOn++;
-      bool ap = false, gw = false, sw = false; for (JsonVariant ft : x["features"].as<JsonArray>()) { if (!strcmp(ft | "", "accessPoint")) ap = true; if (!strcmp(ft | "", "switching")) sw = true; if (!strcmp(ft | "", "gateway")) gw = true; }
-      { String md = x["model"] | ""; md.toUpperCase(); gw = gw || isGwM(md); if (gw) { gwId = x["id"] | ""; uwan.gw = md; } dlAdd(x, md, gw ? 'g' : ap ? 'a' : sw || isSwM(md) ? 's' : 'o', o); }
-      if (ap && uni.apN < 6) { UniAp& p = uni.ap[uni.apN++]; p.name = x["name"] | ""; p.name.toUpperCase(); p.model = x["model"] | ""; p.id = x["id"] | ""; p.on = o; p.cl = 0; } } }
-  { JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); for (const char* k : {"type","name","macAddress","uplinkDeviceId"}) a[k] = true; JsonDocument d;
-    if (!uget("sites/" + siteId + "/clients?limit=200", d, f)) { uni.ok = false; return; }
-    JsonDocument w; deserializeJson(w, String(XU()["uniWho"] | "[]")); uni.whoN = 0; for (JsonObject p : w.as<JsonArray>()) { if (uni.whoN >= 6) break; uni.who[uni.whoN] = p["n"] | ""; uni.who[uni.whoN].toUpperCase(); uni.home[uni.whoN++] = false; }
-    uni.clients = uni.wifi = uni.wired = 0; int fresh = 0;
-    for (JsonObject c : d["data"].as<JsonArray>()) { uni.clients++; const char* ty = c["type"] | ""; if (!strcmp(ty, "WIRELESS")) uni.wifi++; else if (!strcmp(ty, "WIRED")) uni.wired++;
-      const char* up = c["uplinkDeviceId"] | ""; for (int i = 0; i < uni.apN; i++) if (uni.ap[i].id == up) uni.ap[i].cl++;
-      String nm = c["name"] | ""; int k = 0; for (JsonObject p : w.as<JsonArray>()) { if (k >= 6) break; String dv = p["d"] | ""; if (dv.length() && nm.equalsIgnoreCase(dv)) uni.home[k] = true; k++; }
-      uint32_t h = h32(c["macAddress"] | ""); bool known = false; for (int i = 0; i < seenN; i++) if (seen[i] == h) { known = true; break; }
-      if (!known) { if (seenN < 160) seen[seenN++] = h; if (seeded && !fresh++) { uni.newName = nm.length() ? nm : String((const char*)(c["macAddress"] | "?")); uni.newName.toUpperCase(); uni.newAt = m;
-          notifyShow(T("NOWE URZĄDZENIE","NEW DEVICE"), uni.newName, "net.dev", "UNIFI NETWORK", false); } } }
-    seeded = true; }
-  if (gwId.length()) { JsonDocument f; f["uptimeSec"] = true; f["cpuUtilizationPct"] = true; f["memoryUtilizationPct"] = true; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true; JsonDocument d;
-    if (uget("sites/" + siteId + "/devices/" + gwId + "/statistics/latest", d, f)) { uwan.ok = true; uwan.rx = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; uwan.tx = (d["uplink"]["txRateBps"] | 0.0) / 1e6f;
-      uwan.cpu = d["cpuUtilizationPct"] | 0.0f; uwan.mem = d["memoryUtilizationPct"] | 0.0f; uwan.upt = d["uptimeSec"] | 0L; } }
-  static uint32_t protAt = 0; if (chk || protCode == 200 || !protAt || m - protAt > 600000UL) { protAt = m;   // UniFi Protect – ten sam klucz API
-    String base = XU()["uniUrl"] | ""; while (base.endsWith("/")) base.remove(base.length() - 1); if (!base.startsWith("http")) base = "https://" + base;
-    HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); if (base.startsWith("https")) http.begin(sc, base + "/proxy/protect/integration/v1/cameras"); else http.begin(base + "/proxy/protect/integration/v1/cameras");
-    http.addHeader("X-API-KEY", XU()["uniKey"] | ""); http.setTimeout(8000);
-    protCode = hGET(http, "UniFi"); if (protCode == 200) { JsonDocument f; JsonObject a = f.add<JsonObject>(); a["name"] = true; a["state"] = true; JsonDocument d;
-      if (!hJson(http, d, &f)) { uwan.cam = uwan.camOn = 0; for (JsonObject c : d.as<JsonArray>()) { bool up = !strcmp(c["state"] | "", "CONNECTED");
-          if (uwan.cam < 6) { uwan.camName[uwan.cam] = c["name"] | ""; uwan.camName[uwan.cam].toUpperCase(); uwan.camUp[uwan.cam] = up; } uwan.cam++; uwan.camOn += up; } } } http.end(); }
-  uni.ok = true; uni.err = ""; uni.at = m;
+static bool isGwM(const String& m) { for (const char* k : {"UDM","UCG","UXG","USG","UDR","UX","EFG","DREAM","CLOUD GATEWAY"}) if (m.startsWith(k)) return true; return false; }
+static bool isSwM(const String& m) { for (const char* k : {"USW","US-","US ","USP","USF","USL"}) if (m.startsWith(k)) return true; return m.indexOf("SWITCH") >= 0; }
+static bool isApM(const String& m) { for (const char* k : {"U6","U7","UAP","UAL","E7","UWB"}) if (m.startsWith(k)) return true; return m.indexOf("AP") >= 0; }
+static time_t isoT(const char* s) { if (!s || strlen(s) < 19) return 0; int y = atoi(s), mo = atoi(s + 5), d = atoi(s + 8), h = atoi(s + 11), mi = atoi(s + 14), se = atoi(s + 17);   // czas UTC
+  y -= mo <= 2; long era = y / 400; unsigned yo = y - era * 400, dy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1, de = yo * 365 + yo / 4 - yo / 100 + dy; return (time_t)(era * 146097L + (long)de - 719468L) * 86400 + h * 3600 + mi * 60 + se; }
+static void addDev(JsonObject x, String md, char t, bool on, bool keepAp) { Uni& u = R->u; if (u.dlN < 40) { UniDev& q = u.dl[u.dlN++]; q.n = x["name"] | ""; q.m = x["model"] | ""; if (!q.n.length()) q.n = q.m; q.id = x["id"] | ""; q.t = t; q.on = on; }
+  u.dev++; u.devOn += on; if (keepAp && t == 'a' && u.apN < 8) { UniAp& p = u.ap[u.apN++]; p.name = x["name"] | ""; p.name.toUpperCase(); p.model = md; p.id = x["id"] | ""; p.on = on; p.cl = 0; } }
+
+// własna konsola: najpierw nazwa z ustawień, potem pierwsza, do której klucz wpuszcza
+static bool findConsole() {
+  if (conId.length() && conKey == J.key + J.want) return true; conId = ""; siteId = "";
+  JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); a["id"] = true; a["owner"] = true; a["reportedState"]["name"] = true; a["reportedState"]["hostname"] = true; JsonDocument d(&psA);
+  if (!get("https://api.ui.com/v1/hosts", d, f)) return false; bool any = false;
+  for (int pass = 0; pass < 2 && !conId.length(); pass++) for (JsonObject x : d["data"].as<JsonArray>()) {
+    String n = x["reportedState"]["name"] | (x["reportedState"]["hostname"] | ""), id = x["id"] | ""; if (!id.length() || (x["owner"] | true) == (pass == 1)) continue; if (J.want.length() && !n.equalsIgnoreCase(J.want)) continue; any = true;
+    id.replace(":", "%3A"); JsonDocument f2; f2["data"][0]["id"] = true; JsonDocument d2(&psA); if (getU("https://api.ui.com/v1/connector/consoles/" + id + "/proxy/network/integration/v1/sites", d2, f2) == 200) { conId = id; conKey = J.key + J.want; R->u.err = ""; break; } }
+  if (!conId.length()) R->u.err = any ? "NO CONNECTOR" : "NO HOST"; return conId.length() > 0; }
+
+static bool network(const String& base) {
+  Uni& u = R->u; String gwId;
+  if (!siteId.length()) { JsonDocument f; for (const char* k : {"id","internalReference","name"}) f["data"][0][k] = true; JsonDocument d(&psA); if (!get(base + "network/integration/v1/sites", d, f)) return false;
+    for (JsonObject s : d["data"].as<JsonArray>()) if (!siteId.length() || J.site == (const char*)(s["internalReference"] | "") || J.site == (const char*)(s["name"] | "")) siteId = s["id"] | ""; if (!siteId.length()) { u.err = "NO SITE"; return false; } }
+  String S = base + "network/integration/v1/sites/" + siteId;
+  { JsonDocument f; for (const char* k : {"id","name","model","state","features"}) f["data"][0][k] = true; JsonDocument d(&psA); if (!get(S + "/devices?limit=200", d, f)) { siteId = ""; return false; }
+    for (JsonObject x : d["data"].as<JsonArray>()) { bool ap = false, gw = false, sw = false; for (JsonVariant ft : x["features"].as<JsonArray>()) { const char* s = ft | ""; ap |= !strcmp(s, "accessPoint"); gw |= !strcmp(s, "gateway"); sw |= !strcmp(s, "switching"); }
+      String md = x["model"] | ""; md.toUpperCase(); gw |= isGwM(md); if (gw && !gwId.length()) { gwId = x["id"] | ""; R->w.gw = md; } addDev(x, md, gw ? 'g' : ap || isApM(md) ? 'a' : sw || isSwM(md) ? 's' : 'o', !strcmp(x["state"] | "", "ONLINE"), true); } }
+  { JsonDocument f; for (const char* k : {"type","name","macAddress","uplinkDeviceId","connectedAt"}) f["data"][0][k] = true; JsonDocument d(&psA); if (!get(S + "/clients?limit=200", d, f)) return false;
+    JsonDocument w; deserializeJson(w, J.whoJ); for (JsonObject p : w.as<JsonArray>()) { if (u.whoN >= 6) break; u.who[u.whoN] = p["n"] | ""; u.who[u.whoN].toUpperCase(); u.home[u.whoN++] = false; }
+    static uint32_t* seen = (uint32_t*)ps_calloc(600, 4); static int seenN = 0; static bool seeded = false; int fresh = 0;
+    for (JsonObject c : d["data"].as<JsonArray>()) { u.clients++; const char* ty = c["type"] | ""; bool wl = !strcmp(ty, "WIRELESS"); if (wl) u.wifi++; else if (!strcmp(ty, "WIRED")) u.wired++;
+      const char* up = c["uplinkDeviceId"] | ""; String via; for (int i = 0; i < u.apN; i++) if (u.ap[i].id == up) { u.ap[i].cl++; via = u.ap[i].name; } if (!via.length()) for (int i = 0; i < u.dlN; i++) if (u.dl[i].id == up) { via = u.dl[i].n; via.toUpperCase(); }
+      String nm = c["name"] | ""; int k = 0; for (JsonObject p : w.as<JsonArray>()) { if (k >= 6) break; String dv = p["d"] | ""; if (dv.length() && nm.equalsIgnoreCase(dv)) u.home[k] = true; k++; }
+      if (!nm.length()) nm = c["macAddress"] | "?"; String nu = nm; nu.toUpperCase(); time_t at = isoT(c["connectedAt"] | "");
+      if (at) { int i = u.recN < 5 ? u.recN : 5; while (i > 0 && u.rec[i - 1].at < at) { if (i < 5) u.rec[i] = u.rec[i - 1]; i--; } if (i < 5) { u.rec[i].n = nu; u.rec[i].via = via; u.rec[i].wifi = wl; u.rec[i].at = at; if (u.recN < 5) u.recN++; } }   // 5 ostatnio podłączonych
+      uint32_t h = h32(c["macAddress"] | ""); bool known = false; for (int i = 0; seen && i < seenN; i++) if (seen[i] == h) { known = true; break; }
+      if (seen && !known) { if (seenN < 600) seen[seenN++] = h; if (seeded && !fresh++) u.newName = nu; } }
+    if (u.clients) seeded = true; }
+  if (gwId.length()) { JsonDocument f; for (const char* k : {"uptimeSec","cpuUtilizationPct","memoryUtilizationPct"}) f[k] = true; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true; JsonDocument d(&psA);
+    if (getU(S + "/devices/" + gwId + "/statistics/latest", d, f) == 200) { UniWan& w = R->w; w.ok = true; w.rx = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; w.tx = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; w.cpu = d["cpuUtilizationPct"] | 0.0f; w.mem = d["memoryUtilizationPct"] | 0.0f; w.upt = d["uptimeSec"] | 0L; } }
+  if (J.wantProt) { JsonDocument f; f[0]["name"] = true; f[0]["state"] = true; JsonDocument d(&psA); UniWan& w = R->w; w.prot = getU(base + "protect/integration/v1/cameras", d, f);
+    if (w.prot == 200) for (JsonObject c : d.as<JsonArray>()) { bool on = !strcmp(c["state"] | "", "CONNECTED"); if (w.cam < 12) { w.camName[w.cam] = c["name"] | ""; w.camName[w.cam].toUpperCase(); w.camUp[w.cam] = on; } w.cam++; w.camOn += on; } }
+  return true; }
+
+// chmura bez dostępu przez łącznik: chociaż liczby z Site Managera
+static bool siteManager() {
+  Uni& u = R->u; JsonDocument f; f["data"][0]["hostName"] = true; for (const char* k : {"id","name","model","status","isConsole"}) f["data"][0]["devices"][0][k] = true; JsonDocument d(&psA); if (!get("https://api.ui.com/v1/devices", d, f)) return false;
+  for (JsonObject h : d["data"].as<JsonArray>()) { String hn = h["hostName"] | ""; if (J.want.length() && !hn.equalsIgnoreCase(J.want)) continue;
+    for (JsonObject x : h["devices"].as<JsonArray>()) { String md = x["model"] | ""; md.toUpperCase(); addDev(x, md, (x["isConsole"] | false) || isGwM(md) ? 'g' : isApM(md) ? 'a' : isSwM(md) ? 's' : 'o', !strcmp(x["status"] | "", "online"), false); } }
+  JsonDocument f2; for (const char* k : {"wifiClient","wiredClient","guestClient"}) f2["data"][0]["statistics"]["counts"][k] = true; JsonDocument d2(&psA);
+  if (getU("https://api.ui.com/v1/sites", d2, f2) == 200) for (JsonObject x : d2["data"].as<JsonArray>()) { JsonObject c = x["statistics"]["counts"]; u.wifi += (int)(c["wifiClient"] | 0) + (int)(c["guestClient"] | 0); u.wired += c["wiredClient"] | 0; }
+  u.clients = u.wifi + u.wired; if (!u.dev) { u.err = "NO HOST"; return false; } u.err = ""; return true; }
+
+// łącze z ostatnich 24 h: opóźnienie, straty, przerwy (co 5 min)
+static void ispMetrics() {
+  JsonDocument f; JsonObject m = f["data"].add<JsonObject>(); m["hostId"] = true; JsonObject w = m["periods"].add<JsonObject>()["data"]["wan"].to<JsonObject>(); for (const char* k : {"avgLatency","maxLatency","packetLoss","downtime","uptime","ispName"}) w[k] = true;
+  JsonDocument d(&psA); if (getU("https://api.ui.com/v1/isp-metrics/5m?duration=24h", d, f) != 200) return; UniIsp& s = R->i; String id = conId; id.replace("%3A", ":");
+  for (JsonObject x : d["data"].as<JsonArray>()) { if (id != (const char*)(x["hostId"] | "")) continue; JsonArray P = x["periods"]; int n = P.size(), k = 0, cnt = 0, lc = 0; double sum = 0, loss = 0; if (!n) continue; for (int i = 0; i < 96; i++) { s.lat[i] = 0; s.bad[i] = false; }
+    for (JsonObject p : P) { JsonObject q = p["data"]["wan"]; int b = min(95, k++ * 96 / n), l = q["avgLatency"] | 0, dn = q["downtime"] | 0; s.lat[b] = max((int)s.lat[b], min(l, 60000)); if (l) { sum += l; cnt++; } s.maxL = max(s.maxL, (int)(q["maxLatency"] | 0)); loss += q["packetLoss"] | 0.0; lc++; if (dn > 0) { s.bad[b] = true; s.down += dn; }
+      if (q["ispName"].is<const char*>()) s.name = q["ispName"].as<const char*>(); }
+    s.name.toUpperCase(); s.avg = cnt ? sum / cnt : 0; s.loss = lc ? loss / lc : 0; s.last = 0; for (int i = 95; i >= 0 && !s.last; i--) s.last = s.lat[i]; s.ok = cnt > 0; R->hasIsp = s.ok; return; } }
+
+static void job(void*) {
+  Uni& u = R->u; bool ok = false;
+  if (J.cloud) { if (findConsole()) ok = network("https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/"); else if (u.err == "NO CONNECTOR") { ok = siteManager(); R->w.prot = -1; } if (ok && conId.length() && J.wantIsp) ispMetrics(); }
+  else ok = network(J.url + "/proxy/");
+  u.ok = ok; if (ok) u.err = ""; rdy = true; run = false; vTaskDelete(nullptr); }
+
+static void mkSnap() {
+  JsonDocument d; d["ok"] = uni.ok; d["err"] = uni.err; d["clients"] = uni.clients; d["wifi"] = uni.wifi; d["wired"] = uni.wired; d["dev"] = uni.dev; d["devOn"] = uni.devOn; d["cloud"] = J.cloud; if (uisp.ok) { d["isp"] = uisp.name; d["lat"] = uisp.last; d["loss"] = uisp.loss; }
+  if (uni.ok) { for (int i = 0; i < uni.dlN; i++) { UniDev& q = uni.dl[i]; JsonObject o = d["list"].add<JsonObject>(); o["n"] = q.n; o["m"] = q.m; o["t"] = String(q.t); o["on"] = q.on; if (q.t == 'a') for (int k = 0; k < uni.apN; k++) if (uni.ap[k].id == q.id) o["cl"] = uni.ap[k].cl; }
+    if (uwan.ok) { JsonObject w = d["wan"].to<JsonObject>(); w["rx"] = uwan.rx; w["tx"] = uwan.tx; w["cpu"] = uwan.cpu; w["mem"] = uwan.mem; w["upt"] = uwan.upt; }
+    d["prot"] = uwan.prot; d["cam"] = uwan.cam; d["camOn"] = uwan.camOn; for (int i = 0; i < min(uwan.cam, 12); i++) { JsonObject o = d["cams"].add<JsonObject>(); o["n"] = uwan.camName[i]; o["on"] = uwan.camUp[i]; }
+    for (int i = 0; i < uni.whoN; i++) { JsonObject o = d["who"].add<JsonObject>(); o["n"] = uni.who[i]; o["on"] = uni.home[i]; } }
+  String s; serializeJson(d, s); xSemaphoreTake(snM, portMAX_DELAY); snap = s; xSemaphoreGive(snM); }
+String uniStatus() { String s; xSemaphoreTake(snM, portMAX_DELAY); s = snap; xSemaphoreGive(snM); if (s.length() < 3) s = "{\"ok\":false,\"none\":true}"; return "{\"busy\":" + String(busy ? "true" : "false") + "," + s.substring(1); }
+void uniForce() { busy = true; force = true; }
+
+void uniLoop() {
+  uint32_t m = millis(); static uint32_t ispAt = 0, protAt = 0;
+  if (rdy && !run) { rdy = false; bool keep = !R->u.ok && !J.chk && uni.ok && m - uni.at < 600000UL;   // jedna nieudana próba nie kasuje danych z ekranów (10 min)
+    if (R->u.ok) { String nn = uni.newName, fresh = R->u.newName; uint32_t na = uni.newAt; if (!J.wantProt) { R->w.prot = uwan.prot; R->w.cam = uwan.cam; R->w.camOn = uwan.camOn; for (int i = 0; i < 12; i++) { R->w.camName[i] = uwan.camName[i]; R->w.camUp[i] = uwan.camUp[i]; } }
+      uni = R->u; uni.at = m; uwan = R->w; if (R->hasIsp) uisp = R->i; if (fresh.length()) { uni.newAt = m; notifyShow(T("NOWE URZĄDZENIE","NEW DEVICE"), fresh, "net.dev", "UNIFI NETWORK", false); } else { uni.newName = nn; uni.newAt = na; }
+      if (uwan.ok) { if (utraf.n == 60) { memmove(utraf.rx, utraf.rx + 1, 59 * 4); memmove(utraf.tx, utraf.tx + 1, 59 * 4); utraf.n = 59; } utraf.rx[utraf.n] = uwan.rx; utraf.tx[utraf.n++] = uwan.tx; } }
+    else if (!keep) { uni.ok = false; uni.err = R->u.err; if (J.chk) { conId = ""; siteId = ""; } }
+    delete R; R = nullptr; if (!keep) mkSnap(); if (!force) busy = false; }
+  if (run || rdy || !ts.synced || WiFi.status() != WL_CONNECTED) { if (busy && force && WiFi.status() != WL_CONNECTED) { force = false; busy = false; } return; }
+  if (!force && last && m - last < 60000UL) return;
+  J.cloud = !strcmp(XU()["uniMode"] | "local", "cloud"); J.key = XU()["uniKey"] | ""; J.url = XU()["uniUrl"] | ""; J.key.trim(); J.url.trim(); while (J.url.endsWith("/")) J.url.remove(J.url.length() - 1); if (J.url.length() && !J.url.startsWith("http")) J.url = "https://" + J.url;
+  last = m; if (!J.key.length() || (!J.cloud && !J.url.length())) { if (force) { uni.ok = false; uni.err = "NO KEY"; mkSnap(); force = false; busy = false; } return; }
+  J.site = XU()["uniSite"] | "default"; J.want = XU()["uniHost"] | ""; J.want.trim(); J.whoJ = XU()["uniWho"] | "[]"; static String was; String id = String(J.cloud) + J.url + J.key + J.site; if (id != was) { was = id; siteId = ""; conId = ""; protAt = ispAt = 0; utraf.n = 0; uisp = UniIsp(); }
+  J.chk = force; force = false; J.wantProt = J.chk || uwan.prot == 200 || !protAt || m - protAt > 600000UL; if (J.wantProt) protAt = m | 1; J.wantIsp = J.chk || !ispAt || m - ispAt > 300000UL; if (J.wantIsp) ispAt = m | 1;
+  R = new Res(); run = true; if (xTaskCreatePinnedToCore(job, "unifi", 14336, nullptr, 1, nullptr, 0) != pdPASS) { run = false; delete R; R = nullptr; if (J.chk) busy = false; }
 }

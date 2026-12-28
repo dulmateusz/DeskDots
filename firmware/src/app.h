@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1418.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1440.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -87,6 +87,8 @@ struct Weather {
   float t = 0, feel = 0, uv = 0, tmin = 0, tmax = 0, dew = 0, press = 0, wind = 0, gust = 0;
   int hum = 0, wdir = 0, code = 0; bool day = true;
   float hourly[13] = {0}, hpress[13] = {0}, hsnow[13] = {0}; int rain[13] = {0}; int hour0 = 0;
+  float h24[25] = {0}; uint8_t r24[25] = {0}, c24[25] = {0}; bool d24[25] = {false};   // 24 h: temperatura, szansa opadów, kod pogody, dzień
+  float nc[12] = {0}; bool ncSnow = false, ncOk = false; uint32_t ncAt = 0;             // opad co 15 min na 3 h
   int dcode[7] = {0}, dpp[7] = {0}; float dmax[7] = {0}, dmin[7] = {0}, dsnow[7] = {0}, dwind[7] = {0};
   String sunrise, sunset; int daylen = 0;
 };
@@ -187,7 +189,9 @@ bool trashFetchStart(int only); String trashStatusJson(); bool railDeps(const St
 inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ? en : pl; }
 // UniFi Network – oficjalne Integration API (klucz z panelu, zostaje w urządzeniu)
 struct UniAp { String name, model, id; bool on = false; int cl = 0; };
-struct Uni { bool ok = false; volatile bool busy = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
+struct UniDev { String n, m, id; char t = 'o'; bool on = false; };   // t: g brama, s przełącznik, a punkt dostępowy, o inne
+struct UniCl { String n, via; bool wifi = false; time_t at = 0; };
+struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[8]; UniDev dl[40]; int dlN = 0; UniCl rec[5]; int recN = 0; String who[6]; bool home[6] = {false}; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
 extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
@@ -206,5 +210,7 @@ struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int
   String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };
 extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
 // UniFi: łącze (z bramy) i kamery Protect
-struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int camOn = 0, cam = 0; String camName[6]; bool camUp[6]; };
-extern UniWan uwan;
+struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int prot = 0, camOn = 0, cam = 0; String camName[12]; bool camUp[12] = {false}; };   // prot: kod HTTP z Protect
+struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; };   // 24 h, co 15 min
+struct UniTraf { float rx[60], tx[60]; int n = 0; };   // ostatnia godzina, co minutę
+extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf;

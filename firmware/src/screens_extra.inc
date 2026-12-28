@@ -41,7 +41,7 @@ static void uWan() { if (!uni.ok) { uniWait(); return; }
   text3C(T("RUCH W TEJ CHWILI","TRAFFIC RIGHT NOW"), cw, 54, SOFT); }
 static void camI(int cx, int cy) { rect(cx - 10, cy - 6, 16, 12, WHT); for (int j = 0; j < 8; j++) rect(cx + 6, cy - j / 2, 1, j + 1, WHT); disc(cx - 2, cy, 3, BLK); }
 static void uCams() { if (!uni.ok) { uniWait(); return; } if (!uwan.cam) { info(T("KAMERY","CAMERAS"), GRY, camI, "--", GRY, T("BRAK KAMER PROTECT","NO PROTECT CAMERAS"), WHT, T("SPRAWDŹ W PANELU: UNIFI","CHECK IN PANEL: UNIFI"), GRY); return; }
-  bool all = uwan.camOn == uwan.cam; String off; for (int i = 0; i < min(uwan.cam, 6); i++) if (!uwan.camUp[i]) { off = uwan.camName[i]; break; }
+  bool all = uwan.camOn == uwan.cam; String off; for (int i = 0; i < min(uwan.cam, 12); i++) if (!uwan.camUp[i]) { off = uwan.camName[i]; break; }
   info(T("KAMERY PROTECT","PROTECT CAMERAS"), GRY, camI, String(uwan.camOn) + "/" + String(uwan.cam), all ? GRN : RED, all ? String(T("WSZYSTKIE POŁĄCZONE","ALL CONNECTED")) : String(T("ROZŁĄCZONA: ","OFFLINE: ")) + off, all ? WHT : RED, "UNIFI PROTECT", GRY); }
 static void nUpd2() { if (String(X()["updUrl"] | "") == "off") { nUpd(); return; }
   info(T("AKTUALIZACJA","UPDATE"), GRY, icShield, ext.updNew ? T("JEST NOWA","NEW VERSION") : T("AKTUALNA","UP TO DATE"), ext.updNew ? AMB : GRN, ext.updNew ? ext.updVer : String(FW_VERSION), WHT,

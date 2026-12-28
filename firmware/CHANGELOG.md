@@ -1,5 +1,14 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1440.001
+- UniFi przez chmurę daje te same dane co konsola w sieci (jak w projekcie na Kindle) i historię łącza z 24 godzin. Pobieranie nie zatrzymuje już animacji.
+- UniFi: 7 nowych ekranów – Przegląd sieci, Ruch w sieci, Łącze z 24 h, Klienci na punktach WiFi, Ostatnio podłączone, Sprzęt UniFi, Kamery – lista.
+- Pogoda: 5 nowych ekranów – Teraz ze szczegółami, Wykres 24 godziny, 5 dni z zakresem temperatur, Opady w najbliższych 3 godzinach, Rano / południe / wieczór / noc.
+- Gotowe dashboardy: kafelki, które pokazywały „WKRÓTCE”, mają teraz dane.
+- Usunięta grupa ekranów Garaż.
+- Po odzyskaniu WiFi pokazuje się tylko zielony ekran „Połączono”, bez drugiego powiadomienia.
+- Szybkie ustawienia: jasność pokazuje procenty zamiast „auto”, gdy nie ma czujnika światła.
+
 ## 26.002812.1418.001
 - Usunięta integracja Home Assistant razem z jej ekranami i powiadomieniami oraz ekrany TikTok, Instagram, X i LinkedIn, które brały dane tylko z niej. Kod jest zachowany na gałęzi `home-assistant`.
 - Powiadomienia i Ekrany wyglądają tak samo: ikony grup, miniatury albo lista, koła zębate, włączniki grup oraz przyciski rozwijania i zaznaczania wszystkiego.
