@@ -98,6 +98,4 @@ static void sVer2();
 static void sVer() { String v = FW_VERSION; if (one()) { textC(T("WERSJA","VERSION"), 32, 4, 1, GRY); text3C(v.substring(0, 9), 32, 18, WHT); text3C(v.substring(9), 32, 26, WHT); textC("DESKDOTS", 32, 42, 1, AMB); return; }
   sVer2(); }
 static void sVer2() { String v = FW_VERSION; info(T("WERSJA","VERSION"), GRY, icChip, v.substring(0, 9), WHT, v.substring(9), WHT, "DESKDOTS BY MOWMIMEJT", AMB); }
-static void sLost() { int cx = 32, cy = one() ? 26 : 36; icWifi(cx, cy); line(cx - 14, cy - 14, cx + 14, cy + 6, RED, 2);
-  if (one()) { textC(T("BRAK WIFI","NO WIFI"), 32, 46, 1, RED); return; } int c = RF(), w = rwF(); String h = T("ROZŁĄCZONO","DISCONNECTED"); textC(h, c, 10, fitK(h, 2, w), RED);
-  String ss = cfg.ssid; ss.toUpperCase(); text3C(fit3(ss, w), c, 32, GRY); text3C(T("PONAWIAM ŁĄCZENIE...","RECONNECTING..."), c, 46, WHT); }
+static void sLost() { sLink(2); }

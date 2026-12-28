@@ -137,7 +137,7 @@ static void dSeason() { int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIM
   info(T("PORA ROKU","SEASON"), GRY, icSun, s, c, dateShort(), WHT, "", DIM); }
 
 // ---------- garaż (GaragePilot – odległość z czujnika, reszta z ustawień) ----------
-static int garCm() { if (sens.ldOk && sens.ldDist > 0) return sens.ldDist; int v = X()["garCm"] | -1; return v; }   // radar LD2410C albo wartość z GaragePilot/HA
+static int garCm() { if (sens.ldOk && sens.ldDist > 0) return sens.ldDist; int v = X()["garCm"] | -1; return v; }   // radar LD2410C albo wartość z GaragePilot
 static void gDist() { int d = garCm(); if (d < 0) { info(T("DO ŚCIANY","TO WALL"), GRY, icRuler, "--", GRY, T("BRAK CZUJNIKA","NO SENSOR"), GRY, "", DIM); return; }
   int stop = cfg.garStop; RGB col = d < stop ? RED : d < stop * 2 + 10 ? AMB : GRN; float f = min(1.0f, d / 150.0f);
   if (one()) { text3C(T("DO ŚCIANY","TO WALL"), 32, 2, GRY); textC(String(d), 32, 14, 3, col); text3C("CM", 32, 40, GRY); rect(4, 52, 56, 6, DIM); rect(4, 52, (int)(56 * f), 6, col); return; }
@@ -146,7 +146,7 @@ static void gStop() { if ((t / 300) % 2) rect(0, 0, W, H, RGB{160,0,0}); textC("
 static void gArrows() { int d = garCm(); int sp = (t / 120) % 8; RGB col = d >= 0 && d < 60 ? AMB : GRN;
   for (int k = 0; k < (one() ? 2 : 4); k++) { int x0 = (one() ? 16 : W / 2 - 36) + k * 16 + ((sp + k) % 2); for (int j = 0; j < 6; j++) { rect(x0 + j, 20 + j, 2, 1, col); rect(x0 + j, 32 - j, 2, 1, col); } }
   textC(d >= 0 ? String(d) + " CM" : String("--"), W / 2, 44, 1, WHT); }
-static void gDoor() { bool open = X()["garOpen"] | false; info(T("BRAMA GARAŻOWA","GARAGE DOOR"), GRY, icGate, open ? T("OTWARTA","OPEN") : T("ZAMKNIĘTA","CLOSED"), open ? AMB : GRN, T("Z HOME ASSISTANT","FROM HOME ASSISTANT"), GRY, "", DIM); }
+static void gDoor() { bool open = X()["garOpen"] | false; info(T("BRAMA GARAŻOWA","GARAGE DOOR"), GRY, icGate, open ? T("OTWARTA","OPEN") : T("ZAMKNIĘTA","CLOSED"), open ? AMB : GRN, T("MODUŁ GARAŻOWY","GARAGE MODULE"), GRY, "", DIM); }
 static void gCar() { int d = garCm(); bool in = d >= 0 && d < 200; info(T("AUTO W GARAŻU","CAR IN GARAGE"), GRY, in ? icCar : icCarOff, in ? T("JEST","YES") : T("BRAK","NO"), in ? GRN : GRY, in ? String(d) + T(" CM OD ŚCIANY"," CM FROM WALL") : String(T("MIEJSCE WOLNE","SPACE FREE")), WHT, "", DIM); }
 static void gTemp() { info(T("W GARAŻU","IN GARAGE"), GRY, icDrop, isnan(sens.t) ? String("--") : String(sens.t, 1) + "°", WHT, isnan(sens.h) ? String("") : String(T("WILG. ","HUM. ")) + String((int)sens.h) + "%", CY, "", DIM); }
 static void gLight() { info(T("ŚWIATŁO W GARAŻU","GARAGE LIGHT"), GRY, icBulb, sens.present ? T("WŁĄCZONE","ON") : T("WYŁĄCZONE","OFF"), sens.present ? YEL : GRY, T("CZUJNIK RUCHU","MOTION SENSOR"), GRY, "", DIM); }

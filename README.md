@@ -15,7 +15,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 - **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe, data, numer tygodnia, dzień roku, pora roku, imieniny.
 - **Pogoda** (Open-Meteo, bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
 - **Finanse:** kursy NBP z wyborem walut, akcje, kryptowaluty, złoto i metale.
-- **Dom:** Home Assistant (encje, prąd i fotowoltaika), UniFi (sieć, łącze, kto w domu, punkty dostępowe, kamery, goście z kodem QR, test prędkości, zdarzenia), czujniki w obudowie z historią.
+- **Dom:** UniFi (sieć, łącze, kto w domu, punkty dostępowe, kamery, goście z kodem QR, test prędkości, zdarzenia), czujniki w obudowie z historią.
 - **Kalendarz:** wydarzenia i odliczanie, kalendarz iCal, wywóz śmieci z przypomnieniem.
 - **Dojazdy:** czas dojazdu z korkami (TomTom), odjazdy pociągów SKM / PKM / PolRegio z rozkładu GTFS (liczone na urządzeniu), rowery MEVO, komunikaty ZTM Gdańsk.
 - **Rozrywka:** Spotify „teraz gra” z okładką, statystyki YouTube, Twitch, Steam, podcasty z RSS, wyniki sportowe (TheSportsDB).
@@ -38,7 +38,7 @@ Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
 
 **Sterowanie:** przyciski UP/DOWN na płytce, gesty, stuknięcia i panel w przeglądarce. Każdemu zdarzeniu można przypisać akcję: następny ekran, pauza, jasność, czuwanie.
 
-**Powiadomienia z zewnątrz:** `POST /api/notify?k=TOKEN` z JSON-em `{"title":"…","text":"…"}`. Wysyłać mogą np. UniFi Alarm Manager (drzwi, dzwonek, osoba, auto, paczka), Home Assistant albo własny skrypt. Gotowy adres z `TOKEN` pokazuje panel przy integracji UniFi.
+**Powiadomienia z zewnątrz:** `POST /api/notify?k=TOKEN` z JSON-em `{"title":"…","text":"…"}`. Wysyłać mogą np. UniFi Alarm Manager (drzwi, dzwonek, osoba, auto, paczka) albo własny skrypt. Gotowy adres z `TOKEN` pokazuje panel przy integracji UniFi.
 
 **Moduł garażowy:** asystent parkowania z czujnikiem odległości. Wysyła dane przez ESP-NOW i pokazuje ekran parkowania.
 
@@ -72,7 +72,7 @@ Panel jest wbudowany w firmware i działa pod adresem urządzenia. Zakładki:
 - **Czujniki** – z historią,
 - **Ustawienia** – wyświetlacz, WiFi, aktualizacje, system.
 
-Panel jest chroniony hasłem. Hasła i klucze (Home Assistant, UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
+Panel jest chroniony hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
 
 Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce.
 

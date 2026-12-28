@@ -163,7 +163,7 @@ function sUp(){const u=NET.up+Math.floor(t/1000)%60,d=Math.floor(u/86400),h=Math
 function sPing(){const p=NET.ping+Math.round(Math.sin(t/900)*4),ok=p<60;
   if(one()){textC('INTERNET',32,3,1,GRY);textC(p+' MS',32,16,2,ok?GRN:AMB);textC(ok?'OK':'WOLNO',32,40,1,ok?GRN:AMB);return}
   const c=W/2;textC('INTERNET',c,3,1,GRY);textC(p+' MS',c,15,3,ok?GRN:AMB);const hist=Array.from({length:40},(_,i)=>NET.ping+Math.sin((t/900)-i/3)*4);chart(hist,4,44,W-5,60,GRN)}
-function sDev(){const items=[];if(S.ha)items.push(['HOME ASSISTANT',GRN,'OK']);if(S.sens)items.push([(S.lang=='en'?'SENSORS':'CZUJNIKI'),GRN,S.sens+'/'+S.sens]);
+function sDev(){const items=[];if(S.sens)items.push([(S.lang=='en'?'SENSORS':'CZUJNIKI'),GRN,S.sens+'/'+S.sens]);
   if(!items.length){textC(S.lang=='en'?'NO DEVICES':'BRAK URZĄDZEŃ',W/2,12,1,GRY);text3C(S.lang=='en'?'PAIR IN THE WEB PANEL':'SPARUJ W PANELU WWW',W/2,32,[110,110,118]);text3C('HTTP://'+DEV.ip,W/2,44,CY);return}
   items.forEach(([n,c,v],i)=>{text(n,4,6+i*16,1,WHT);text(v,W-tw(v,1)-4,6+i*16,1,c)})}
 function sChip(){if(one()){textC('ESP32-S3',32,3,1,GRY);textC(NET.chip+'°',32,15,2,NET.chip>70?RED:GRN);text3C((S.lang=='en'?'RAM ':'PAMIĘĆ ')+NET.heap+' KB',32,40,WHT);return}

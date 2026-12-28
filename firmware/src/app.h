@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1338.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1418.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -46,7 +46,6 @@ struct Settings {
   uint8_t offAfter = 0;        // wygaś po N min bez obecności (0 = nigdy)
   bool autoBri = false;        // jasność z czujnika światła
   float tOff = 0;              // korekta temperatury [°C]
-  String haUrl, haToken, haEnt; // Home Assistant: adres, token, encje (lista po przecinku)
   // treści ekranów
   String fxList = "EUR,USD,CHF,GBP";
   String stk = "CDR,PKN,PZU,AAPL.US";
@@ -61,7 +60,7 @@ class HTTPClient;
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
-extern bool sleepNow; bool standbyActive(); bool standbyDark(); void standbyDraw(); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
+extern bool sleepNow; bool standbyActive(); bool standbyDark(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
 extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
 extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
 void loadSettings();
@@ -131,7 +130,6 @@ struct Sensors {
   int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła
   float ax = NAN, ay = NAN, az = NAN; int prox = -1; String gest; uint32_t gestAt = 0, tapAt = 0;   // LIS3DH [m/s²], APDS9960
   bool ina = false; float pw = NAN, vbus = NAN, cur = NAN; double whDay = 0; int whYday = -1;   // INA260 – pobór prądu (włączany w panelu)
-  bool ha = false; int haN = 0; String haName[4], haVal[4];
 };
 extern Sensors sens;
 void sensorsBegin();
@@ -181,7 +179,7 @@ struct Spot { bool has = false, playing = false, artOk = false, shuffle = false,
 extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
-extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey();
+extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus();
 // harmonogram śmieci (trash.cpp)
 extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
 const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
@@ -191,14 +189,10 @@ inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ?
 struct UniAp { String name, model, id; bool on = false; int cl = 0; };
 struct Uni { bool ok = false; volatile bool busy = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
-extern Uni uni; void uniLoop(); void uniForce();
+extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
 struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
 extern SportT sport[3]; extern int sportN; void sportLoop();
-// Dom z Home Assistant: listy encji z panelu (ogrzewanie, światła, drzwi i okna, alarm, odkurzacz, fotowoltaika, prąd)
-struct HaE { String id, name, st; float a = NAN, b = NAN; };   // a/b: np. temperatura bieżąca/zadana, bateria, moc
-struct Home { HaE heat[6], light[8], door[8], alarm, vac, pv[2], pow[2], soc[4]; int heatN = 0, lightN = 0, doorN = 0; bool any = false; uint32_t at = 0; };
-extern Home home; void homeLoop();
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
@@ -211,6 +205,6 @@ extern CalEv calEv[24]; extern int calN; void calLoop();
 struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
   String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };
 extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
-// UniFi: łącze (z bramy) i kamery Protect; social z Home Assistant (czujniki scrape: TikTok, Instagram, X, LinkedIn)
+// UniFi: łącze (z bramy) i kamery Protect
 struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int camOn = 0, cam = 0; String camName[6]; bool camUp[6]; };
 extern UniWan uwan;

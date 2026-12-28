@@ -27,9 +27,6 @@ void loadSettings() {
   cfg.ntp2 = pr.getString("ntp2", cfg.ntp2);
   cfg.pin = pr.getString("pin", cfg.pin);
   cfg.motion = pr.getString("mot", cfg.motion);
-  cfg.haUrl = pr.getString("haurl", cfg.haUrl);
-  cfg.haToken = pr.getString("hatok", cfg.haToken);
-  cfg.haEnt = pr.getString("haent", cfg.haEnt);
   cfg.fxList = pr.getString("fx", cfg.fxList);
   cfg.stk = pr.getString("stk", cfg.stk);
   cfg.zones = pr.getString("zones", cfg.zones);
@@ -66,9 +63,7 @@ void saveSettings() {
   pr.putString("ntp2", cfg.ntp2);
   pr.putString("pin", cfg.pin);
   pr.putString("mot", cfg.motion);
-  pr.putString("haurl", cfg.haUrl);
-  pr.putString("hatok", cfg.haToken);
-  pr.putString("haent", cfg.haEnt);
+  for (const char* k : {"haurl","hatok","haent"}) if (pr.isKey(k)) pr.remove(k);   // stare dane Home Assistant
   pr.putString("fx", cfg.fxList);
   pr.putString("stk", cfg.stk);
   pr.putString("zones", cfg.zones);
@@ -103,8 +98,6 @@ String settingsJson(bool withSecrets) {
   d["ntp"] = cfg.ntp;
   d["ntp2"] = cfg.ntp2;
   d["motion"] = cfg.motion;
-  d["haUrl"] = cfg.haUrl;
-  d["haEnt"] = cfg.haEnt;
   d["fxList"] = cfg.fxList;
   d["stk"] = cfg.stk;
   d["zones"] = cfg.zones;
@@ -120,7 +113,7 @@ String settingsJson(bool withSecrets) {
   d["autoBri"] = cfg.autoBri;
   d["wxCycle"] = cfg.wxCycle;
   d["autoLoc"] = cfg.autoLoc;
-  d["ntpEvery"] = cfg.ntpEvery; d["tOff"] = cfg.tOff; d["hasPin"] = cfg.pin.length() > 0; d["hasHaToken"] = cfg.haToken.length() > 0;
+  d["ntpEvery"] = cfg.ntpEvery; d["tOff"] = cfg.tOff; d["hasPin"] = cfg.pin.length() > 0;
   d["hasUniKey"] = d["uniKey"].is<const char*>() && String((const char*)d["uniKey"]).length() > 0; d.remove("uniKey");   // klucz UniFi nie wraca do przeglądarki
   for (const char* k : {"steamKey","twSec"}) { String h = String("has") + k; d[h] = d[k].is<const char*>() && strlen(d[k] | "") > 0; d.remove(k); }   // klucze Steam i Twitch też nie
   { uint8_t m[6]; WiFi.macAddress(m); char b[8]; snprintf(b, sizeof b, "%02x%02x%02x", m[3], m[4], m[5]); d["uniTok"] = b; }
@@ -157,9 +150,6 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["ntp"].is<const char*>()) cfg.ntp = d["ntp"].as<String>();
   if (d["ntp2"].is<const char*>()) cfg.ntp2 = d["ntp2"].as<String>();
   if (d["motion"].is<const char*>()) cfg.motion = d["motion"].as<String>();
-  if (d["haUrl"].is<const char*>()) cfg.haUrl = d["haUrl"].as<String>();
-  if (d["haToken"].is<const char*>()) cfg.haToken = d["haToken"].as<String>();
-  if (d["haEnt"].is<const char*>()) cfg.haEnt = d["haEnt"].as<String>();
   if (d["fxList"].is<const char*>()) cfg.fxList = d["fxList"].as<String>();
   if (d["stk"].is<const char*>()) cfg.stk = d["stk"].as<String>();
   if (d["zones"].is<const char*>()) cfg.zones = d["zones"].as<String>();
@@ -188,7 +178,8 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["ttKey"].is<const char*>() && strlen(d["ttKey"] | "")) { Preferences p2; p2.begin("tt", false); p2.putString("k", d["ttKey"].as<const char*>()); p2.end(); }   // klucz TomTom – nigdy nie wraca do przeglądarki   // terminy osobno – nie mieszczą się w extra
   // klucze, których firmware jeszcze nie obsługuje osobno, zapisujemy w "extra", żeby panel je zachował
   { JsonDocument known; deserializeJson(known, settingsJson(false)); JsonDocument x; deserializeJson(x, cfg.extra); if (!x.is<JsonObject>()) x.to<JsonObject>();
-    static const char* skip[] = {"pass","newPin","haToken","ssid","pin","extra","trashDates","ttKey","ytKey","ntCfg"}; x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
+    static const char* skip[] = {"pass","newPin","ssid","pin","extra","trashDates","ttKey","ytKey","ntCfg"}; for (const char* k : {"haToken","haUrl","haEnt","haHeat","haLights","haDoors","haAlarm","haVac","haPv","haPow","haTt","haIg","haX","haLi"}) x.remove(k);   // pozostałości po Home Assistant
+    x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }
     String o; serializeJson(x, o); if (o.length() < 16000) cfg.extra = o; else devLog(2, "Ustawienia", "Za dużo danych – nie zapisano"); }

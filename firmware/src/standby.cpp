@@ -20,8 +20,8 @@ bool standbyDark() { sbCfg(); return sb.scr == "off"; }
 
 static inline void pa(int x, int y, RGB c, float a) { a = constrain(a, 0.0f, 1.0f); px(x, y, RGB{uint8_t(c.r * a), uint8_t(c.g * a), uint8_t(c.b * a)}); }
 // to samo co sbFrame() w panelu: 8 ekranów czuwania, bardzo przygaszonych
-void standbyDraw() {
-  sbCfg(); gClear(); const RGB O{240,140,20}; float s = millis() / 1000.0f; int cx = W / 2; const String& k = sb.scr;
+void standbyDraw(const String& force) {
+  sbCfg(); gClear(); const RGB O{240,140,20}; float s = millis() / 1000.0f; int cx = W / 2; const String& k = force.length() ? force : sb.scr;
   if (k == "pixel") { float a = powf((sinf(s * PI * 0.8f) + 1) / 2, 1.6f); int X = W - 6, Y = 58;
     for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float e = constrain(1.6f + 0.5f - sqrtf(x * x + y * y), 0.0f, 1.0f); if (e > 0) pa(X + x, Y + y, O, (0.12f + 0.88f * a) * e); } }
   else if (k == "breath") { float a = (sinf(s * 1.6f) + 1) / 2; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) pa(cx + dx, 32 + dy, O, (dx || dy ? 0.35f : 1) * (0.12f + 0.88f * a)); }

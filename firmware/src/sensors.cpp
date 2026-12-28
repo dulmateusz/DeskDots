@@ -1,6 +1,6 @@
-// Czujniki: wykrywane same na złączu STEMMA QT (I2C) + czujnik ruchu na pinie + Home Assistant
+// Czujniki: wykrywane same na złączu STEMMA QT (I2C) + czujnik ruchu na pinie
 //  SHT40 (0x44) temperatura/wilgotność · BH1750 (0x23) światło · SCD40/41 (0x62) CO2+temp+wilg.
-//  PIR albo LD2410C: wyjście OUT na pinie A0 albo UART (TX/RX, 256000 bodów) z odległością · Home Assistant: odczyt encji przez REST API
+//  PIR albo LD2410C: wyjście OUT na pinie A0 albo UART (TX/RX, 256000 bodów) z odległością
 #include "app.h"
 #include <Wire.h>
 #include <HTTPClient.h>
@@ -89,17 +89,6 @@ static void pickRoom() {
   int k = !strcmp(src, "scd") ? 1 : !strcmp(src, "bme") ? 2 : 0; if (isnan(T3[k])) for (k = 0; k < 3 && isnan(T3[k]); k++) {}
   if (k < 3) { sens.t = T3[k]; sens.h = H3[k]; }
 }
-static void readHa() {
-  if (!cfg.haUrl.length() || !cfg.haToken.length() || WiFi.status() != WL_CONNECTED) { sens.ha = false; return; }
-  String l = cfg.haEnt + ","; int n = 0; bool any = false;
-  while (n < 4 && l.length()) { int p = l.indexOf(','); String e = l.substring(0, p); e.trim(); l = l.substring(p + 1); if (!e.length()) continue;
-    HTTPClient h; h.begin(cfg.haUrl + "/api/states/" + e); h.addHeader("Authorization", "Bearer " + cfg.haToken); h.setTimeout(4000);
-    if (hGET(h, "Home Assist.") == 200) { JsonDocument d; if (!hJson(h, d)) { any = true;
-        sens.haName[n] = d["attributes"]["friendly_name"] | e.c_str(); sens.haVal[n] = String((const char*)(d["state"] | "?")) + String((const char*)(d["attributes"]["unit_of_measurement"] | ""));
-        if (!sens.sht && !sens.scd && !sens.bme && e.indexOf("temperature") >= 0) sens.t = String((const char*)(d["state"] | "")).toFloat(); n++; } }
-    h.end(); }
-  sens.ha = any; sens.haN = n;
-}
 // ---- LD2410C: polecenia konfiguracyjne (ramka FD FC FB FA | długość | polecenie | dane | 04 03 02 01) ----
 static void ldCmd(uint16_t cmd, const uint8_t* d = nullptr, uint8_t n = 0) {
   uint8_t h[] = {0xFD, 0xFC, 0xFB, 0xFA, (uint8_t)(n + 2), 0, (uint8_t)(cmd & 0xFF), (uint8_t)(cmd >> 8)}; Serial1.write(h, 8);
@@ -156,7 +145,7 @@ static void readLd() {
   }
 }
 void sensorsLoop() {
-  static uint32_t tI2c = 0, tHa = 0; uint32_t m = millis();
+  static uint32_t tI2c = 0; uint32_t m = millis();
   if (cfg.motion == "ld2410u") { readLd();
     if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
   else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
@@ -173,13 +162,12 @@ void sensorsLoop() {
       if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
           notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", "INA260", true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
       else low = 0; } }
-  if (m - tHa > 60000 || !tHa) { tHa = m; readHa(); }
 }
 String sensorsJson() {
   JsonDocument d;
   d["ina"] = sens.ina; if (sens.ina) { d["pw"] = roundf(sens.pw * 100) / 100; d["vbus"] = roundf(sens.vbus * 1000) / 1000; d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
-  if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot; d["ha"] = sens.ha;
+  if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)sens.lux;
   if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
@@ -191,6 +179,5 @@ String sensorsJson() {
   if (!isnan(sens.ax)) { d["ax"] = roundf(sens.ax * 10) / 10; d["ay"] = roundf(sens.ay * 10) / 10; d["az"] = roundf(sens.az * 10) / 10; d["tapAgo"] = sens.tapAt ? (long)((millis() - sens.tapAt) / 1000) : -1; d["upside"] = upsideDown; }
   if (sens.prox >= 0) d["prox"] = sens.prox; if (sens.gestAt) { d["gest"] = sens.gest; d["gestAgo"] = (millis() - sens.gestAt) / 1000; }
   if (sens.ldCal >= 0) d["ldCal"] = sens.ldCal; d["moveAgo"] = (millis() - sens.lastMove) / 1000;
-  JsonArray a = d["haEnt"].to<JsonArray>(); for (int i = 0; i < sens.haN; i++) { JsonObject o = a.add<JsonObject>(); o["n"] = sens.haName[i]; o["v"] = sens.haVal[i]; }
   String s; serializeJson(d, s); return s;
 }

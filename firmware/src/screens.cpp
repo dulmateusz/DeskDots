@@ -310,19 +310,23 @@ static void sBoot() {
       else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < y || ay >= y1) px(ax, ay, RGB{90,90,96}); } } } }
     if (st == "scan" && ph < 1) for (int yy = 0; yy < H; yy++) { px(sx, yy, RGB{255,200,60}); px(sx - 1, yy, RGB{120,90,20}); } }
   if (one()) { if (st != "logo") text3C("BY MOWMIMEJT", W / 2, y1 + 6, GRY); } else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
-  rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = String(FW_VERSION).substring(0, 9); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
+  rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = FW_VERSION; if (one()) v = v.substring(0, 14); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
 }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
-static void sLink(bool ok) {   // łączenie i połączono – ten sam układ, zmienia się napis, kolor i dolny wiersz
-  int ph = ok ? 4 : (t / 350) % 5, cx = one() ? 32 : 24, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : CY; wifiArcs(cx, cy, one() ? 20 : 22, ph, c1);
-  String host = cfg.host + ".local", head = ok ? T("POŁĄCZONO","CONNECTED") : T("ŁĄCZENIE","CONNECTING"), dots = ""; if (!ok) for (int i = 0; i < (t / 400) % 4; i++) dots += ".";
-  if (one()) { textC(head, 32, 38, 1, ok ? GRN : WHT); text3C(ok ? host : cfg.ssid.substring(0, 15), 32, 50, ok ? WHT : GRY); return; }
-  int c = RF(), w = rwF(); String wide = String(T("POŁĄCZONO","CONNECTED")) + "..."; int k = fitK(wide, 2, w);
-  text(head + dots, c - tw(ok ? head : head + "...", k) / 2, 10, k, ok ? GRN : WHT);
-  textC(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), c, 34, 1, GRY); String b = ok ? host : fitT(cfg.ssid, w);
-  if (tw(b, 1) <= w) textC(b, c, 46, 1, CY); else text3C(b, c, 47, CY);
+static String fit3(String s, int w);
+static void sLink(int st) {   // 0 łączenie, 1 połączono, 2 rozłączono – ten sam układ i wielkość napisów, zmienia się tekst i kolor
+  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cx = 32, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : lost ? RED : CY, hc = ok ? GRN : lost ? RED : WHT; wifiArcs(cx, cy, one() ? 20 : 22, ph, c1);
+  if (lost) line(cx - 14, cy - 20, cx + 14, cy - 1, RED, 2);
+  String host = cfg.host + ".local", ss = cfg.ssid, head = ok ? T("POŁĄCZONO","CONNECTED") : lost ? T("ROZŁĄCZONO","DISCONNECTED") : T("ŁĄCZENIE","CONNECTING"), dots = ""; ss.toUpperCase(); if (!st) for (int i = 0; i < (t / 400) % 4; i++) dots += ".";
+  if (one()) { if (tw(head, 1) <= 62) textC(head, 32, 38, 1, hc); else text3C(head, 32, 39, hc); text3C(ok ? host : fit3(ss, 62), 32, 50, ok ? WHT : GRY); return; }
+  int c = RF(), w = rwF();
+  if (twM(head + (st ? "" : "...")) <= w) textM(head + dots, c - twM(st ? head : head + "...") / 2, 11, hc);
+  else if (tw(head, 1) <= w) text(head + (tw(head + "...", 1) <= w ? dots : String("")), c - tw(head, 1) / 2, 12, 1, hc); else text3C(head, c, 13, hc);
+  text3C(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), c, 30, GRY); String b = ok ? host : ss;
+  if (tw(b, 1) <= w) textC(b, c, 40, 1, CY); else text3C(fit3(b, w), c, 41, CY);
+  if (lost) text3C(w < 72 ? T("PONAWIAM...","RECONNECTING") : T("PONAWIAM ŁĄCZENIE","RECONNECTING"), c, 55, GRY);
 }
-static void sWait() { sLink(false); }
+static void sWait() { sLink(0); }
 static void sAp() {
   String url = "WIFI:T:nopass;S:" + apSsid + ";;";
   if (one()) { if ((t / 4000) % 2) qrDraw(url, 7, 7, 2);
@@ -333,7 +337,7 @@ static void sAp() {
   if (tw(apSsid, 1) <= w) textC(apSsid, c, 30, 1, WHT); else text3C(apSsid, c, 31, WHT);
   text3C(String(T("STRONA","PAGE")) + ":", c, 44, GRY); textC("192.168.4.1", c, 52, 1, CY);
 }
-static void sOk() { sLink(true); }
+static void sOk() { sLink(1); }
 static void sReset() {
   float ph = (t % 4000) / 4000.0f; int cx = one() ? 32 : 32, cy = one() ? 22 : 32, r = one() ? 14 : 18; const RGB dim{60,45,10};
   for (int a = 0; a < 300; a += 4) { float q = (a - 90 + ph * 360) * PI / 180; for (int d = 0; d < 2; d++) px(lroundf(cx + cosf(q) * (r - d)), lroundf(cy + sinf(q) * (r - d)), a < 300 * ph + 60 ? AMB : dim); }
@@ -397,18 +401,12 @@ static void hDesk() {
   uint32_t ago = (millis() - sens.lastMove) / 60000; text3C(T("RUCH ","MOTION ") + String(ago) + T(" MIN TEMU"," MIN AGO"), W / 2, 40, GRY);
   if (cfg.offAfter) text3C(T("WYGASZANIE PO ","OFF AFTER ") + String(cfg.offAfter) + " MIN", W / 2, 52, SOFT);
 }
-static void hHa() {
-  if (!sens.ha || !sens.haN) { textC("HOME ASSISTANT", W / 2, 18, 1, GRY); text3C(T("NIE POŁĄCZONO","NOT CONNECTED"), W / 2, 34, SOFT); return; }
-  int n = min(sens.haN, one() ? 3 : 4), rh = 60 / n;
-  for (int i = 0; i < n; i++) { String a = sens.haName[i]; a.toUpperCase(); text3(a.substring(0, W / 8), 3, 4 + i * rh, GRY);
-    String v = sens.haVal[i]; text(v, W - 3 - tw(v, 1), 3 + i * rh, 1, WHT); }
-}
 // ---------- POWIADOMIENIA: jednorazowe, na czas z ustawień, ważne przed zwykłymi ----------
 // rodzaj "grupa.id" jak w panelu (sens.co2, access.door, protect.ring, net.wan, sys.upd…)
 struct Ntf { String title, text, kind, src; bool imp; };
 static Ntf nQ[4]; static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,net.wan,net.ap,protect.ring,access.doorl,access.denied,sys.wifioff,sys.sensor,";
-static bool ntEnabled(const String& k) { JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; return l.indexOf("," + k + ",") >= 0; }
+static bool ntEnabled(const String& k) { { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; return l.indexOf("," + k + ",") >= 0; }
 static bool nightNow() { return nightActive(); }
 static void ntStart(const Ntf& n) { nCur = n; int sec = constrain((int)(X()["uniDur"] | 10), 3, 120); nUntil = millis() + sec * 1000UL; }
 bool ntForce = false;   // „Pokaż” w panelu – także gdy rodzaj jest wyłączony albo trwa cisza
@@ -675,7 +673,7 @@ static void hCommute() {   // dojazd do pracy: 1 osoba na środku, 2–4 osoby w
   if (!n) { textC(T("USTAW DOJAZDY","SET COMMUTE"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
   bool key = commuteHasKey(); RGB IC = {200,200,210};
   auto col = [](Commute& p) { int l = p.m - p.norm; return l > 8 ? RED : l > 3 ? AMB : GRN; };
-  auto val = [&](Commute& p) -> String { if (!key) return T("KLUCZ?","KEY?"); if (p.err.length()) return p.err; if (!p.active) return "--"; if (!p.ok) return "..."; return String(p.m) + " MIN"; };
+  auto val = [&](Commute& p) -> String { if (!key) return T("KLUCZ?","KEY?"); if (p.err.length()) return p.err; if (!p.active && !(p.ok && previewId == "h_commute")) return previewId == "h_commute" ? "..." : "--"; if (!p.ok) return "..."; return String(p.m) + " MIN"; };
   auto bar = [&](Commute& p, int y, int th) { if (!p.ok) return; int bw = W - 8; rect(4, y, bw, th, mixc(GRN, BLK, .55f)); rect(4, y, min(bw, bw * p.m / (p.norm * 2)), th, col(p)); };
   auto modeTx = [](Commute& p) -> String { return p.mode == "bus" ? T("KOMUNIKACJĄ","TRANSIT") : p.mode == "bike" ? T("ROWEREM","BY BIKE") : T("AUTEM","BY CAR"); };
   if (one()) { Commute& p = COM[idx[(t / 4000) % n]]; text3C(T("DOJAZD","COMMUTE"), 32, 3, SOFT); cIcon(p.ic, 4, 17, IC); text3(p.n, 22, 17, GRY); String v = val(p);
@@ -730,11 +728,11 @@ static const char* D_MAIN[] = {"clock","date","world","week","doy","season"};   
 static const char* D_WX[]   = {"wx","wxmm","tmrw","feels","rain","wind"};
 static const char* D_SKY[]  = {"sun","moon","uv","air","press","lux"};
 static const char* D_SENS[] = {"room","hum","co2","voc","press","lux"};
-static const char* D_HOME[] = {"power","who","door","garage","trash","pomo"};
+static const char* D_HOME[] = {"trash","commute","room","hum","who","pomo"};
 static const char* D_EVT[]  = {"event","tomorrow","bday","xmas","ny","trade"};
 static const char* D_FIN[]  = {"fx:0","fx:1","fx:2","gold","btc","eth"};
 static const char* D_NET[]  = {"net","wifi","ping","speed","ip","uptime"};
-static const char* D_UNI[]  = {"clients","aps","cam","door","who","net"};
+static const char* D_UNI[]  = {"clients","aps","cam","who","net","speed"};
 static const char* D_COM[]  = {"dep","dep:1","dep:2","commute","commute","clock"};
 // gotowy dashboard: układ domyślny albo Twoja zmiana z panelu (dashR_<id>, ten sam format co własne)
 static void dashReady(const char* id, const char** def) { String k = String("dashR_") + id; String v = X()[k] | ""; if (v.length()) dashAutoK(k.c_str(), ""); else dashDraw(def); }
@@ -804,7 +802,6 @@ static void hRadar() {
 #include "screens_misc.inc"
 #include "screens_uni.inc"
 #include "screens_sport.inc"
-#include "screens_ha.inc"
 #include "screens_soc.inc"
 #include "screens_tz.inc"
 #include "screens_extra.inc"
@@ -827,7 +824,7 @@ const Screen SCREENS[] = {
   {"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_dress","wx","Jak się ubrać","What to wear",wDress},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_snow","wx","Śnieg","Snow",wSnow},
   {"h_temp","sens","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","sens","Wilgotność w domu","Indoor humidity",hHum},
   {"h_co2","sens","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","sens","Światło","Light",hLight},
-  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
+  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
   {"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
   {"a_srv","car","Serwis auta","Car service",aSrv},{"a_ins","car","Ubezpieczenie","Insurance",aIns},{"a_insp","car","Przegląd techniczny","Inspection",aInsp},{"a_oil","car","Wymiana oleju","Oil change",aOil},
   {"a_km","car","Przebieg","Mileage",aKm},{"a_swap","car","Zmiana opon","Tyre change",aSwap},{"a_wash","car","Pogoda na myjnię","Car wash weather",aWash},{"a_frost","car","Szron na szybach","Frost on windows",aFrost},{"a_vign","car","Winiety","Vignettes",aVign},
@@ -934,8 +931,8 @@ static void ntCal() {
   ntCar(); ntFrostCar();
 }
 // ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
-static const char* VC_S = ",d_season,h_hum,h_press,h_window,h_power,h_parcel,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,h_alarm,h_vac,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
-static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,h_heat,h_doors,h_lights,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
+static const char* VC_S = ",d_season,h_hum,h_press,h_window,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
+static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
 static void vShiftCol(int x0, int x1, int sh) { if (!sh) return; for (int x = x0; x < x1; x++) {
     if (sh > 0) for (int y = H - 1; y >= 0; y--) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src < 0) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } }
     else for (int y = 0; y < H; y++) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src >= H) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } } } }
@@ -982,11 +979,12 @@ void screensLoop() {
   rssiSample();
   if (millis() >= nUntil && nQn) { ntStart(nQ[0]); for (int i = 1; i < nQn; i++) nQ[i - 1] = nQ[i]; nQn--; }
   if (!s && millis() < nUntil) { gClear(); nAlert(); currentId = "n_alert"; return; }
+  if (!s && previewId.startsWith("z_") && millis() < previewUntil) { standbyDraw(previewId.substring(2)); currentId = "z_sleep"; return; }   // podgląd ekranu czuwania
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   if (!s) {
-    static const Screen* rot[80]; int n = 0; bool skSp = false;
-    for (int a = 0; a <= (int)cfg.on.length() && n < 80; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
+    static const Screen* rot[260]; int n = 0; bool skSp = false;
+    for (int a = 0; a <= (int)cfg.on.length() && n < 260; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
       int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); a = b + 1;
       const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
       bool dup = false; for (int k = 0; k < n; k++) if (rot[k] == q) dup = true; if (dup) continue;

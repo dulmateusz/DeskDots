@@ -12,6 +12,7 @@ void disc(int cx, int cy, int r, RGB c);
 void ring(int cx, int cy, float r, RGB c);
 void line(float x0, float y0, float x1, float y1, RGB c, int th = 1);
 int  tw(const String& s, int k);
+int  twM(const String& s); void textM(const String& s, int x, int y, RGB c);   // krój pośredni 8×10, między 5×7 a 10×14
 void text(const String& s, int x, int y, int k, RGB c);
 void textC(const String& s, int cx, int y, int k, RGB c);
 int  fitK(const String& s, int maxk, int w);

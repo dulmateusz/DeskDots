@@ -80,11 +80,16 @@ void webBegin() {
   server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
     for (int i = 0; i < calN; i++) { time_t s = (time_t)calEv[i].dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); String n = calEv[i].o; n.replace("\"", "'");
       o += String(i ? "," : "") + "{\"n\":\"" + n + "\",\"d\":\"" + b + "\",\"k\":\"" + calEv[i].k + "\"}"; } r->send(200, "application/json", o + "]"); });
+  server.on("/api/commute/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); commuteForce(); r->send(200, "application/json", "{\"busy\":true}"); });
+  server.on("/api/commute/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", commuteStatus()); });
   server.on("/api/unifi/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uniForce(); r->send(200, "application/json", "{\"busy\":true}"); });
-  server.on("/api/unifi/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", String("{\"ok\":") + (uni.ok ? "true" : "false") + ",\"busy\":" + (uni.busy ? "true" : "false") + ",\"err\":\"" + uni.err + "\",\"clients\":" + uni.clients + ",\"dev\":" + uni.dev + "}"); });
+  server.on("/api/unifi/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", uniStatus()); });
   server.on("/api/trash/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", trashStatusJson()); });
   server.on("/api/sensors/rescan", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sensorsBegin(); r->send(200, "application/json", sensorsJson()); });
-  // powiadomienie z zewnątrz (UniFi Alarm Manager, HA, skrypt): POST /api/notify?k=TOKEN  {"title":"…","text":"…"}
+  // powiadomienie z zewnątrz (UniFi Alarm Manager, skrypt): POST /api/notify?k=TOKEN  {"title":"…","text":"…"}
+  // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”); musi być przed /api/notify, bo tamten łapie też podścieżki
+  server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
+    String k = d["kind"] | "protect.bell"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   server.on("/api/notify", HTTP_POST, [](AsyncWebServerRequest* r) {
     uint8_t m[6]; WiFi.macAddress(m); char tk[8]; snprintf(tk, sizeof tk, "%02x%02x%02x", m[3], m[4], m[5]);
     if (!r->hasParam("k") || r->getParam("k")->value() != tk) { r->send(403, "application/json", "{\"ok\":false}"); return; }
@@ -93,9 +98,6 @@ void webBegin() {
     String kind = d["kind"] | ""; if (!kind.length()) kind = notifyGuessKind(ti + " " + tx2);   // {"kind":"access.door"} albo zgadnięte z alarmu UniFi
     String src = d["src"] | (d["alarm"].is<JsonObject>() ? "UNIFI" : ""); notifyShow(ti, tx2, kind, src, d["important"] | false);
     r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
-  // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”)
-  server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
-    String k = d["kind"] | "protect.bell"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
   server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
@@ -131,7 +133,7 @@ void webBegin() {
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
   auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
-  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN);
+  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt1.webp", NT1, NT1_LEN); thumb("/nt2.webp", NT2, NT2_LEN); thumb("/nt3.webp", NT3, NT3_LEN);
   server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
   server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });

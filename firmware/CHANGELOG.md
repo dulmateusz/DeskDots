@@ -1,5 +1,17 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1418.001
+- Usunięta integracja Home Assistant razem z jej ekranami i powiadomieniami oraz ekrany TikTok, Instagram, X i LinkedIn, które brały dane tylko z niej. Kod jest zachowany na gałęzi `home-assistant`.
+- Powiadomienia i Ekrany wyglądają tak samo: ikony grup, miniatury albo lista, koła zębate, włączniki grup oraz przyciski rozwijania i zaznaczania wszystkiego.
+- Symulacje i podgląd powiadomień działają na urządzeniu (zapytanie trafiało pod zły adres).
+- UniFi: wynik sprawdzenia pokazuje, co jest połączone, i sprzęt w grupach. Dane są pobierane zawsze, gdy UniFi jest podłączone, a pojedynczy błąd nie kasuje ekranów. Łącze internetu z czytelnymi jednostkami.
+- Dojazd do pracy: „Zapisz i sprawdź” z wynikiem dla każdej osoby. Podgląd działa też poza ustawionymi godzinami.
+- Klucze: widać, ile znaków wpisano i czy klucz jest zapisany, a „Pokaż” odsłania wpisany tekst. Nieudany zapis jest zgłaszany jako błąd.
+- Łączenie, Połączono i Rozłączono mają jeden układ i nową czcionkę pośredniej wielkości.
+- Podgląd ekranów czuwania pokazuje się także na wyświetlaczu.
+- Start: strzałka „sprawdź aktualizacje” na kafelku Wersja. Pełny numer wersji na ekranie startowym.
+- Ustawienia: „Motyw i przejścia” jako osobna karta pod trybem nocnym, „Ekrany uruchomienia” w Aktualizacji pod ekranem aktualizacji.
+
 ## 26.002812.1338.001
 - Język na wyświetlaczu zapisuje się od razu po kliknięciu. „Ustawienia ekranów” otwierają się zawsze na pierwszej karcie.
 - Okno z hasłem pokazuje się tylko wtedy, gdy hasło jest naprawdę ustawione. Gdy urządzenie chwilowo nie odpowiada, panel czeka na połączenie.

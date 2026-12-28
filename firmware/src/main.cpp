@@ -38,7 +38,8 @@ static void applyBrightness() {
   if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } return; }
   if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) b = cfg.nightBri;
-  if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
+  if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : max(3, min((int)cfg.nightBri, 20));
+  else if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
   if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
 }
@@ -59,7 +60,7 @@ void setup() {
 }
 void loop() {
   static uint32_t lastFrame = 0;
-  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); homeLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); pingLoop(); }
+  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); pingLoop(); }
   if (millis() - lastFrame >= 40) { lastFrame = millis(); applyBrightness(); screensLoop(); displayFlush(); }
   delay(1);
 }

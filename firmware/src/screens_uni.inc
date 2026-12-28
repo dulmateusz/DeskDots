@@ -1,5 +1,5 @@
 // ======================= UniFi Network (Integration API) + WiFi dla gości =======================
-static void uniWait() { String e = uni.err; bool nk = !(X()["uniUrl"] | "")[0]; textC("UNIFI", W / 2, 16, 2, CY); text3C(nk ? T("PODŁĄCZ W PANELU: CZUJNIKI → UNIFI","CONNECT IN PANEL: SENSORS → UNIFI") : e.length() ? String(T("BŁĄD ","ERROR ")) + e : String(T("ŁĄCZĘ...","CONNECTING...")), W / 2, 40, GRY); }
+static void uniWait() { String e = uni.err; bool nk = !(X()["uniKey"] | "")[0] || (!(X()["uniUrl"] | "")[0] && strcmp(X()["uniMode"] | "local", "cloud")); textC("UNIFI", W / 2, 16, 2, CY); text3C(nk ? T("PODŁĄCZ W PANELU: CZUJNIKI → UNIFI","CONNECT IN PANEL: SENSORS → UNIFI") : e.length() ? String(T("BŁĄD ","ERROR ")) + e : String(T("ŁĄCZĘ...","CONNECTING...")), W / 2, 40, GRY); }
 static void houseB(int cx, int by) { for (int j = 0; j < 10; j++) rect(cx - j - 1, by - 26 + j, 2 * j + 3, 1, RGB{90,140,200}); rect(cx - 9, by - 16, 19, 14, RGB{70,110,160}); rect(cx - 2, by - 9, 5, 7, BLK); }
 static void scrollText(const String& s, int x0, int x1, int y, int k, RGB c) {   // przewija, gdy się nie mieści
   int w = tw(s, k), room = x1 - x0; if (w <= room) { textC(s, (x0 + x1) / 2, y, k, c); return; }

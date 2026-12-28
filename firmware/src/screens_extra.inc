@@ -29,24 +29,20 @@ static void tTwo() { Deps* S2[2] = {&deps, &deps2}; if (!deps.ok) { depEmpty(0);
     for (int i = 0; i < D.n && r < 4; i++) { int m = (D.d[i].at - now_) / 60; if (m < 0) continue; int y = 12 + r * 12; String l = D.d[i].line, mm = String(m) + "'"; text(l, x0 + 3, y, 1, isRail(l) ? RGB{90,180,255} : WHT); text(mm, x0 + cw - 3 - tw(mm, 1), y, 1, m <= 2 ? AMB : GRN);
       int room = cw - tw(mm, 1) - tw(l, 1) - 12; if (room > 12) text3(fit3(D.d[i].dest, room), x0 + tw(l, 1) + 6, y + 1, GRY); r++; }
     if (k) for (int y = 4; y < 60; y += 3) px(x0, y, DIM); } }
-static void uWan() { if (!uni.ok) { uniWait(); return; } if (!uwan.ok) { info(T("ŁĄCZE","INTERNET"), GRY, icWifi, "--", GRY, T("BRAK STATYSTYK BRAMY","NO GATEWAY STATS"), WHT, T("POTRZEBNA NOWSZA WERSJA UNIFI","NEWER UNIFI NEEDED"), GRY); return; }
-  String d = nf(uwan.rx, uwan.rx < 10 ? 1 : 0), u = nf(uwan.tx, uwan.tx < 10 ? 1 : 0);
-  if (one()) { textC("WAN OK", 32, 3, 1, GRN); arrow(10, 16, false, 6, CY); textC(d, 36, 15, 1, WHT); arrow(10, 30, true, 6, AMB); textC(u, 36, 29, 1, WHT); text3C("MB/S", 32, 46, GRY); return; }
-  int cw = W / (cfg.panels == 3 ? 3 : 2); const char* N[2] = {T("POBIERANIE","DOWNLOAD"), T("WYSYŁANIE","UPLOAD")}; String V[2] = {d, u}; RGB C[2] = {CY, AMB};
-  for (int i = 0; i < 2; i++) { int cx = cw * i + cw / 2; textC(N[i], cx, 3, 1, GRY); arrow(cx - 22, 18, i == 1, 7, C[i]); textC(V[i], cx + 6, 15, 2, WHT); text3C("MB/S", cx, 38, GRY); }
-  if (cfg.panels == 3) { textC(T("BRAMA","GATEWAY"), 160, 3, 1, GRY); textC(String((int)uwan.cpu) + "% CPU", 160, 16, 1, WHT); textC(String((int)uwan.mem) + "% RAM", 160, 28, 1, WHT); text3C(String(uwan.upt / 86400) + T(" DNI PRACY"," DAYS UP"), 160, 40, GRN); } }
+static String mbps(float v) { return v >= 100 ? nf(v, 0) : v >= 1 ? nf(v, 1) : nf(v * 1000, 0); }   // Mb/s, a poniżej 1 – kb/s
+static const char* mbu(float v) { return v >= 1 ? "MBIT/S" : "KBIT/S"; }
+static void uWan() { if (!uni.ok) { uniWait(); return; }
+  if (!uwan.ok) { bool cl = !strcmp(X()["uniMode"] | "local", "cloud"); info(T("ŁĄCZE","INTERNET"), GRY, icWifi, "--", GRY, cl ? T("RUCH TYLKO Z KONSOLI W SIECI","TRAFFIC NEEDS LOCAL CONSOLE") : T("BRAK DANYCH Z BRAMY","NO GATEWAY DATA"), WHT, "", GRY); return; }
+  float V[2] = {uwan.rx, uwan.tx}; RGB C[2] = {CY, AMB};
+  if (one()) { text3C(T("RUCH TERAZ","TRAFFIC NOW"), 32, 3, GRY); for (int i = 0; i < 2; i++) { arrow(9, 16 + i * 23, i == 1, 6, C[i]); textC(mbps(V[i]), 38, 14 + i * 23, 1, WHT); text3C(mbu(V[i]), 38, 24 + i * 23, GRY); } return; }
+  int cw = W / (cfg.panels == 3 ? 3 : 2); const char* N[2] = {T("POBIERANIE","DOWNLOAD"), T("WYSYŁANIE","UPLOAD")};
+  for (int i = 0; i < 2; i++) { int cx = cw * i + cw / 2; String v = mbps(V[i]); int k = tw(v, 2) <= cw - 6 ? 2 : 1; text3C(N[i], cx, 3, GRY); arrow(cx, 13, i == 1, 6, C[i]); textC(v, cx, 25, k, WHT); text3C(mbu(V[i]), cx, 43, GRY); }
+  if (cfg.panels == 3) { text3C(T("BRAMA","GATEWAY"), 160, 3, GRY); textC("CPU " + String((int)uwan.cpu) + "%", 160, 14, 1, WHT); textC("RAM " + String((int)uwan.mem) + "%", 160, 27, 1, WHT); long dd = uwan.upt / 86400; text3C(String(T("DZIAŁA ","UP ")) + (dd ? String(dd) + (dd == 1 ? T(" DZIEŃ"," DAY") : T(" DNI"," DAYS")) : String(uwan.upt / 3600) + " H"), 160, 43, GRN); }
+  text3C(T("RUCH W TEJ CHWILI","TRAFFIC RIGHT NOW"), cw, 54, SOFT); }
 static void camI(int cx, int cy) { rect(cx - 10, cy - 6, 16, 12, WHT); for (int j = 0; j < 8; j++) rect(cx + 6, cy - j / 2, 1, j + 1, WHT); disc(cx - 2, cy, 3, BLK); }
-static void uCams() { if (!uni.ok) { uniWait(); return; } if (!uwan.cam) { info(T("KAMERY","CAMERAS"), GRY, camI, "--", GRY, T("BRAK KAMER PROTECT","NO PROTECT CAMERAS"), WHT, "", GRY); return; }
+static void uCams() { if (!uni.ok) { uniWait(); return; } if (!uwan.cam) { info(T("KAMERY","CAMERAS"), GRY, camI, "--", GRY, T("BRAK KAMER PROTECT","NO PROTECT CAMERAS"), WHT, T("SPRAWDŹ W PANELU: UNIFI","CHECK IN PANEL: UNIFI"), GRY); return; }
   bool all = uwan.camOn == uwan.cam; String off; for (int i = 0; i < min(uwan.cam, 6); i++) if (!uwan.camUp[i]) { off = uwan.camName[i]; break; }
-  info(T("KAMERY PROTECT","PROTECT CAMERAS"), GRY, camI, String(uwan.camOn) + "/" + String(uwan.cam), all ? GRN : RED, all ? String(T("WSZYSTKIE NAGRYWAJĄ","ALL RECORDING")) : String(T("ROZŁĄCZONA: ","OFFLINE: ")) + off, all ? WHT : RED, "UNIFI PROTECT", GRY); }
-static void socHa(int i, const char* nm, RGB c, const char* what) { HaE& e = home.soc[i]; if (!e.id.length()) { info(nm, c, nullptr, "--", GRY, T("CZUJNIK Z HOME ASSISTANT","SENSOR FROM HOME ASSISTANT"), WHT, T("MEDIA → INNE SERWISY","MEDIA → OTHER SERVICES"), GRY); return; }
-  static float day0[4] = {NAN, NAN, NAN, NAN}; static int dayOf[4] = {-1, -1, -1, -1}; float v = e.st.toFloat(); if (dayOf[i] != now.tm_yday && v > 0) { dayOf[i] = now.tm_yday; day0[i] = v; }
-  float dv = isnan(day0[i]) ? 0 : v - day0[i]; String big = v >= 100000 ? nf(v / 1000, 1) + "K" : nf(v, 0);
-  info(nm, c, icChart, big, WHT, what, GRY, dv != 0 ? (dv > 0 ? "+" : "") + nf(dv, 0) + T(" DZIŚ"," TODAY") : String(""), dv >= 0 ? GRN : RED); }
-static void mTt() { socHa(0, "TIKTOK", RGB{255,40,90}, T("OBSERWUJĄCYCH","FOLLOWERS")); }
-static void mIg() { socHa(1, "INSTAGRAM", RGB{225,70,160}, T("OBSERWUJĄCYCH","FOLLOWERS")); }
-static void mX() { socHa(2, "X", WHT, T("OBSERWUJĄCYCH","FOLLOWERS")); }
-static void mLi() { socHa(3, "LINKEDIN", RGB{40,120,200}, T("KONTAKTÓW","CONNECTIONS")); }
+  info(T("KAMERY PROTECT","PROTECT CAMERAS"), GRY, camI, String(uwan.camOn) + "/" + String(uwan.cam), all ? GRN : RED, all ? String(T("WSZYSTKIE POŁĄCZONE","ALL CONNECTED")) : String(T("ROZŁĄCZONA: ","OFFLINE: ")) + off, all ? WHT : RED, "UNIFI PROTECT", GRY); }
 static void nUpd2() { if (String(X()["updUrl"] | "") == "off") { nUpd(); return; }
   info(T("AKTUALIZACJA","UPDATE"), GRY, icShield, ext.updNew ? T("JEST NOWA","NEW VERSION") : T("AKTUALNA","UP TO DATE"), ext.updNew ? AMB : GRN, ext.updNew ? ext.updVer : String(FW_VERSION), WHT,
     ext.updErr.length() ? String(T("BŁĄD ","ERROR ")) + ext.updErr : String(T("SPRAWDZANE CO DOBĘ","CHECKED DAILY")), GRY); }

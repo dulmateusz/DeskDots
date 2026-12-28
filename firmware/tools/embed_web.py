@@ -12,6 +12,8 @@ with open(dst, "w") as f:
     f.write("};\n")
 with open(os.path.join(root, "src", "web_thumbs.h"), "w") as f:   # miniatury ekranow (tools/miniatury.py)
     f.write("// wygenerowane automatycznie z web/th*.webp\n#pragma once\n#include <Arduino.h>\n")
-    for n in (1, 2, 3):
-        b = open(os.path.join(root, "web", "th%d.webp" % n), "rb").read(); f.write("const size_t TH%d_LEN = %d;\nconst uint8_t TH%d[] PROGMEM = {" % (n, len(b), n) + ",".join(map(str, b)) + "};\n")
+    for p in ("th", "nt"):
+        for n in (1, 2, 3):
+            b = open(os.path.join(root, "web", "%s%d.webp" % (p, n)), "rb").read(); v = (p + str(n)).upper()
+            f.write("const size_t %s_LEN = %d;\nconst uint8_t %s[] PROGMEM = {" % (v, len(b), v) + ",".join(map(str, b)) + "};\n")
 print("DeskDots: panel WWW %d B (gzip)" % len(data))
