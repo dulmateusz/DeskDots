@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1027.001
+- Opcje: „Pokaż ekrany” przenosi do właściwej grupy na stronie Ekrany i ją rozwija (np. Internet → Połączenie); gdy opcja dotyczy kilku grup, każda ma swój przycisk.
+- Dziennik: przy braku połączenia zapisywana jest też wolna pamięć.
+
 ## 26.002812.1026.001
 - Start: bez przypomnień „do ustawienia” (np. o haśle) – pasek stanu pokazuje tylko problemy urządzenia; wyczyszczenie dziennika kasuje też stary błąd z paska.
 - Spotify: łączenie konta nie blokuje już panelu i pokazuje przyczynę błędu; okno logowania nie jest blokowane przez przeglądarkę, wpisane dane nie znikają, krótsza instrukcja.
