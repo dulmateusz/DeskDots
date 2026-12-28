@@ -136,7 +136,7 @@ static void fFuel() { const char* K[3] = {"PB95","ON","LPG"}; const char* KK[3] 
 // ---------- samoloty ----------
 static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; static const char* P[] = {"PN","PN-WSCH","WSCH","PD-WSCH","PD","PD-ZACH","ZACH","PN-ZACH"}; int i = ((int)lroundf(b / 45)) % 8; return en() ? N[i] : P[i]; }
 static void tPlane() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; }
-  int r = X()["plR"] | 15; if (!planes.n) { eF = true; info(T("NIEBO","THE SKY"), GRY, icPlane, T("PUSTO","EMPTY"), GRY, String(T("BRAK SAMOLOTÓW DO ","NO PLANES WITHIN ")) + r + " KM", WHT, "", GRY); return; }
+  int r = X()["plR"] | 40; if (!planes.n) { eF = true; info(T("NIEBO","THE SKY"), GRY, icPlane, T("PUSTO","EMPTY"), GRY, String(T("BRAK SAMOLOTÓW DO ","NO PLANES WITHIN ")) + r + " KM", WHT, "", GRY); return; }
   Plane& p = planes.p[0]; String rt = p.route, iata, city; if (rt.length()) { int a = rt.indexOf('|'), b = rt.indexOf('|', a + 1); iata = rt.substring(0, a); city = rt.substring(a + 1, b); }
   String title = p.cs + (p.type.length() ? " · " + p.type : ""), big = iata.length() ? iata : p.cs;
   String l1 = nf(p.alt, 0) + " M" + (cfg.panels < 3 ? String("") : " · " + String(p.spd) + " KM/H"), l2 = nf(p.dist, 1) + " KM " + cdir(p.brg) + (city.length() && cfg.panels > 2 ? " · " + city : "");
@@ -147,7 +147,7 @@ static void tPlanes() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; } text
     if (one()) { String d = nf(p.dist, 0) + "KM"; text3(d, 62 - tw3(d), y, GRY); continue; }
     String a = nf(p.alt, 0) + " M", d = nf(p.dist, 1) + " KM"; text3(a, W / 2 - (cfg.panels > 2 ? 20 : 4), y, CY); text3(d, W - 2 - tw3(d), y, GRY);
     if (cfg.panels > 2 && p.type.length()) text3(p.type, 54, y, RGB{140,140,150}); } }
-static void tPlRadar() { int cx = one() ? 32 : 32, cy = 32, R = 29, r = X()["plR"] | 15;
+static void tPlRadar() { int cx = one() ? 32 : 32, cy = 32, R = 29, r = X()["plR"] | 40;
   ring(cx, cy, R, RGB{30,70,40}); ring(cx, cy, R / 2, RGB{20,50,30}); for (int i = -R; i <= R; i += 2) { px(cx + i, cy, RGB{20,45,28}); px(cx, cy + i, RGB{20,45,28}); }
   float sw = (t % 3000) / 3000.0f * 2 * PI; for (int d = 2; d < R; d++) px(cx + lroundf(sinf(sw) * d), cy - lroundf(cosf(sw) * d), RGB{40,140,70});
   rect(cx - 2, cy - 1, 5, 4, GRY); rect(cx - 1, cy - 2, 3, 1, GRY); px(cx, cy - 3, GRY); text3("N", cx - 1, 0, GRY);

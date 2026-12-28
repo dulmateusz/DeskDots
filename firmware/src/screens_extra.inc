@@ -33,7 +33,7 @@ static String mbps(float v) { return v >= 100 ? nf(v, 0) : v >= 1 ? nf(v, 1) : n
 static const char* mbu(float v) { return v >= 1 ? "MBIT/S" : "KBIT/S"; }
 static void uWan() { if (!uni.ok) { uniWait(); return; }
   if (!uwan.ok) { bool cl = !strcmp(X()["uniMode"] | "local", "cloud"); eF = true; info(T("ŁĄCZE","INTERNET"), GRY, icWifi, "--", GRY, cl ? T("RUCH TYLKO Z KONSOLI W SIECI","TRAFFIC NEEDS LOCAL CONSOLE") : T("BRAK DANYCH Z BRAMY","NO GATEWAY DATA"), WHT, "", GRY); return; }
-  float V[2] = {uwan.rx, uwan.tx}; RGB C[2] = {CY, AMB};
+  spdAt = millis() | 1; float V[2] = {uwan.rx, uwan.tx}; RGB C[2] = {CY, AMB};
   if (one()) { text3C(T("RUCH TERAZ","TRAFFIC NOW"), 32, 3, GRY); for (int i = 0; i < 2; i++) { arrow(9, 16 + i * 23, i == 1, 6, C[i]); textC(mbps(V[i]), 38, 14 + i * 23, 1, WHT); text3C(mbu(V[i]), 38, 24 + i * 23, GRY); } return; }
   int cw = W / (cfg.panels == 3 ? 3 : 2); const char* N[2] = {T("POBIERANIE","DOWNLOAD"), T("WYSYŁANIE","UPLOAD")};
   for (int i = 0; i < 2; i++) { int cx = cw * i + cw / 2; String v = mbps(V[i]); int k = tw(v, 2) <= cw - 6 ? 2 : 1; text3C(N[i], cx, 3, GRY); arrow(cx, 13, i == 1, 6, C[i]); textC(v, cx, 25, k, WHT); text3C(mbu(V[i]), cx, 43, GRY); }

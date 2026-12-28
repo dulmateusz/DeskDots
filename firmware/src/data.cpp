@@ -16,7 +16,7 @@ static uint32_t lastWx = 0, lastAir = 0, lastFx = 0; static bool fWx = false, fA
 void dataRefreshNow() { fWx = fAir = fFx = true; parseLocs(); wxNext = 0; }
 
 static bool getJson(const String& url, JsonDocument& doc, JsonDocument* filter = nullptr) {
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); bool https = url.startsWith("https");
+  WiFiClientSecure sc; HTTPClient http; sc.setInsecure(); sc.setHandshakeTimeout(12); bool https = url.startsWith("https");
   if (https) http.begin(sc, url); else http.begin(url);
   http.setTimeout(8000); int code = hGET(http, url.indexOf("air-quality") >= 0 ? "Powietrze" : url.indexOf("nbp") >= 0 ? "Kursy NBP" : url.indexOf("open-meteo") >= 0 ? "Pogoda" : "Odjazdy"); bool ok = false;
   if (code == 200) { DeserializationError e = filter ? hJson(http, doc, filter) : hJson(http, doc); ok = !e; if (e) devLog(2, "Dane", String("Nieczytelna odpowiedź serwera (") + e.c_str() + "): " + url.substring(0, 45)); }

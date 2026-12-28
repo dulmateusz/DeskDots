@@ -4,7 +4,7 @@
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 SportT sport[3]; int sportN = 0;
-static bool sget(const String& u, JsonDocument& d, JsonDocument& f) { HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); http.begin(sc, u); http.setTimeout(8000);
+static bool sget(const String& u, JsonDocument& d, JsonDocument& f) { WiFiClientSecure sc; HTTPClient http; sc.setInsecure(); sc.setHandshakeTimeout(12); http.begin(sc, u); http.setTimeout(8000);
   bool ok = hGET(http, "Sport") == 200 && !hJson(http, d, &f); http.end(); return ok; }
 static String up(const char* s) { String x = s ? s : ""; x.toUpperCase(); return x; }
 static time_t isoT(const char* s) {   // "2027-02-06T16:00:00" (UTC)

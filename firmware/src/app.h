@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.2317.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.0004.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -237,6 +237,6 @@ struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int
 extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
 // UniFi: łącze (z bramy) i kamery Protect
 struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int prot = 0, camOn = 0, cam = 0; String camName[12]; bool camUp[12] = {false}; };   // prot: kod HTTP z Protect
-struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; };   // 24 h, co 15 min
+struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; uint16_t dn[288] = {0}, up[288] = {0}; bool sp = false; };   // 24 h: opóźnienie co 15 min, ruch co 5 min (jednostka 20 kbit/s)
 struct UniTraf { float rx[60], tx[60]; uint32_t at[60]; int n = 0; };   // ostatnie próbki z czasem (millis)
-extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf, ulive;
+extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf, ulive; extern uint32_t spdAt; extern volatile uint32_t lvN, lvCh; extern volatile uint16_t lvEv;

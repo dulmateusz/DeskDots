@@ -11,7 +11,7 @@ static const char* PLSIDE[] = {"..W.........................","..WW.............
 static void plSide(int x, int y, int k, bool left) { for (int r = 0; r < 10; r++) for (int c = 0; PLSIDE[r][c]; c++) { char q = PLSIDE[r][c]; if (q == '.') continue; int cc = left ? 27 - c : c; rect(x + cc * k, y + r * k, k, k, q == 'W' ? RGB{220,220,228} : q == 'B' ? CY : q == 'R' ? AMB : RGB{130,130,140}); } }
 
 // powiadomienie: w pętli tylko, gdy najbliższy samolot jest bliżej niż plAl km
-static bool plNear() { return planes.ok && planes.n && planes.p[0].dist <= (float)constrain((int)(X()["plAl"] | 10), 1, 100); }
+static bool plNear() { return planes.ok && planes.n && planes.p[0].dist <= (float)constrain((int)(X()["plAl"] | 25), 1, 100); }
 static void tPlAlert() { if (plNo()) return; Plane& p = planes.p[0]; String r = plRt(0), big = r.length() ? r : p.cs; bool bl = (t / 600) % 2; const PlT* ty = plType(p.type);
   if (one()) { plSide(18, 4 + lroundf(sinf(t / 500.0f)), 1, sinf(p.trk * PI / 180) < 0); text3C(T("LECI SAMOLOT","PLANE OVERHEAD"), 32, 20, AMB); textC(big, 32, 29, 1, WHT); text3C(nf(p.dist, 1) + " KM " + cdir(p.brg), 32, 42, CY); text3C(nf(p.alt, 0) + " M", 32, 52, GRY); return; }
   plSide(4, 21 + lroundf(sinf(t / 500.0f)), 2, sinf(p.trk * PI / 180) < 0); int c = RF(), w = rwF(); String h = T("LECI SAMOLOT","PLANE OVERHEAD"); int x = c - (tw3(h) + 7) / 2; disc(x + 1, 6, 1, bl ? RED : RGB{90,20,20}); text3(h, x + 7, 4, AMB); int k = fitK(big, 2, w); textC(big, c, k == 2 ? 14 : 18, k, WHT);
@@ -24,9 +24,9 @@ static void tPlWin() { if (plNo()) return; Plane& p = planes.p[0]; int cx = 32, 
   if (one()) { textC(dn, 32, 42, 1, WHT); text3C(e + " · " + nf(p.dist, 0) + " KM", 32, 54, CY); return; } int c = RF(), w = rwF(); text3C(W > 128 ? T("SPÓJRZ W NIEBO NA","LOOK UP TO THE") : T("SPÓJRZ NA","LOOK"), c, 4, GRY); textC(dn, c, 14, fitK(dn, 2, w), AMB); text3C(e + (W > 128 ? T(" NAD HORYZONTEM"," ABOVE THE HORIZON") : T(" W GÓRĘ"," UP")), c, 34, CY); text3CW(p.cs + (p.type.length() ? " · " + p.type : String("")), w, c, 45, WHT); text3C(nf(p.dist, 1) + " KM · " + nf(p.alt, 0) + " M", c, 55, GRY); }
 
 // przekrój nieba: odległość i wysokość
-static void tPlAlt() { if (plNo()) return; int r = max(3, (int)(X()["plR"] | 15)), x0 = one() ? 8 : 18, x1 = W - 8, yb = 56; rect(0, yb + 1, W, 1, RGB{40,80,50}); rect(1, yb - 4, 6, 5, RGB{170,120,80}); for (int i = 0; i < 4; i++) rect(1 + i, yb - 5 - i, 6 - i * 2 > 0 ? 6 - i * 2 : 1, 1, RED);
+static void tPlAlt() { if (plNo()) return; int r = max(3, (int)(X()["plR"] | 40)), x0 = one() ? 8 : 18, x1 = W - 8, yb = 56; rect(0, yb + 1, W, 1, RGB{40,80,50}); rect(1, yb - 4, 6, 5, RGB{170,120,80}); for (int i = 0; i < 4; i++) rect(1 + i, yb - 5 - i, 6 - i * 2 > 0 ? 6 - i * 2 : 1, 1, RED);
   for (int k = 4; k <= 12; k += 4) { int y = yb - k * 50 / 13; for (int x = x0; x < W; x += 4) px(x, y, RGB{34,34,42}); if (!one()) text3(String(k) + "KM", 1, y - 2, RGB{80,80,90}); }
-  for (int i = planes.n - 1; i >= 0; i--) { Plane& p = planes.p[i]; int x = x0 + lroundf(min(1.0f, p.dist / r) * (x1 - x0)), y = constrain(yb - (int)lroundf(p.alt / 1000.0f * 50 / 13), 4, yb - 4); RGB c = i ? RGB{170,170,180} : AMB; plane(x, y, sinf(p.trk * PI / 180) >= 0 ? 90 : 270, 1, c); if (one() && i) continue; int tw_ = tw3(p.cs), tx = x + 8 + tw_ < W ? x + 8 : x - 8 - tw_; text3(p.cs, tx, y - 2, i ? RGB{110,110,120} : AMB); }
+  for (int i = planes.n - 1; i >= 0; i--) { Plane& p = planes.p[i]; int x = x0 + lroundf(min(1.0f, p.dist / r) * (x1 - x0)), y = constrain(yb - (int)lroundf(p.alt / 1000.0f * 50 / 13), 4, yb - 4); RGB c = i ? RGB{170,170,180} : AMB; plane(x, y, cosf((p.trk - p.brg) * PI / 180) > 0 ? 90 : 270, 1, c);   /* dziób w stronę domu = nadlatuje, od domu = oddala się */ if (one() && i) continue; int tw_ = tw3(p.cs), tx = x + 8 + tw_ < W ? x + 8 : x - 8 - tw_; text3(p.cs, tx, y - 2, i ? RGB{110,110,120} : AMB); }
   text3C(W > 128 ? String("0") : String(""), x0, 59, SOFT); String e = String(r) + " KM"; text3(e, W - 1 - tw3(e), 59, SOFT); text3(T("DOM","HOME"), 1, 59, SOFT); }
 
 // najbliższy, najwyższy, najszybszy

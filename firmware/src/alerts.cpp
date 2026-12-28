@@ -10,7 +10,7 @@ struct Im { String n; int lv = 1; time_t a = 0, b = 0; };
 static Im im[4], imN[4]; static int imC = 0, imNC = 0; static volatile bool run = false, rdy = false; static bool good = false; static String ter;
 static time_t lt(const char* s) { if (!s || strlen(s) < 16) return 0; struct tm q = {}; q.tm_year = atoi(s) - 1900; q.tm_mon = atoi(s + 5) - 1; q.tm_mday = atoi(s + 8); q.tm_hour = atoi(s + 11); q.tm_min = atoi(s + 14); q.tm_isdst = -1; return mktime(&q); }
 static void job(void*) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://danepubliczne.imgw.pl/api/data/warningsmeteo"); h.setTimeout(12000); good = false; imNC = 0;
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://danepubliczne.imgw.pl/api/data/warningsmeteo"); h.setTimeout(12000); good = false; imNC = 0;
   if (hGET(h, "IMGW") == 200) { JsonDocument f; for (const char* k : {"nazwa_zdarzenia","stopien","obowiazuje_od","obowiazuje_do","teryt"}) f[0][k] = true; JsonDocument d(&psB); DeserializationError e = hJson(h, d, &f); good = !e;   // brak ostrzeżeń = pusta lista
     for (JsonObject x : d.as<JsonArray>()) { if (imNC >= 4) break; bool my = false; for (JsonVariant q : x["teryt"].as<JsonArray>()) if (q.as<String>() == ter) { my = true; break; } if (!my) continue;
       Im& w = imN[imNC++]; w.n = x["nazwa_zdarzenia"] | "OSTRZEŻENIE"; w.lv = x["stopien"].as<String>().toInt(); if (w.lv < 1) w.lv = 1; w.a = lt(x["obowiazuje_od"] | ""); w.b = lt(x["obowiazuje_do"] | ""); } }

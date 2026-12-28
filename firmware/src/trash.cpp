@@ -50,7 +50,7 @@ struct NoBom { Stream& s; bool first = true;   // ecoharmonogram zaczyna odpowie
   int read() { int c = s.read(); if (first) { first = false; if (c == 0xEF) { s.read(); s.read(); c = s.read(); } } return c; }
   size_t readBytes(char* b, size_t n) { size_t k = 0; while (k < n) { int c = read(); if (c < 0) break; b[k++] = c; } return k; } };
 static bool ecoGet(const String& q, JsonDocument& d) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://ecoharmonogram.pl/api/api.php?" + q); h.setUserAgent("Mozilla/5.0 DeskDots"); h.setTimeout(15000);
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://ecoharmonogram.pl/api/api.php?" + q); h.setUserAgent("Mozilla/5.0 DeskDots"); h.setTimeout(15000);
   bool ok = false; if (hGET(h, "Śmieci") == 200) { NoBom r{h.getStream()}; ok = !deserializeJson(d, r); } h.end(); return ok; }
 static int ecoFrac(String n) { n = fold(n);
   if (n.indexOf("platn") >= 0) return -1; if (n.indexOf("zielon") >= 0) return 5; if (n.indexOf("bio") >= 0) return 1;
@@ -91,7 +91,7 @@ static bool runEco(int L) {   // jeden adres z EcoHarmonogramu
 
 static bool runGdynia() {        // jeden przebieg przez plik miasta dla wszystkich adresów w Gdyni (kolumny: dzielnica;uzup.;ulica;numer;…;10 = wielorodzinne, 106 = jednorodzinne)
   int want[8], nw = 0; for (int i = 0; i < jlN; i++) if (JL[i].c == "gdynia" && (jOnly < 0 ? !JL[i].lock : jOnly == i) && JL[i].s.length()) want[nw++] = i; if (!nw) return true;
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://waste.um.gdynia.pl/api/v1/schedule/export-csv"); h.setTimeout(20000);
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://waste.um.gdynia.pl/api/v1/schedule/export-csv"); h.setTimeout(20000);
   if (hGET(h, "Śmieci") != 200) { h.end(); jobMsg = "Serwer Gdyni nie odpowiada"; return false; }
   static const int FRG[] = {1, 0, 3, 2, 4, 5, 6, 7};   // BIO-kuchenne, pozostałości, papier, metale i tworzywa, szkło, BIO-zielone, gabaryty, popiół
   String fs[8], fn[8]; bool got[8] = {0}; int left = nw; for (int k = 0; k < nw; k++) { fs[k] = fold(JL[want[k]].s); fn[k] = fold(JL[want[k]].no); }

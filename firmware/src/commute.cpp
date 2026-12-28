@@ -11,14 +11,14 @@ bool comActive(const Commute& m) { struct tm q; if (!nowTm(&q)) return false; in
   return !m.wd || !dayOff(time(nullptr) - (m.from > m.till && h < m.till ? 86400 : 0)); }   // tylko dni robocze: po północy liczy się dzień, w którym okno się zaczęło
 bool comAny() { for (int i = 0; i < comN; i++) if (COM[i].n.length() && comActive(COM[i])) return true; return false; }
 
-static String ttKey() { Preferences p; p.begin("tt", true); String k = p.getString("k", ""); p.end(); return k; }
+static String ttKey() { if (cfg.extra.indexOf("\"ttDis\":true") >= 0) return ""; Preferences p; p.begin("tt", true); String k = p.getString("k", ""); p.end(); return k; }
 static String urlE(const String& s) { String o; const char* h = "0123456789ABCDEF"; for (size_t i = 0; i < s.length(); i++) { uint8_t c = s[i];
   if (isalnum(c) || c == '-' || c == '.' || c == '_') o += (char)c; else { o += '%'; o += h[c >> 4]; o += h[c & 15]; } } return o; }
 static int lastCode = 0; static volatile bool cForce = false, cBusy = false; static String cSnap; static SemaphoreHandle_t cM = xSemaphoreCreateMutex();
 void commuteForce() { cBusy = true; cForce = true; }
 String commuteStatus() { String s; xSemaphoreTake(cM, portMAX_DELAY); s = cSnap; xSemaphoreGive(cM); return String("{\"busy\":") + (cBusy ? "true" : "false") + ",\"key\":" + (commuteHasKey() ? "true" : "false") + (s.length() ? ",\"r\":" + s : String("")) + "}"; }
 static bool getJ(const String& url, JsonDocument& d, JsonDocument* f = nullptr) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, url); h.setTimeout(10000); bool ok = false;
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, url); h.setTimeout(10000); bool ok = false;
   lastCode = hGET(h, "Dojazd"); if (lastCode == 200) ok = !(f ? hJson(h, d, f) : hJson(h, d)); h.end(); return ok; }
 // adres → "lat,lon" (pamięć podręczna w NVS, klucz = skrót adresu)
 static String geo(const String& addr, const String& key) {

@@ -1,5 +1,20 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0004.001
+- Naprawiony wyciek pamięci na ekranach ze strefami czasowymi („Strefy czasowe”, „Tylko wybrane strefy”, dashboard „Czas i strefy”), który po kilku minutach powodował restart.
+- Dziennik zapisuje ostrzeżenie z nazwą ekranu, gdy zaczyna brakować pamięci.
+- UniFi, Spotify i TomTom mają przełącznik, który jednym kliknięciem wyłącza integrację; klucze zostają zapisane.
+- Przejścia i ich tempo wybiera się przyciskami, a efekt widać od razu na wyświetlaczu.
+- Samoloty: domyślny promień 40 km (było 15, przez co samoloty nad Gdańskiem nie były widoczne z Gdyni), zakres do 100 km, w panelu lista samolotów w zasięgu.
+- „Przekrój nieba”: dziób samolotu w stronę domu znaczy, że nadlatuje, a w drugą stronę, że się oddala (wcześniej pokazywał wschód i zachód).
+- Prędkość internetu odświeża się na żywo na każdym ekranie, który ją pokazuje (także na dashboardach), a połączenie zostaje otwarte minutę po zejściu z ekranu.
+- „Ruch w sieci – wykres” pokazuje 24 godziny z danych UniFi (średnie co 5 minut) zamiast własnych odczytów raz na minutę.
+- Gdy nie ma wybranych ekranów, wyświetlacz pokazuje mrugające kropki i „Dodaj ekrany”, a gdy wybrane nie mają nic do pokazania – „Cisza i spokój”.
+- Usunięte ekrany „Lista zakupów” i „Obowiązki domowe” razem z ustawieniami.
+- Strefy czasowe: miasto wpisujesz i wyszukujesz tak jak w pogodzie, każde na świecie.
+- Kolejność ekranów nie pokazuje ekranów z wyłączonych grup.
+- Pulpit: kafelki Pogoda, Waluty i Powietrze pokazują sam serwer; Integracje i WiFi wyśrodkowane.
+
 ## 26.002812.2317.001
 - Kalendarz: zamiast liczby dni wybierasz, ile ekranów ma mieć Agenda (1–4); wypełniają je najbliższe wydarzenia.
 - Pogoda: przy kilku miejscach na zmianę każdy ekran pokazuje nazwę miasta.

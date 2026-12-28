@@ -36,7 +36,7 @@ bool metParse(JsonDocument& d, Weather& w, float lat, float lon, time_t t0) {
 
 void metFilter(JsonDocument& f) { f["geometry"]["coordinates"] = true; JsonObject d = f["properties"]["timeseries"][0].to<JsonObject>(); d["time"] = true; d["data"]["instant"]["details"] = true; for (const char* k : {"next_1_hours","next_6_hours"}) { d["data"][k]["summary"]["symbol_code"] = true; for (const char* q : {"probability_of_precipitation","precipitation_amount","air_temperature_max","air_temperature_min"}) d["data"][k]["details"][q] = true; } }
 static void job(void*) {
-  { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setUserAgent("DeskDots/1.0 github.com/dulmateusz/DeskDots"); h.begin(sc, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=" + String(la, 4) + "&lon=" + String(lo, 4)); h.setTimeout(12000);
+  { WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setUserAgent("DeskDots/1.0 github.com/dulmateusz/DeskDots"); h.begin(sc, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=" + String(la, 4) + "&lon=" + String(lo, 4)); h.setTimeout(12000);
     int c = hGET(h, "MET Norway"); if (c == 200 || c == 203) { JsonDocument f; metFilter(f); JsonDocument d(&psM); good = !hJson(h, d, &f) && metParse(d, *R, la, lo, time(nullptr)); } h.end(); }
   rdy = true; run = false; }
 // wywoływane, gdy Open-Meteo zawiodło: pobiera tylko, gdy nie ma danych albo są starsze niż 20 min

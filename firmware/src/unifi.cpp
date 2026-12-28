@@ -20,7 +20,7 @@ static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona 
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
 
 static int getU(const String& u, JsonDocument& doc, JsonDocument& f, const String& key = J.key) {
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
+  WiFiClientSecure sc; HTTPClient http; sc.setInsecure(); sc.setHandshakeTimeout(12); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
   http.addHeader("X-API-KEY", key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
   int c = hGET(http, "UniFi"); if (c == 200 && hJson(http, doc, &f)) c = 299; http.end(); return c; }   // 299 = odpowiedź nieczytelna
 static bool get(const String& u, JsonDocument& doc, JsonDocument& f) { int c = getU(u, doc, f); if (c != 200) R->u.err = "HTTP " + String(c == 299 ? 200 : c); return c == 200; }
@@ -83,10 +83,10 @@ static bool siteManager() {
 
 // łącze z ostatnich 24 h: opóźnienie, straty, przerwy (co 5 min)
 static void ispMetrics() {
-  JsonDocument f; JsonObject m = f["data"].add<JsonObject>(); m["hostId"] = true; JsonObject w = m["periods"].add<JsonObject>()["data"]["wan"].to<JsonObject>(); for (const char* k : {"avgLatency","maxLatency","packetLoss","downtime","uptime","ispName"}) w[k] = true;
+  JsonDocument f; JsonObject m = f["data"].add<JsonObject>(); m["hostId"] = true; JsonObject p0 = m["periods"].add<JsonObject>(); p0["metricTime"] = true; JsonObject w = p0["data"]["wan"].to<JsonObject>(); for (const char* k : {"download_kbps","upload_kbps","avgLatency","maxLatency","packetLoss","downtime","uptime","ispName"}) w[k] = true;
   JsonDocument d(&psA); if (getU("https://api.ui.com/v1/isp-metrics/5m?duration=24h", d, f) != 200) return; UniIsp& s = R->i; String id = conId; id.replace("%3A", ":");
-  for (JsonObject x : d["data"].as<JsonArray>()) { if (id != (const char*)(x["hostId"] | "")) continue; JsonArray P = x["periods"]; int n = P.size(), k = 0, cnt = 0, lc = 0; double sum = 0, loss = 0; if (!n) continue; for (int i = 0; i < 96; i++) { s.lat[i] = 0; s.bad[i] = false; }
-    for (JsonObject p : P) { JsonObject q = p["data"]["wan"]; int b = min(95, k++ * 96 / n), l = q["avgLatency"] | 0, dn = q["downtime"] | 0; s.lat[b] = max((int)s.lat[b], min(l, 60000)); if (l) { sum += l; cnt++; } s.maxL = max(s.maxL, (int)(q["maxLatency"] | 0)); loss += q["packetLoss"] | 0.0; lc++; if (dn > 0) { s.bad[b] = true; s.down += dn; }
+  for (JsonObject x : d["data"].as<JsonArray>()) { if (id != (const char*)(x["hostId"] | "")) continue; JsonArray P = x["periods"]; int n = P.size(), k = 0, cnt = 0, lc = 0; double sum = 0, loss = 0; if (!n) continue; time_t t1 = time(nullptr); int pi = 0; for (int i = 0; i < 96; i++) { s.lat[i] = 0; s.bad[i] = false; }
+    for (JsonObject p : P) { JsonObject q = p["data"]["wan"]; { time_t pt = isoT(p["metricTime"] | ""); int z = pt ? 287 - (int)((t1 - pt) / 300) : pi * 288 / n; pi++; if (z >= 0 && z < 288) { s.dn[z] = min(65535L, (long)((q["download_kbps"] | 0L) + 10) / 20); s.up[z] = min(65535L, (long)((q["upload_kbps"] | 0L) + 10) / 20); if (s.dn[z] || s.up[z]) s.sp = true; } } int b = min(95, k++ * 96 / n), l = q["avgLatency"] | 0, dn = q["downtime"] | 0; s.lat[b] = max((int)s.lat[b], min(l, 60000)); if (l) { sum += l; cnt++; } s.maxL = max(s.maxL, (int)(q["maxLatency"] | 0)); loss += q["packetLoss"] | 0.0; lc++; if (dn > 0) { s.bad[b] = true; s.down += dn; }
       if (q["ispName"].is<const char*>()) s.name = q["ispName"].as<const char*>(); }
     s.name.toUpperCase(); s.avg = cnt ? sum / cnt : 0; s.loss = lc ? loss / lc : 0; s.last = 0; for (int i = 95; i >= 0 && !s.last; i--) s.last = s.lat[i]; s.ok = cnt > 0; R->hasIsp = s.ok; return; } }
 
@@ -122,16 +122,16 @@ static void protectMore(const String& base) { UniMore& m = R->m; R->hasSe = true
   { JsonDocument d(&psA); JsonDocument fa; fa["name"] = true; m.nvrCode = getU(base + "protect/integration/v1/nvrs", d, fa); if (m.nvrCode == 200) { m.nvr = d["name"] | ""; m.nvr.toUpperCase(); } } }
 static void push(UniTraf& q, float rx, float tx) { uint32_t m = millis(); while (q.n && (q.n == 60 || m - q.at[0] > 3600000UL)) { memmove(q.rx, q.rx + 1, 59 * 4); memmove(q.tx, q.tx + 1, 59 * 4); memmove(q.at, q.at + 1, 59 * 4); q.n--; } q.rx[q.n] = rx; q.tx[q.n] = tx; q.at[q.n++] = m; }
 // prędkość na żywo: gdy ekran z prędkością jest widoczny, jedno otwarte połączenie i odczyt co sekundę
-UniTraf ulive; static volatile bool liveOn = false, liveRun = false; static volatile float lvR = 0, lvT = 0; static volatile uint32_t lvN = 0; static String lvUrl, lvKey;
+UniTraf ulive; static volatile bool liveOn = false, liveRun = false; static volatile float lvR = 0, lvT = 0; volatile uint32_t lvN = 0, lvCh = 0; volatile uint16_t lvEv = 0; uint32_t spdAt = 0; static volatile bool lvSlow = false;   /* spdAt = kiedy ostatnio narysowano prędkość; lvEv = co ile konsola zmienia wartość (0,1 s) */ static String lvUrl, lvKey;
 static void liveJob(void*) {
-  { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setReuse(true); h.setTimeout(6000); bool tls = lvUrl.startsWith("https"); int bad = 0; JsonDocument f; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true;
-    while (liveOn && bad < 4) { uint32_t t0 = millis(); if (tls) h.begin(sc, lvUrl); else h.begin(lvUrl); h.addHeader("X-API-KEY", lvKey); h.addHeader("Accept", "application/json"); int c = h.GET(); uint32_t gap = 1000;
-      if (c == 200) { String b = h.getString(); JsonDocument d(&psA); if (!deserializeJson(d, b, DeserializationOption::Filter(f)) && !d["uplink"].isNull()) { lvR = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; lvT = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; lvN = lvN + 1; bad = 0; } else bad++; } else { bad++; gap = c == 429 ? 15000 : 3000; }
-      h.end(); while (liveOn && millis() - t0 < gap) delay(20); } h.setReuse(false); h.end(); sc.stop(); }
+  { WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setReuse(true); h.setTimeout(6000); bool tls = lvUrl.startsWith("https"); int bad = 0; JsonDocument f; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true;
+    while (liveOn && bad < 4) { uint32_t t0 = millis(); if (tls) h.begin(sc, lvUrl); else h.begin(lvUrl); h.addHeader("X-API-KEY", lvKey); h.addHeader("Accept", "application/json"); int c = h.GET(); uint32_t gap = lvSlow ? 4000 : 1000;
+      if (c == 200) { String b = h.getString(); JsonDocument d(&psA); if (!deserializeJson(d, b, DeserializationOption::Filter(f)) && !d["uplink"].isNull()) { float r = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f, x = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; static uint32_t chAt = 0; if (r != lvR || x != lvT) { uint32_t g = millis() - chAt; if (chAt && !lvSlow && g < 120000) lvEv = lvEv ? (lvEv * 3 + g / 100) / 4 : g / 100; chAt = millis() | 1; lvCh = lvCh + 1; } lvR = r; lvT = x; lvN = lvN + 1; bad = 0; } else bad++; } else { bad++; gap = c == 429 ? 15000 : 3000; }
+      h.end(); while (liveOn && millis() - t0 < gap && !(gap == 4000 && !lvSlow)) delay(20); } h.setReuse(false); h.end(); sc.stop(); }
   liveRun = false; }
 static void liveLoop(uint32_t m) {
-  static uint32_t seen = 0, next = 0, vis = 0; const String& c = currentId; if (c == "u_now" || c == "u_traf" || c == "u_wan" || c == "u_dash" || c == "u_hub") vis = m | 1;
-  liveOn = vis && m - vis < 1500 && !standbyActive() && WiFi.status() == WL_CONNECTED;
+  static uint32_t seen = 0, next = 0; uint32_t ago = spdAt ? m - spdAt : 0xFFFFFFFF;   // połączenie trzymamy minutę po zejściu z ekranu, żeby po powrocie prędkość była od razu świeża
+  lvSlow = ago > 1500; liveOn = ago < 60000 && !standbyActive() && WiFi.status() == WL_CONNECTED;
   if (lvN != seen) { seen = lvN; uwan.rx = lvR; uwan.tx = lvT; if (ulive.n && m - ulive.at[ulive.n - 1] > 15000) ulive.n = 0; push(ulive, lvR, lvT); }
   if (!liveOn || liveRun || (next && (int32_t)(m - next) < 0) || !uni.ok || !uwan.ok || !gwKeep.length() || !siteId.length() || run) return;
   next = (m + 10000) | 1; lvKey = J.key; lvUrl = (J.cloud ? "https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/" : J.url + "/proxy/") + "network/integration/v1/sites/" + siteId + "/devices/" + gwKeep + "/statistics/latest";
@@ -175,6 +175,7 @@ void uniLoop() {
       if (uwan.ok) push(utraf, uwan.rx, uwan.tx); }
     else if (!keep) { uni.ok = false; uni.err = R->u.err; if (J.chk) { conId = ""; siteId = ""; } }
     delete R; R = nullptr; if (!keep) mkSnap(); if (!force) busy = false; }
+  { static bool off = false; bool o = XU()["uniDis"] | false; if (o) { spdAt = 0; uniSeNow = false; if (!off || uni.ok) { uni.ok = false; uni.err = "OFF"; mkSnap(); } off = true; force = false; if (!run) busy = false; return; } if (off) { off = false; last = 0; uni.err = ""; } }   // integracja wyłączona w panelu
   if (!force && m < 20000UL) return;   // po starcie najpierw pogoda
   if (run || rdy || !ts.synced || WiFi.status() != WL_CONNECTED) { if (busy && force && WiFi.status() != WL_CONNECTED) { force = false; busy = false; } return; }
   auto need = [&](const char* l) { String on = "," + cfg.on + ","; String s = l; while (s.length()) { int p = s.indexOf(','); String k = p < 0 ? s : s.substring(0, p); s = p < 0 ? String("") : s.substring(p + 1); if (previewId == k || on.indexOf("," + k + ",") >= 0) return true; } return false; };   // szczegóły tylko dla włączonych ekranów

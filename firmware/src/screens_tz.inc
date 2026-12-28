@@ -11,10 +11,20 @@ static const char* TZMAP[][2] = {
   {"Europe/Vilnius","EET-2EEST,M3.5.0/3,M10.5.0/4"},{"Europe/Istanbul","<+03>-3"},{"Europe/Moscow","MSK-3"},{"Asia/Dubai","<+04>-4"},{"Asia/Kolkata","IST-5:30"},
   {"Asia/Bangkok","<+07>-7"},{"Asia/Singapore","<+08>-8"},{"Asia/Shanghai","CST-8"},{"Asia/Hong_Kong","HKT-8"},{"Asia/Tokyo","JST-9"},{"Asia/Seoul","KST-9"},
   {"Australia/Sydney","AEST-10AEDT,M10.1.0,M4.1.0/3"},{"Australia/Perth","AWST-8"},{"Pacific/Auckland","NZST-12NZDT,M9.5.0,M4.1.0/3"},{"UTC","UTC0"}};
+// przesunięcie strefy w sekundach dla chwili t, z reguły POSIX. Bez setenv/tzset: w tej bibliotece każda zmiana TZ gubi pamięć (ok. 1,7 KB na sekundę wyświetlania stref)
+static const char* tzName_(const char* p) { if (*p == '<') { while (*p && *p != '>') p++; return *p ? p + 1 : p; } while ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) p++; return p; }
+static const char* tzHms(const char* p, long& s) { int sg = 1; if (*p == '-' || *p == '+') { if (*p == '-') sg = -1; p++; } long v[3] = {0, 0, 0}; for (int i = 0; i < 3; i++) { while (*p >= '0' && *p <= '9') v[i] = v[i] * 10 + (*p++ - '0'); if (*p != ':') break; p++; } s = sg * (v[0] * 3600 + v[1] * 60 + v[2]); return p; }
+static long tzDn(int y, int m, int d) { y -= m <= 2; long era = y / 400; unsigned yo = y - era * 400, dy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1; return era * 146097L + (long)(yo * 365 + yo / 4 - yo / 100 + dy) - 719468L; }
+static const char* tzRuleAt(const char* p, int y, long& s) {   // „,Mm.w.d/czas” → sekundy lokalne od 1970
+  long v[3] = {0, 0, 0}, tm_ = 7200; if (*p == ',') p++; if (*p == 'M') p++; for (int i = 0; i < 3; i++) { while (*p >= '0' && *p <= '9') v[i] = v[i] * 10 + (*p++ - '0'); if (*p == '.') p++; } if (*p == '/') p = tzHms(p + 1, tm_);
+  static const uint8_t ML[] = {31,28,31,30,31,30,31,31,30,31,30,31}; int m = v[0] < 1 ? 1 : v[0] > 12 ? 12 : v[0], n = ML[m - 1] + (m == 2 && (y % 4 == 0 && (y % 100 || y % 400 == 0))); long d1 = tzDn(y, m, 1); int w1 = (int)((d1 + 4) % 7), d = 1 + ((int)v[2] - w1 + 7) % 7 + ((int)v[1] - 1) * 7; while (d > n) d -= 7; s = (d1 + d - 1) * 86400L + tm_; return p; }
+static long tzOff(const char* r, long long t) { long so, dof; const char* p = tzHms(tzName_(r), so); so = -so; if (!*p) return so; p = tzName_(p); if (*p && *p != ',') { p = tzHms(p, dof); dof = -dof; } else dof = so + 3600; if (*p != ',') return so;
+  long dd = (long)((t + so) / 86400) + 719468L; long era = dd / 146097; unsigned de = dd - era * 146097, ye = (de - de / 1460 + de / 36524 - de / 146096) / 365, dy = de - (365 * ye + ye / 4 - ye / 100), mp = (5 * dy + 2) / 153; int y = (int)(ye + era * 400) + (mp >= 10 ? 1 : 0);
+  long a, b; p = tzRuleAt(p, y, a); tzRuleAt(p, y, b); long long ua = (long long)a - so, ub = (long long)b - dof; bool dst = ua < ub ? t >= ua && t < ub : t >= ua || t < ub; return dst ? dof : so; }
 struct Zt { String lab; int h, m; bool ok; };
-static Zt zoneNow(const String& iana) { Zt z{"", 0, 0, false}; int sl = iana.lastIndexOf('/'); z.lab = iana.substring(sl + 1); z.lab.replace("_", " "); z.lab.toUpperCase();
-  const char* px_ = nullptr; for (auto& e : TZMAP) if (iana == e[0]) px_ = e[1]; if (!px_) return z;
-  time_t s = time(nullptr); setenv("TZ", px_, 1); tzset(); struct tm a; localtime_r(&s, &a); setenv("TZ", cfg.tz.c_str(), 1); tzset(); z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
+static Zt zoneNow(const String& e0) { Zt z{"", 0, 0, false}; String iana = e0, nam, rule; int b1 = e0.indexOf('|'); if (b1 > 0) { iana = e0.substring(0, b1); int b2 = e0.indexOf('|', b1 + 1); if (b2 > 0) { nam = e0.substring(b1 + 1, b2); rule = e0.substring(b2 + 1); rule.replace(";", ","); } } int sl = iana.lastIndexOf('/'); z.lab = iana.substring(sl + 1); z.lab.replace("_", " "); if (nam.length()) z.lab = nam; z.lab.toUpperCase();
+  const char* px_ = nullptr; for (auto& e : TZMAP) if (iana == e[0]) px_ = e[1]; if (rule.length()) px_ = rule.c_str(); if (!px_) return z;
+  time_t s = time(nullptr); s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
 static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { out[n++] = {cityU().substring(0, 10), now.tm_hour, now.tm_min, true}; }
   String l = cfg.zones + ","; while (l.length() && n < mx) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (z.length()) { Zt q = zoneNow(z); if (q.ok) out[n++] = q; } } return n; }
 static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else { disc(cx, cy, 4, RGB{220,220,200}); disc(cx + 2, cy - 1, 3, BLK); } }

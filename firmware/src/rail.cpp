@@ -21,7 +21,7 @@ static uint32_t U32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (
 static uint16_t U16(const uint8_t* p) { return p[0] | p[1] << 8; }
 
 static bool zipDir() {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); const int TL = 65536;
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); const int TL = 65536;
   int c = rangeGet(h, sc, "-" + String(TL)); if (c != 206) { h.end(); return false; }
   int len = h.getSize(); if (len <= 0 || len > TL) len = TL; uint8_t* b = (uint8_t*)ps_malloc(len); bool ok = readN(h.getStreamPtr(), b, len);
   String cr = h.header("Content-Range"); h.end(); uint32_t total = cr.substring(cr.indexOf('/') + 1).toInt(); if (!ok || !total) { free(b); return false; }
@@ -36,7 +36,7 @@ static bool zipDir() {
 // strumieniowe rozpakowanie jednego pliku z ZIP-a, linia po linii
 typedef void (*LineFn)(char** f, int nf, bool header);
 static bool zipLines(const ZE& z, LineFn fn) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12);
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12);
   if (rangeGet(h, sc, String(z.off) + "-" + String(z.off + 30 + 600 + z.comp)) != 206) { h.end(); return false; }
   WiFiClient* s = h.getStreamPtr(); uint8_t lh[30]; if (!readN(s, lh, 30) || U32(lh) != 0x04034b50) { h.end(); return false; }
   { int skip = U16(lh + 26) + U16(lh + 28); uint8_t tmp[64]; while (skip > 0) { int k = min(skip, 64); if (!readN(s, tmp, k)) { h.end(); return false; } skip -= k; } }

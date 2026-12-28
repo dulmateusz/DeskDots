@@ -32,6 +32,8 @@ static String statusJson() {
   { JsonObject c = d["calS"].to<JsonObject>(); int n = 0, ok = 0; for (int i = 0; i < calSrcN; i++) if (calSrc[i].err != "off") { n++; ok += calSrc[i].ok; } c["n"] = n; c["ok"] = ok; c["ev"] = calItN; c["busy"] = (bool)calBusy; c["ago"] = calAt ? (long)(time(nullptr) - calAt) : -1; }
   { JsonObject g = d["integ"].to<JsonObject>(); for (const char* k : {"UniFi","Spotify","Dojazd","YouTube","Twitch","Steam"}) g[k] = devState(k); g["spotL"] = spotLinked(); }
   if (fx.ok && fx.n) { d["fx1"] = fx.code[0]; d["fx1v"] = fx.val[0]; } if (AIR[0].ok) d["aqi"] = AIR[0].aqi;
+  if (lvN) { JsonObject l = d["lv"].to<JsonObject>(); l["n"] = lvN; l["ch"] = lvCh; l["ev"] = lvEv / 10.0f; }
+  if (planes.ok) { JsonObject p = d["pl"].to<JsonObject>(); p["n"] = planes.n; p["ago"] = (millis() - planes.at) / 1000; JsonArray l = p["l"].to<JsonArray>(); for (int i = 0; i < min(planes.n, 5); i++) { JsonObject o = l.add<JsonObject>(); o["c"] = planes.p[i].cs; o["d"] = lroundf(planes.p[i].dist); o["a"] = planes.p[i].alt; } }
   if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; }
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
   { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
@@ -122,7 +124,8 @@ void webBegin() {
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
   server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", settingsJson()); });
   server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    bool rs = false; bool ok = applySettingsJson(body(r), rs); briLive = -1; dataRefreshNow();
+    bool rs = false; String b = body(r); bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
+   
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     previewSet(r->hasParam("id") ? r->getParam("id")->value().c_str() : "", r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", r->hasParam("theme") ? r->getParam("theme")->value().c_str() : ""); r->send(200, "application/json", "{\"ok\":true}"); });
@@ -163,5 +166,7 @@ void webBegin() {
 }
 static uint32_t facAt = 0;
 void factoryReset() { previewId = "s_reset"; previewUntil = millis() + 20000; facAt = millis() + 3500; }   // najpierw ekran i odpowiedź do panelu
-void webLoop() { if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
+static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis(); if (m - at < 5000) return; at = m; size_t f = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  if (f < 30000 && (!said || m - said > 600000UL)) { said = m | 1; devLog(2, "Pamięć", "Zostało " + String((unsigned)f / 1024) + " KB szybkiej pamięci, ekran " + currentId + ", działa " + String(m / 60000) + " min"); } }
+void webLoop() { memWatch(); if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
   if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }
