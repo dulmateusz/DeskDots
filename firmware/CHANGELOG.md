@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1158.001
+- Ekrany: miniatury wszystkich ekranów (przełącznik Miniatury / Lista) oraz „Rozwiń wszystko” i „Zwiń wszystko”.
+- Ustawienia → Test wyświetlacza: pełne kolory, przejścia, szachownica, ruchome linie i numery paneli.
+- Przy jednym wybranym ekranie nie ma już efektu przejścia co kilka sekund.
+- Podgląd na żywo bez kresek między panelami. Zakładka Czujniki: nagłówek na samej górze.
+
 ## 26.002812.1146.001
 - Ekran startowy: wszystkie 6 wyglądów działa na urządzeniu; podgląd od razu po wybraniu, jeszcze przed zapisaniem.
 - Motyw: wszystkie motywy (także „Automatycznie wg daty”) działają na urządzeniu, z podglądem.

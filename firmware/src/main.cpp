@@ -35,6 +35,7 @@ static void applyBrightness() {
     float k = lf, tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
     b = (int)lroundf(bs); }
+  if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } return; }
   if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) b = cfg.nightBri;
   if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania

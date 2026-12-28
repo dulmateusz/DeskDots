@@ -7,6 +7,7 @@ void histFormat();
 #include <ArduinoJson.h>
 #include <Update.h>
 #include "web_index.h"
+#include "web_thumbs.h"
 static AsyncWebServer server(80);
 static bool restartAt = false; static uint32_t restartMs = 0;
 static void restartSoon() { restartAt = true; restartMs = millis() + 1200; }
@@ -124,6 +125,9 @@ void webBegin() {
   server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
+  auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
+  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN);
+  server.on("/api/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); testBri = constrain(r->hasParam("b") ? (int)r->getParam("b")->value().toInt() : 40, 5, 100); strlcpy(testPat, r->hasParam("p") ? r->getParam("p")->value().c_str() : "", 10); testUntil = millis() + 300000UL; r->send(204); });
   server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 3, 100); r->send(204); });
   server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);

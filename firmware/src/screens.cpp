@@ -937,6 +937,18 @@ static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu n
   if (!sMode && String(VC_A).indexOf(key) < 0) return; bool split = sMode && !one();
   if (last != id || millis() - at > 5000) { last = id; at = millis(); if (split) { shL = vMeasure(0, 64); shR = vMeasure(64, W); } else { shL = vMeasure(0, W); shR = 0; } }
   if (split) { vShiftCol(0, 64, shL); vShiftCol(64, W, shR); } else vShiftCol(0, W, shL); }
+// ---------- test wyświetlacza (Ustawienia → Test wyświetlacza): sam kończy się po 5 minutach ----------
+char testPat[10] = ""; int testBri = 40; uint32_t testUntil = 0;
+bool testOn() { return testPat[0] && !introOn && (int32_t)(testUntil - millis()) > 0; }
+static void testDraw() {
+  static const char* A[] = {"white","red","green","blue","yellow","cyan","magenta","gray","black","grad","check","lines","panels"}; static uint32_t a0 = 0, aL = 0; String p = testPat;
+  if (p == "auto") { if (millis() - aL > 1000) a0 = millis(); aL = millis(); p = A[((millis() - a0) / 4000) % 13]; }
+  auto fill = [](RGB c) { rect(0, 0, W, H, c); };
+  if (p == "white") fill({255,255,255}); else if (p == "red") fill({255,0,0}); else if (p == "green") fill({0,255,0}); else if (p == "blue") fill({0,0,255}); else if (p == "yellow") fill({255,255,0}); else if (p == "cyan") fill({0,255,255}); else if (p == "magenta") fill({255,0,255}); else if (p == "gray") fill({64,64,64});
+  else if (p == "grad") { for (int x = 0; x < W; x++) { uint8_t v = (uint8_t)(x * 255 / (W - 1)); rect(x, 0, 1, 16, RGB{v,0,0}); rect(x, 16, 1, 16, RGB{0,v,0}); rect(x, 32, 1, 16, RGB{0,0,v}); rect(x, 48, 1, 16, RGB{v,v,v}); } }
+  else if (p == "check") { int f = (t / 1000) & 1; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (((x + y) & 1) == f) px(x, y, RGB{255,255,255}); }
+  else if (p == "lines") { rect((t / 40) % W, 0, 1, H, RGB{255,255,255}); rect(0, (t / 80) % H, W, 1, RGB{255,255,255}); }
+  else if (p == "panels") { static const RGB C[] = {{255,0,0},{0,255,0},{0,0,255}}; for (int k = 0; k < cfg.panels; k++) { int x = k * 64; rect(x, 0, 64, 1, C[k]); rect(x, 63, 64, 1, C[k]); rect(x, 0, 1, 64, C[k]); rect(x + 63, 0, 1, 64, C[k]); text(String(k + 1), x + 20, 14, 5, C[k]); } } }
 void screensLoop() {
   t = millis(); timeOk = ts.synced && getLocalTime(&now, 0); struct timeval tv; gettimeofday(&tv, nullptr); msec = tv.tv_usec / 1000;
   gClear();
@@ -947,6 +959,7 @@ void screensLoop() {
     else { if (!tW) tW = m; if (netState != NS_OK || (!tOk && m - tW < 2000)) st = "s_wait"; else { if (!tOk) tOk = m; if (m - tOk < 4000) st = "s_ok"; } }
     introOn = st && strcmp(st, "s_ap"); if (st) s = findScreen(st); }
   if (otaPct >= 0) { updScreen(otaPct); currentId = "s_upd"; return; }
+  if (testOn()) { testDraw(); currentId = "s_test"; return; }
   if (!s && garSimStep()) { gPark(); currentId = "g_park"; return; }
   if (timeOk) ntAuto();
   rssiSample();
@@ -971,7 +984,7 @@ void screensLoop() {
   const Thm* th = thmNow(); xmasOn = th == &THM[0];
   currentId = s->id; s->fn(); vCenter(s->id);
   if (th && inList(SNOWY, s->id)) snow(*th);
-  transition(currentId + "|" + wxi);
+  transition(s->id[0] == 'w' && s->id[1] == '_' ? currentId + "|" + wxi : currentId);   // zmiana miejsca dotyczy tylko ekranów pogody
   overlay();
 }
 
