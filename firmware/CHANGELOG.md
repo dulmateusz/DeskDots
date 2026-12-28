@@ -1,5 +1,15 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1522.001
+- Start: gdy jest nowa wersja, kafelek Wersja ma przycisk „Zainstaluj”, który od razu ją instaluje i pokazuje postęp.
+- Nowy ekran „Ostrzeżenia pogodowe”: wchodzi do pętli tylko wtedy, gdy są opady w ciągu godziny („DESZCZ ZA OK. 10 MIN”), burza, silny wiatr, przymrozek albo ostrzeżenie IMGW dla powiatu. Do tego jednorazowe powiadomienie przed deszczem.
+- Powiadomienia na wyświetlaczu mają te same grafiki i kolory co miniatury (wcześniej prawie wszystkie miały jedną ogólną ikonę).
+- Dojazd do pracy: „do 15:00” kończy się o 15:00 (wcześniej o 15:59). Poza godzinami ekran jest pomijany.
+- Jasność od 0 % (0 % = wygaszony wyświetlacz).
+- Ustawienia ekranów: osobno Pogoda, Dom i dojazdy, MEVO, Samoloty i Dashboardy. Spotify oraz Media i social są w „Czujniki i integracje”.
+- Nowa, pogrubiona i czytelniejsza czcionka nagłówków. Konfiguracja WiFi, Łączenie, Połączono, Rozłączono i Reset mają ten sam układ i nagłówek na tej samej wysokości.
+- Konfiguracja WiFi: dwa ponumerowane kroki.
+
 ## 26.002812.1440.001
 - UniFi przez chmurę daje te same dane co konsola w sieci (jak w projekcie na Kindle) i historię łącza z 24 godzin. Pobieranie nie zatrzymuje już animacji.
 - UniFi: 7 nowych ekranów – Przegląd sieci, Ruch w sieci, Łącze z 24 h, Klienci na punktach WiFi, Ostatnio podłączone, Sprzęt UniFi, Kamery – lista.

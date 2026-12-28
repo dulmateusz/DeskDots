@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1440.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1522.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -88,7 +88,7 @@ struct Weather {
   int hum = 0, wdir = 0, code = 0; bool day = true;
   float hourly[13] = {0}, hpress[13] = {0}, hsnow[13] = {0}; int rain[13] = {0}; int hour0 = 0;
   float h24[25] = {0}; uint8_t r24[25] = {0}, c24[25] = {0}; bool d24[25] = {false};   // 24 h: temperatura, szansa opadów, kod pogody, dzień
-  float nc[12] = {0}; bool ncSnow = false, ncOk = false; uint32_t ncAt = 0;             // opad co 15 min na 3 h
+  float nc[12] = {0}; bool ncSnow = false, ncOk = false; uint32_t ncAt = 0; time_t ncT0 = 0;             // opad co 15 min na 3 h
   int dcode[7] = {0}, dpp[7] = {0}; float dmax[7] = {0}, dmin[7] = {0}, dsnow[7] = {0}, dwind[7] = {0};
   String sunrise, sunset; int daylen = 0;
 };
@@ -181,7 +181,7 @@ struct Spot { bool has = false, playing = false, artOk = false, shuffle = false,
 extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
-extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus();
+extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus(); bool comActive(const Commute& m); bool comAny();   // czy teraz jest w godzinach
 // harmonogram śmieci (trash.cpp)
 extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
 const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
@@ -197,6 +197,8 @@ extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
 struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
 extern SportT sport[3]; extern int sportN; void sportLoop();
+// Ostrzeżenia pogodowe: k = r deszcz, s śnieg, b burza, w wiatr, f przymrozek, i IMGW; a tytuł, b opis, c dopisek, lv stopień
+struct WxAl { char k = 'r'; String a, b, c; int lv = 0; }; extern WxAl wxAl[6]; extern int wxAlN; void alertsLoop();
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;

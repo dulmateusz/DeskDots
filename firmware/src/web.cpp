@@ -138,7 +138,7 @@ void webBegin() {
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
   server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });
   server.on("/api/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); testBri = constrain(r->hasParam("b") ? (int)r->getParam("b")->value().toInt() : 40, 5, 100); strlcpy(testPat, r->hasParam("p") ? r->getParam("p")->value().c_str() : "", 10); testUntil = millis() + 300000UL; r->send(204); });
-  server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 3, 100); r->send(204); });
+  server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 0, 100); r->send(204); });
   server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });

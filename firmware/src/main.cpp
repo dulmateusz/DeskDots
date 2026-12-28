@@ -60,7 +60,7 @@ void setup() {
 }
 void loop() {
   static uint32_t lastFrame = 0;
-  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); pingLoop(); }
+  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); alertsLoop(); sportLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); pingLoop(); }
   if (millis() - lastFrame >= 40) { lastFrame = millis(); applyBrightness(); screensLoop(); displayFlush(); }
   delay(1);
 }

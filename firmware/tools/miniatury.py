@@ -23,7 +23,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"]); g = b.new_context(timezone_id="Europe/Warsaw").new_page()
     g.add_init_script(clock); g.route("http://sim/", lambda r: r.fulfill(body=page, content_type="text/html")); g.route("**/*", lambda r: r.fallback() if r.request.url == "http://sim/" else r.fulfill(body=qr, content_type="text/javascript") if "qrcode" in r.request.url else r.abort())
     g.goto("http://sim/"); g.wait_for_timeout(1200); ids = g.evaluate("__ids"); print("symulator:", len(ids), "urządzenie:", len(dev), "bez miniatury:", [i for i in dev if i not in ids])
-    nt = g.evaluate("(" + NTF + ").flatMap(g=>g[4].map(a=>[g[0]+'.'+a[0],{k:a[1],title:a[4],text:a[5],src:g[3],time:'12:30'}]))"); print("powiadomienia:", len(nt)); nr = (len(nt) + COLS - 1) // COLS
+    nt = g.evaluate("(" + NTF + ").flatMap(g=>g[4].map(a=>[g[0]+'.'+a[0],{k:a[1],title:a[4],text:a[5],src:g[3],time:'12:30',c:a[0]=='rain'?[50,180,255]:undefined}]))"); print("powiadomienia:", len(nt)); nr = (len(nt) + COLS - 1) // COLS
+    with open(os.path.join(R, "src", "nt_kinds.h"), "w") as f: f.write("// wygenerowane przez tools/miniatury.py z listy powiadomień w panelu: rodzaj, grafika\n#pragma once\nstatic const char* const NTK[][2] = {\n" + "".join('  {"%s","%s"},\n' % (k, a["k"]) for k, a in nt) + "};\n")
     for n in (1, 2, 3):
         w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * nr))
         for i, (k, al) in enumerate(nt): g.evaluate("a=>{window.__ntA=a}", al); S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("n=>__th('u_alert',n)", n))), (i % COLS * w, i // COLS * 64))

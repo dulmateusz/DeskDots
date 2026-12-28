@@ -128,7 +128,7 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   needRestart = false; cfgRev++;
   if (d["lang"].is<const char*>()) cfg.lang = d["lang"].as<String>() == "en" ? "en" : "pl";
   if (d["panels"].is<int>()) { uint8_t p = constrain((int)d["panels"], 1, 3); if (p != cfg.panels) needRestart = true; cfg.panels = p; }
-  if (d["bri"].is<int>()) cfg.bri = constrain((int)d["bri"], 5, 100);
+  if (d["bri"].is<int>()) cfg.bri = constrain((int)d["bri"], 0, 100);
   if (d["dur"].is<int>()) cfg.dur = constrain((int)d["dur"], 2, 60);
   if (d["xmas"].is<bool>()) cfg.xmas = d["xmas"];
   if (d["on"].is<const char*>()) cfg.on = d["on"].as<String>();

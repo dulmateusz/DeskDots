@@ -66,12 +66,13 @@ void text(const String& s0, int x, int y, int k, RGB c) {
 // napis wyśrodkowany w cx: gdy się nie mieści, mniejsza czcionka, potem 3×5, a na końcu przewijanie
 static int avail(int cx) { return 2 * min(cx, W - cx); }
 static void roll(int n, int cx, int w, const std::function<void(int)>& dr) { int a = cl0, b = cl1, x0 = cx - w / 2, L = n + 16, off = max(0, (int)(millis() % (uint32_t)(L * 45 + 1500)) - 1500) / 45; cl0 = x0; cl1 = x0 + w; dr(x0 - off); dr(x0 - off + L); cl0 = a; cl1 = b; }
-int twM(const String& s0) { return (int)norm(s0).length() * 9 - 1; }
-void textM(const String& s0, int x, int y, RGB c) {   // litery 5×7 rozciągnięte do 7×10 i pogrubione o 1 punkt
-  static const uint8_t CX[7] = {0,1,1,2,3,3,4}, RY[11] = {0,1,1,2,3,3,4,5,5,6,7}; String s = norm(s0);
-  for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; bool pl = ch >= 2 && ch <= 10; const uint8_t* g = pl ? FPL[ch - 2] : glyph5(s[n]);
-    for (int j = 0; j < (pl ? 11 : 10); j++) for (int i = 0; i < 7; i++) if (g[RY[j]] & (16 >> CX[i])) rect(x + n * 9 + i, y + j, 2, 1, c); }
-}
+#include "font_gruba.h"
+static const GlB* glyphB(uint8_t ch) { if (ch == 5) return &FBL; char c = ch >= 2 && ch <= 10 ? PLBASE[ch - 2] : (char)toupper(ch); const GlB* sp = nullptr; for (const GlB& q : FB) { if (q.c == c) return &q; if (q.c == ' ') sp = &q; } return sp; }
+int twM(const String& s0) { String s = norm(s0); int w = 0; for (size_t i = 0; i < s.length(); i++) w += glyphB(s[i])->w + 2; return max(0, w - 2); }
+void textM(const String& s0, int x, int y, RGB c) {   // krój pogrubiony; znaki 2–10: Ą Ć Ę Ł Ń Ó Ś Ź Ż
+  String s = norm(s0); for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; const GlB* q = glyphB(ch); for (int j = 0; j < 10; j++) for (int i = 0; i < q->w; i++) if (q->r[j] & (128 >> i)) px(x + i, y + j, c);
+    int m = x + q->w / 2; if (ch == 2 || ch == 4) { rect(x + q->w - 3, y + 10, 2, 1, c); rect(x + q->w - 2, y + 11, 2, 1, c); } else if (ch == 10) rect(m - 1, y - 3, 2, 2, c); else if (ch >= 3 && ch <= 9 && ch != 5) { rect(m, y - 3, 2, 1, c); rect(m - 1, y - 2, 2, 1, c); }
+    x += q->w + 2; } }
 void textC(const String& s, int cx, int y, int k, RGB c) {
   int av = avail(cx); if (tw(s, k) <= av || av < 40) { text(s, cx - tw(s, k) / 2, y, k, c); return; }
   for (int q = k - 1; q >= 1; q--) if (tw(s, q) <= av) { text(s, cx - tw(s, q) / 2, y + (7 * k - 7 * q) / 2, q, c); return; }

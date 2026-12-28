@@ -36,7 +36,7 @@ static void fetchWeather(int li) {
   JsonArray ht = d["hourly"]["temperature_2m"], hp = d["hourly"]["precipitation_probability"], hs = d["hourly"]["surface_pressure"], hn = d["hourly"]["snowfall"];
   for (int i = 0; i < 13; i++) { w.hourly[i] = ht[i] | w.t; w.rain[i] = hp[i] | 0; w.hpress[i] = hs[i] | w.press; w.hsnow[i] = hn[i] | 0.0f; }
   JsonArray hc = d["hourly"]["weather_code"], hd = d["hourly"]["is_day"]; for (int i = 0; i < 25; i++) { w.h24[i] = ht[i] | w.t; w.r24[i] = hp[i] | 0; w.c24[i] = hc[i] | w.code; w.d24[i] = (hd[i] | 1) != 0; }
-  JsonArray np = d["minutely_15"]["precipitation"], ns = d["minutely_15"]["snowfall"]; w.ncOk = np.size() >= 8; w.ncSnow = false; for (int i = 0; i < 12; i++) { w.nc[i] = np[i] | 0.0f; if ((ns[i] | 0.0f) > 0) w.ncSnow = true; } w.ncAt = millis();
+  JsonArray np = d["minutely_15"]["precipitation"], ns = d["minutely_15"]["snowfall"]; w.ncOk = np.size() >= 8; w.ncSnow = false; for (int i = 0; i < 12; i++) { w.nc[i] = np[i] | 0.0f; if ((ns[i] | 0.0f) > 0) w.ncSnow = true; } w.ncAt = millis(); w.ncT0 = time(nullptr) / 900 * 900;
   String h0 = d["hourly"]["time"][0] | ""; w.hour0 = h0.length() > 12 ? h0.substring(11, 13).toInt() : 0;
   JsonObject dl = d["daily"];
   for (int i = 0; i < 7; i++) { w.dcode[i] = dl["weather_code"][i] | 0; w.dmax[i] = dl["temperature_2m_max"][i] | 0.0f; w.dmin[i] = dl["temperature_2m_min"][i] | 0.0f;
@@ -117,7 +117,7 @@ void dataLoop() {
   uint32_t m = millis();
   planesLoop(); finLoop();   // własne harmonogramy, każdy robi co najwyżej jedno zapytanie na raz
   if (cfg.autoLoc && !autoDone) { autoDone = true; fetchAutoLoc(); dataRefreshNow(); return; }
-  if (fWx || !lastWx || m - lastWx > 15 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) bad = true; if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 14 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
+  if (fWx || !lastWx || m - lastWx > 10 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) bad = true; if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 9 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
   if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; if (!fetchAir()) lastAir = m - 29 * 60000UL; return; }
   if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; if (!fetchFx()) lastFx = m - 59 * 60000UL; return; }
   static uint32_t lastDep = 0; if (ts.synced && (!lastDep || m - lastDep > 30000UL) && ((String(",") + cfg.on).indexOf(",t_") >= 0 || cfg.on.indexOf("x_m") >= 0 || cfg.on.indexOf("x_com") >= 0)) { lastDep = m; fetchDeps(); return; }
