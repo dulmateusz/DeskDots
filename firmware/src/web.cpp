@@ -89,7 +89,7 @@ void webBegin() {
     r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”)
   server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
-    String k = d["kind"] | "protect.bell"; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+    String k = d["kind"] | "protect.bell"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
   server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
@@ -124,6 +124,7 @@ void webBegin() {
   server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
+  server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });
   server.on("/api/update", HTTP_POST, [](AsyncWebServerRequest* r) {

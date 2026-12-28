@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1054.001
+- Moduł garażowy: „Symuluj wjazd” i podgląd komunikatów działają na wyświetlaczu (wcześniej tylko w demo).
+- Nowy ekran „Internet (ping)” – do 4 adresów z czasem odpowiedzi.
+- Ekrany: grupa „Połączenie” (adres IP, sygnał WiFi, wersja, ping i inne) jest dostępna na urządzeniu.
+- Symulacje powiadomień UniFi i „Pokaż” działają także, gdy dany rodzaj jest wyłączony albo trwa cisza nocna.
+
 ## 26.002812.1044.001
 - Ekran „Dzień i tydzień”: numer dnia jest wyśrodkowany nad paskami PN i WT.
 
