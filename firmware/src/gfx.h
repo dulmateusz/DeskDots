@@ -19,5 +19,7 @@ int  fitK(const String& s, int maxk, int w);
 int  tw3(const String& s);
 void text3(const String& s, int x, int y, RGB c);
 void text3C(const String& s, int cx, int y, RGB c);
+void textCW(const String& s, int w, int cx, int y, RGB c); void textL(const String& s, int w, int x, int y, RGB c);
+void text3CW(const String& s, int w, int cx, int y, RGB c); void text3L(const String& s, int w, int x, int y, RGB c);
 void arrow(int x, int y, bool up, int n, RGB c);
 String pad2(int v);

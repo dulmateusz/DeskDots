@@ -26,6 +26,7 @@ DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f) {
   while (len < 0 || (int)n < len) { int a = s->available(); if (a > 0) { if (n + a + 1 > cap) { size_t c2 = max(cap * 2, n + a + 1); char* q = c2 > 1500000 ? nullptr : (char*)ps_realloc(b, c2); if (!q) { free(b); return DeserializationError::NoMemory; } b = q; cap = c2; } int r = s->read((uint8_t*)b + n, a); if (r > 0) { n += r; t0 = millis(); } }
     else { if (!s->connected() && !s->available()) break; if (millis() - t0 > 8000) break; delay(2); } }
   DeserializationError e = f ? deserializeJson(d, (const char*)b, n, DeserializationOption::Filter(*f)) : deserializeJson(d, (const char*)b, n); free(b); return e; }
+int devState(const char* src) { for (int i = 0; i < failN; i++) if (!strcmp(failSrc[i], src)) return failOn[i] ? 0 : 1; return -1; }   // -1 jeszcze nie łączono, 0 błąd, 1 działa
 int devErrCount() { int n = 0; for (int i = 0; i < failN; i++) n += failOn[i]; return n; }
 String devLogJson() {
   JsonDocument d; d["seq"] = Lseq; d["now"] = nowT(); d["synced"] = time(nullptr) > 1600000000; d["err"] = devErrCount();

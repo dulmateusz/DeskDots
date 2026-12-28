@@ -3,13 +3,13 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Weather* WX = nullptr; int wxi = 0; Loc LOCS[MAX_LOC]; int locN = 1; Air air; Fx fx;
+Weather* WX = nullptr; int wxi = 0; Loc LOCS[MAX_LOC]; int locN = 1; Air AIR[MAX_LOC]; static int airNext = 0; Fx fx;
 static int wxNext = 0;
 void parseLocs() {
   LOCS[0] = {cfg.city, cfg.lat, cfg.lon}; locN = 1; String s = cfg.locs;
   while (s.length() && locN < MAX_LOC) { int p = s.indexOf('|'); String it = p < 0 ? s : s.substring(0, p); s = p < 0 ? "" : s.substring(p + 1);
     int a = it.indexOf(';'), b = it.lastIndexOf(';'); if (a <= 0 || b <= a) continue;
-    LOCS[locN].name = it.substring(0, a); LOCS[locN].lat = it.substring(a + 1, b).toFloat(); LOCS[locN].lon = it.substring(b + 1).toFloat(); WX[locN].ok = false; locN++; }
+    LOCS[locN].name = it.substring(0, a); LOCS[locN].lat = it.substring(a + 1, b).toFloat(); LOCS[locN].lon = it.substring(b + 1).toFloat(); WX[locN].ok = false; AIR[locN].ok = false; locN++; }
   if (wxi >= locN) wxi = 0;
 }
 static uint32_t lastWx = 0, lastAir = 0, lastFx = 0; static bool fWx = false, fAir = false, fFx = false;
@@ -44,9 +44,9 @@ static void fetchWeather(int li) {
   w.tmin = w.dmin[0]; w.tmax = w.dmax[0]; w.sunrise = hhmm(dl["sunrise"][0]); w.sunset = hhmm(dl["sunset"][0]); w.daylen = (int)(dl["daylight_duration"][0] | 0.0f);
   w.ok = true; w.met = false; w.at = millis();
 }
-static bool fetchAir() {
-  String u = "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + String(cfg.lat, 4) + "&longitude=" + String(cfg.lon, 4) + "&current=european_aqi,pm2_5,pm10";
-  JsonDocument d; if (!getJson(u, d)) return false; air.aqi = d["current"]["european_aqi"] | 0; air.pm25 = d["current"]["pm2_5"] | 0.0f; air.pm10 = d["current"]["pm10"] | 0.0f; air.ok = true;
+static bool fetchAir(int li) { Air& a = AIR[li];
+  String u = "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + String(LOCS[li].lat, 4) + "&longitude=" + String(LOCS[li].lon, 4) + "&current=european_aqi,pm2_5,pm10";
+  JsonDocument d; if (!getJson(u, d)) return false; a.aqi = d["current"]["european_aqi"] | 0; a.pm25 = d["current"]["pm2_5"] | 0.0f; a.pm10 = d["current"]["pm10"] | 0.0f; a.ok = true;
   return true;
 }
 static bool fetchFx() {
@@ -111,14 +111,14 @@ static void fetchDeps() {
 }
 static uint32_t lastDepOk = 0;
 void dataAges(JsonDocument& d) { uint32_t m = millis(); auto ag = [&](uint32_t t) { return t ? (long)((m - t) / 1000) : -1L; };
-  d["wxAgo"] = ag(WX[0].ok ? (lastWx ? lastWx : m) : 0); d["wxMet"] = WX[0].ok && WX[0].met; d["fxAgo"] = fx.ok ? ag(lastFx) : -1; d["airAgo"] = air.ok ? ag(lastAir) : -1; d["depAgo"] = deps.ok ? ag(deps.updated) : -1; }
+  d["wxAgo"] = ag(WX[0].ok ? (lastWx ? lastWx : m) : 0); d["wxMet"] = WX[0].ok && WX[0].met; d["fxAgo"] = fx.ok ? ag(lastFx) : -1; d["airAgo"] = AIR[0].ok ? ag(lastAir) : -1; d["depAgo"] = deps.ok ? ag(deps.updated) : -1; }
 void dataLoop() {
   if (netState != NS_OK || WiFi.status() != WL_CONNECTED) return;
   uint32_t m = millis(); metLoop();
   planesLoop(); finLoop();   // własne harmonogramy, każdy robi co najwyżej jedno zapytanie na raz
   if (cfg.autoLoc && !autoDone) { autoDone = true; fetchAutoLoc(); dataRefreshNow(); return; }
   if (fWx || !lastWx || m - lastWx > 10 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) { bad = true; metStart(wxNext); } if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 9 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
-  if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; if (!fetchAir()) lastAir = m - 29 * 60000UL; return; }
+  if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { static bool bad = false; if (!fetchAir(airNext)) bad = true; if (++airNext >= locN) { airNext = 0; lastAir = bad ? m - 29 * 60000UL : m; bad = false; fAir = false; } return; }   // kolejno wszystkie miejsca
   if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; if (!fetchFx()) lastFx = m - 59 * 60000UL; return; }
   static uint32_t lastDep = 0; auto depOn = [] { String o = onList(); for (int i = 0; i < SCREEN_COUNT; i++) { const Screen& q = SCREENS[i]; if (strcmp(q.grp, "trans") || !strncmp(q.id, "t_pl", 4) || !strcmp(q.id, "t_bike") || !strcmp(q.id, "t_alert")) continue; if (o.indexOf(String(",") + q.id + ",") >= 0) return true; } return o.indexOf(",x_m") >= 0 || o.indexOf(",x_com") >= 0 || o.indexOf(",x_cust") >= 0; };
   if (ts.synced && (!lastDep || m - lastDep > (standbyActive() ? 600000UL : 30000UL)) && depOn()) { lastDep = m; fetchDeps(); return; }

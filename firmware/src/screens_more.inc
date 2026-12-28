@@ -9,10 +9,10 @@ static void info(const String& title, RGB tc, IconFn icon, const String& big, RG
   bool o = one(); int c = o ? 32 : RF(), w = o ? 62 : rwF(), k = fitK(big, o ? 2 : (W > 128 ? 3 : 2), w); if (c2.r == DIM.r && c2.g == DIM.g && c2.b == DIM.b) c2 = SOFT;
   int h = (title.length() ? 5 + (o ? 5 : 6) : 0) + 7 * k + (l1.length() ? (o ? 6 : 7) + 5 : 0) + (l2.length() ? 4 + 5 : 0) + (bar >= 0 ? 5 + 3 : 0), y = max(1, (H - h) / 2);
   if (!o && icon) icon(32, 32);
-  if (title.length()) { text3C(fit3(title, w), c, y, tc); y += 5 + (o ? 5 : 6); }
+  if (title.length()) { text3CW(title, w, c, y, tc); y += 5 + (o ? 5 : 6); }
   textC(big, c, y, k, bc); y += 7 * k;
-  if (l1.length()) { y += o ? 6 : 7; text3C(fit3(l1, w), c, y, c1); y += 5; }
-  if (l2.length()) { y += 4; text3C(fit3(l2, w), c, y, c2); y += 5; }
+  if (l1.length()) { y += o ? 6 : 7; text3CW(l1, w, c, y, c1); y += 5; }
+  if (l2.length()) { y += 4; text3CW(l2, w, c, y, c2); y += 5; }
   if (bar >= 0) { y += 5; rect(c - w / 2, y, w, 3, DIM); rect(c - w / 2, y, (int)(w * bar), 3, bc); } }
 // ikony
 static void icCar(int cx, int cy) { RGB c{200,200,210}; rect(cx - 12, cy - 1, 24, 7, c); rect(cx - 7, cy - 6, 14, 6, c); rect(cx - 5, cy - 5, 4, 4, BLK); rect(cx + 1, cy - 5, 4, 4, BLK); disc(cx - 7, cy + 6, 3, RGB{60,60,66}); disc(cx + 7, cy + 6, 3, RGB{60,60,66}); px(cx + 11, cy + 1, YEL); px(cx - 12, cy + 1, RED); }
@@ -180,9 +180,9 @@ static void depKind(const char* title, int kind) {   // 0 pociągi, 1 autobusy, 
   if (kind == 4 && !dir.length()) { eF = true; textC(T("USTAW KIERUNEK W PANELU","SET DIRECTION IN PANEL"), W / 2, 26, 1, GRY); return; }
   if (kind == 5 && !n && deps.ok) { textC(T("BEZ OPÓŹNIEŃ","NO DELAYS"), W / 2, 22, one() ? 1 : 2, GRN); text3C(deps.stop, W / 2, 44, GRY); return; }
   if (depEmpty(n)) return;
-  if (one()) { text3C(fit3(title, 62), 32, 2, GRY); for (int i = 0; i < n && i < 3; i++) { int y = 12 + i * 17, bw = badgeS(1, y, D[i].line); String m = String((int)D[i].at) + "'"; text3(m, 63 - tw3(m), y + 1, GRN); text3(fitTo(D[i].dest, 60, false), 2, y + 8, GRY); } return; }
+  if (one()) { text3CW(title, 62, 32, 2, GRY); for (int i = 0; i < n && i < 3; i++) { int y = 12 + i * 17, bw = badgeS(1, y, D[i].line); String m = String((int)D[i].at) + "'"; text3(m, 63 - tw3(m), y + 1, GRN); text3L(D[i].dest, 60, 2, y + 8, GRY); } return; }
   text3C(title, W / 2, 2, GRY); for (int i = 0; i < n; i++) { int y = 12 + i * 13, bw = badgeB(4, y, D[i].line); String m = String((int)D[i].at) + "'" + (kind == 5 ? " +" + String(D[i].delay / 60) : String("")); text(m, W - tw(m, 1) - 4, y + 1, 1, kind == 5 ? AMB : D[i].at <= 2 ? AMB : GRN);
-    String ds = D[i].dest; int room = W - bw - 8 - tw(m, 1) - 10; if (tw(ds, 1) <= room) text(ds, bw + 8, y + 1, 1, WHT); else text3(fitTo(ds, room, false), bw + 8, y + 2, WHT); } }
+    String ds = D[i].dest; int room = W - bw - 8 - tw(m, 1) - 10; if (tw(ds, 1) <= room) text(ds, bw + 8, y + 1, 1, WHT); else text3L(ds, room, bw + 8, y + 2, WHT); } }
 static void tNight() { depKind(T("LINIE NOCNE","NIGHT LINES"), 3); }
 static void tDest() { String d = X()["depDest"] | ""; d.toUpperCase(); depKind((String(T("W KIERUNKU ","TOWARDS ")) + d).c_str(), 4); }
 static void tDelay() { depKind(T("OPÓŹNIENIA","DELAYS"), 5); }
@@ -193,7 +193,7 @@ static void tLeave() {   // „wyjdź z domu za X min” (depList już odejmuje 
   Dep D[1]; int n = depList(D, 1); if (depEmpty(n)) return; int lv = D[0].at, walk = walkMin(); RGB col = lv <= 1 ? (blink() ? RED : BLK) : lv <= 3 ? AMB : GRN;
   if (one()) { text3C(T("WYJDŹ ZA","LEAVE IN"), 32, 2, GRY); textC(String(lv), 32, 12, 3, col); text3C("MIN", 32, 36, GRY); int bw = badgeS(14, 48, D[0].line); text3(String(lv + walk) + "'", 18 + bw, 49, WHT); return; }
   text3C(T("WYJDŹ Z DOMU ZA","LEAVE HOME IN"), 32, 3, GRY); textC(String(lv), 32, 14, 3, col); text3C("MIN", 32, 40, GRY); int c = RF(), w = rwF(), bw = badgeB(c - w / 2, 10, D[0].line);
-  text3(fitTo(D[0].dest, w - bw - 4, false), c - w / 2 + bw + 4, 12, WHT); text3C(String(T("DOJŚCIE ","WALK ")) + String(walk) + " MIN", c, 28, GRY); text3C(String(T("ODJAZD ","AT ")) + hhmmIn(lv + walk), c, 40, WHT); }
+  text3L(D[0].dest, w - bw - 4, c - w / 2 + bw + 4, 12, WHT); text3C(String(T("DOJŚCIE ","WALK ")) + String(walk) + " MIN", c, 28, GRY); text3C(String(T("ODJAZD ","AT ")) + hhmmIn(lv + walk), c, 40, WHT); }
 static void tTimeline() {   // oś najbliższych 30 minut
   Dep D[8]; int n = depList(D, one() ? 4 : 8); text3C(T("NAJBLIŻSZE 30 MIN","NEXT 30 MIN"), W / 2, 2, GRY); if (depEmpty(n)) return; int y = one() ? 30 : 34, x0 = 4, w = W - 8; rect(x0, y, w, 1, DIM);
   for (int m = 0; m <= 30; m += 5) { int x = x0 + w * m / 30; rect(x, y - 2, 1, 5, GRY); if (!one() || m % 10 == 0) text3C(String(m), x, y + 5, SOFT); }

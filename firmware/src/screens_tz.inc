@@ -21,12 +21,12 @@ static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else 
 static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if (!n) { eF = true; textC(T("DODAJ STREFY","ADD TIME ZONES"), W / 2, 22, 1, GRY); text3C(T("USTAWIENIA EKRANÓW → CZAS","SCREEN SETTINGS → TIME"), W / 2, 38, SOFT); return; }
   int per = one() ? 2 : min(n, cfg.panels == 2 ? 2 : 3), pages = (n + per - 1) / per, pg = pages > 1 ? (t / 3000) % pages : 0, cnt = min(per, n - pg * per);
   for (int j = 0; j < cnt; j++) { int i = pg * per + j; Zt& z = Z[i]; bool day = z.h >= 6 && z.h < 20; RGB col = i == 0 && first ? clkCol() : AMB; String hm = pad2(z.h) + ":" + pad2(z.m);
-    if (one()) { int y = j * 32; text3(fit3(z.lab, 44), 3, y + 3, i == 0 && first ? WHT : GRY); dayNight(56, y + 5, day); textC(hm, 32, y + 12, 2, col); if (j) for (int x = 4; x < 60; x += 3) px(x, 31, DIM); continue; }
-    int cw = W / cnt, cx = cw * j + cw / 2; if (tw(z.lab, 1) <= cw - 4) textC(z.lab, cx, 5, 1, i == 0 && first ? WHT : GRY); else text3C(fit3(z.lab, cw - 4), cx, 6, i == 0 && first ? WHT : GRY); textC(hm, cx, 22, cw >= 90 ? 3 : 2, col); dayNight(cx, 52, day);
+    if (one()) { int y = j * 32; text3L(z.lab, 44, 3, y + 3, i == 0 && first ? WHT : GRY); dayNight(56, y + 5, day); textC(hm, 32, y + 12, 2, col); if (j) for (int x = 4; x < 60; x += 3) px(x, 31, DIM); continue; }
+    int cw = W / cnt, cx = cw * j + cw / 2; if (tw(z.lab, 1) <= cw - 4) textC(z.lab, cx, 5, 1, i == 0 && first ? WHT : GRY); else text3CW(z.lab, cw - 4, cx, 6, i == 0 && first ? WHT : GRY); textC(hm, cx, 22, cw >= 90 ? 3 : 2, col); dayNight(cx, 52, day);
     if (j) for (int y = 4; y < 60; y += 3) px(cw * j, y, DIM); }
   if (pages > 1) for (int i = 0; i < pages; i++) px(W - 3 - i * 3, 62, i == pg ? WHT : DIM); }
 static void cWorld() { zoneScreen(true); }
 static void cZones() { zoneScreen(false); }
 static void worldW(int x, int y) {   // kafelek dashboardu 64×32: dwie pierwsze strefy
   Zt Z[2]; int n = zoneList(Z, 2, false); if (!n) { text3C(T("STREFY –","ZONES –"), x + 32, y + 13, GRY); return; }
-  for (int i = 0; i < n; i++) { int yy = y + 2 + i * 15; text3(fit3(Z[i].lab, 30), x + 2, yy + 1, GRY); String hm = pad2(Z[i].h) + ":" + pad2(Z[i].m); text(hm, x + 62 - tw(hm, 1), yy, 1, AMB); } }
+  for (int i = 0; i < n; i++) { int yy = y + 2 + i * 15; text3L(Z[i].lab, 30, x + 2, yy + 1, GRY); String hm = pad2(Z[i].h) + ":" + pad2(Z[i].m); text(hm, x + 62 - tw(hm, 1), yy, 1, AMB); } }

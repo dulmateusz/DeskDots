@@ -19,9 +19,9 @@ static String gwKeep;
 static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona (site)
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
 
-static int getU(const String& u, JsonDocument& doc, JsonDocument& f) {
+static int getU(const String& u, JsonDocument& doc, JsonDocument& f, const String& key = J.key) {
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
-  http.addHeader("X-API-KEY", J.key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
+  http.addHeader("X-API-KEY", key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
   int c = hGET(http, "UniFi"); if (c == 200 && hJson(http, doc, &f)) c = 299; http.end(); return c; }   // 299 = odpowiedź nieczytelna
 static bool get(const String& u, JsonDocument& doc, JsonDocument& f) { int c = getU(u, doc, f); if (c != 200) R->u.err = "HTTP " + String(c == 299 ? 200 : c); return c == 200; }
 static uint32_t h32(const char* s) { uint32_t h = 2166136261u; while (*s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
@@ -107,10 +107,18 @@ static void week() {   // łącze z 7 dni, z danych godzinowych
   JsonDocument d(&psA); if (getU("https://api.ui.com/v1/isp-metrics/1h?duration=7d", d, f) != 200) return; UniMore& o = R->m; String id = conId; id.replace("%3A", ":"); long td = dayN(time(nullptr));
   for (JsonObject x : d["data"].as<JsonArray>()) { if (id != (const char*)(x["hostId"] | "")) continue; long sum[7] = {0}, dn[7] = {0}; int n[7] = {0}; for (JsonObject p : x["periods"].as<JsonArray>()) { int k = 6 - (td - dayN(isoT(p["metricTime"] | ""))); if (k < 0 || k > 6) continue; int l = p["data"]["wan"]["avgLatency"] | 0; if (l) { sum[k] += l; n[k]++; } dn[k] += p["data"]["wan"]["downtime"] | 0; }
     bool any = false; for (int k = 0; k < 7; k++) { o.wl[k] = n[k] ? sum[k] / n[k] : 0; o.wd[k] = (dn[k] + 59) / 60; any |= n[k] > 0; } o.wk = any; o.wDay = td; R->hasWk = any; return; } }
-static void protectMore(const String& base) { UniMore& m = R->m; R->hasSe = true;
-  { JsonDocument f; JsonObject a = f[0].to<JsonObject>(); for (const char* k : {"name","state","mountType","isOpened","openStatusChangedAt","leakDetectedAt"}) a[k] = true; a["stats"]["temperature"]["value"] = true; a["stats"]["humidity"]["value"] = true; a["batteryStatus"]["percentage"] = true; JsonDocument d(&psA); m.seCode = getU(base + "protect/integration/v1/sensors", d, f);
+static void flat(JsonObject o, const String& pre, String& out) {   // „pole=wartość|…”; bez identyfikatorów i ustawień
+  for (JsonPair p : o) { String k = p.key().c_str(); if (k == "id" || k == "name" || k == "mac" || k == "modelKey" || k == "guid" || k.endsWith("Id") || k.endsWith("Ids") || k.endsWith("Settings") || out.length() > 1400) continue; JsonVariant v = p.value(); if (v.is<JsonObject>()) { flat(v.as<JsonObject>(), pre + k + ".", out); continue; } if (v.is<JsonArray>()) continue;
+    String t = v.isNull() ? String("") : v.as<String>(); t.replace("|", " "); t.replace("=", " "); out += pre + k + "=" + t.substring(0, 40) + "|"; } }
+static void sensors(const String& base, const String& key, UniMore& m) { m.sn = 0;
+  { JsonDocument f; f.set(true);   // bez filtra: panel pokazuje wszystkie pola, które podaje konsola
+    JsonDocument d(&psA); m.seCode = getU(base + "protect/integration/v1/sensors", d, f, key);
     if (m.seCode == 200) for (JsonObject x : d.as<JsonArray>()) { if (m.sn >= 6) break; UniSe& s = m.se[m.sn++]; s.n = x["name"] | ""; s.n.toUpperCase(); String mt = x["mountType"] | ""; s.bat = x["batteryStatus"]["percentage"] | -1; if (!x["stats"]["temperature"]["value"].isNull()) s.t = x["stats"]["temperature"]["value"]; if (!x["stats"]["humidity"]["value"].isNull()) s.h = lroundf(x["stats"]["humidity"]["value"] | 0.0f);
-      if (mt == "leak") { s.k = 'l'; s.on = !x["leakDetectedAt"].isNull(); s.at = (time_t)((x["leakDetectedAt"] | 0LL) / 1000); } else if (mt == "door" || mt == "window" || mt == "garage") { s.k = 'd'; s.on = x["isOpened"] | false; s.at = (time_t)((x["openStatusChangedAt"] | 0LL) / 1000); } else s.k = isnan(s.t) ? 'm' : 't'; } }
+      if (mt == "leak") { s.k = 'l'; s.on = !x["leakDetectedAt"].isNull(); s.at = (time_t)((x["leakDetectedAt"] | 0LL) / 1000); } else if (mt == "door" || mt == "window" || mt == "garage") { s.k = 'd'; s.on = x["isOpened"] | false; s.at = (time_t)((x["openStatusChangedAt"] | 0LL) / 1000); } else s.k = isnan(s.t) ? 'm' : 't';
+      flat(x, "", s.all); s.up = !strcmp(x["state"] | "CONNECTED", "CONNECTED"); if (!x["stats"]["light"]["value"].isNull()) s.lux = lroundf(x["stats"]["light"]["value"] | 0.0f);
+      JsonObject q = x["airQuality"]; String ty = x["type"] | ""; if (!q.isNull() || ty.indexOf("Air") >= 0 || (s.k == 'm' && s.n.indexOf("AIR") >= 0)) { s.k = 'a'; if (!q["aqi"]["value"].isNull()) s.aqi = q["aqi"]["value"]; if (!q["co2"]["value"].isNull()) s.co2 = lroundf(q["co2"]["value"] | 0.0f); if (!q["pm2p5"]["value"].isNull()) s.pm = q["pm2p5"]["value"]; if (!q["temperature"]["value"].isNull()) s.t = q["temperature"]["value"]; if (!q["humidity"]["value"].isNull()) s.h = lroundf(q["humidity"]["value"] | 0.0f); }   // UP-AirQuality: oficjalne API na razie nie podaje odczytów
+      else if (s.k == 'm') { s.on = x["isMotionDetected"] | false; s.at = (time_t)((x["motionDetectedAt"] | 0LL) / 1000); } } } }
+static void protectMore(const String& base) { UniMore& m = R->m; R->hasSe = true; sensors(base, J.key, m);
   { JsonDocument d(&psA); JsonDocument fa; fa["name"] = true; m.nvrCode = getU(base + "protect/integration/v1/nvrs", d, fa); if (m.nvrCode == 200) { m.nvr = d["name"] | ""; m.nvr.toUpperCase(); } } }
 static void push(UniTraf& q, float rx, float tx) { uint32_t m = millis(); while (q.n && (q.n == 60 || m - q.at[0] > 3600000UL)) { memmove(q.rx, q.rx + 1, 59 * 4); memmove(q.tx, q.tx + 1, 59 * 4); memmove(q.at, q.at + 1, 59 * 4); q.n--; } q.rx[q.n] = rx; q.tx[q.n] = tx; q.at[q.n++] = m; }
 // prędkość na żywo: gdy ekran z prędkością jest widoczny, jedno otwarte połączenie i odczyt co sekundę
@@ -140,7 +148,7 @@ static void mkSnap() {
   if (uni.ok) { for (int i = 0; i < uni.dlN; i++) { UniDev& q = uni.dl[i]; JsonObject o = d["list"].add<JsonObject>(); o["n"] = q.n; o["m"] = q.m; o["t"] = String(q.t); o["on"] = q.on; if (q.t == 'a') for (int k = 0; k < uni.apN; k++) if (uni.ap[k].id == q.id) o["cl"] = uni.ap[k].cl; }
     if (uwan.ok) { JsonObject w = d["wan"].to<JsonObject>(); w["rx"] = uwan.rx; w["tx"] = uwan.tx; w["cpu"] = uwan.cpu; w["mem"] = uwan.mem; w["upt"] = uwan.upt; }
     d["prot"] = uwan.prot; d["cam"] = uwan.cam; d["camOn"] = uwan.camOn; for (int i = 0; i < min(uwan.cam, 12); i++) { JsonObject o = d["cams"].add<JsonObject>(); o["n"] = uwan.camName[i]; o["on"] = uwan.camUp[i]; }
-    d["seCode"] = umore.seCode; for (int i = 0; i < umore.sn; i++) { UniSe& q = umore.se[i]; JsonObject o = d["sens"].add<JsonObject>(); o["n"] = q.n; o["k"] = String(q.k); o["on"] = q.on; if (!isnan(q.t)) o["t"] = q.t; if (q.h >= 0) o["h"] = q.h; if (q.bat >= 0) o["b"] = q.bat; }
+    d["seCode"] = umore.seCode; for (int i = 0; i < umore.sn; i++) { UniSe& q = umore.se[i]; JsonObject o = d["sens"].add<JsonObject>(); o["n"] = q.n; o["k"] = String(q.k); o["on"] = q.on; if (!isnan(q.t)) o["t"] = q.t; if (q.h >= 0) o["h"] = q.h; if (q.bat >= 0) o["b"] = q.bat; o["up"] = q.up; o["all"] = q.all; if (q.lux >= 0) o["lx"] = q.lux; if (q.co2 >= 0) o["co2"] = q.co2; if (q.aqi >= 0) o["aqi"] = q.aqi; if (!isnan(q.pm)) o["pm"] = q.pm; }
     for (int i = 0; i < uni.whoN; i++) { JsonObject o = d["who"].add<JsonObject>(); o["n"] = uni.who[i]; o["on"] = uni.home[i]; } }
   if (!uni.ok && uni.err == "NO HOST") d["hosts"] = hostL;
   String s; serializeJson(d, s); xSemaphoreTake(snM, portMAX_DELAY); snap = s; xSemaphoreGive(snM); }
@@ -148,9 +156,17 @@ String uniStatus() { String s; xSemaphoreTake(snM, portMAX_DELAY); s = snap; xSe
 void uniForce() { busy = true; force = true; }
 
 static uint32_t dAt = 0, wAt = 0, sAt = 0;   // kiedy ostatnio pobrano szczegóły, 7 dni i Protect
+// czujniki Protect co 15 s, gdy ich ekran jest w pętli – zdarzenie ma się pokazać od razu, a nie po minucie
+static struct { String b, k; UniMore* m = nullptr; } SJ; static volatile bool sRun = false, sRdy = false;
+static void seJob(void*) { sensors(SJ.b, SJ.k, *SJ.m); sRdy = true; sRun = false; }
+volatile bool uniSeNow = false;   // sygnał z Alarm Managera: odczytaj czujniki od razu
+static void seLoop(uint32_t m) { static uint32_t at = 0;
+  if (sRdy && !sRun) { sRdy = false; if (SJ.m->seCode == 200) { for (int i = 0; i < 6; i++) umore.se[i] = SJ.m->se[i]; umore.sn = SJ.m->sn; umore.pAt = m; } delete SJ.m; SJ.m = nullptr; }
+  if (sRun || SJ.m || run || !uni.ok || umore.seCode != 200 || !J.key.length() || m - at < (uniSeNow ? 1000UL : currentId == "u_sens" ? 5000UL : standbyActive() ? 120000UL : 15000UL) || WiFi.status() != WL_CONNECTED || onList().indexOf(",u_sens,") < 0) return;
+  uniSeNow = false; at = m; SJ.b = J.cloud ? "https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/" : J.url + "/proxy/"; SJ.k = J.key; SJ.m = new UniMore(); sRun = true; if (!netRun(seJob, "czujniki", 2)) { sRun = false; delete SJ.m; SJ.m = nullptr; } }
 void uniLoop() {
   uint32_t m = millis(); static uint32_t ispAt = 0, protAt = 0;
-  liveLoop(m);
+  liveLoop(m); seLoop(m);
   if (rdy && !run) { rdy = false; bool keep = !R->u.ok && !J.chk && uni.ok && m - uni.at < 600000UL;   // jedna nieudana próba nie kasuje danych z ekranów (10 min)
     if (R->u.ok) { String nn = uni.newName, fresh = R->u.newName; uint32_t na = uni.newAt; if (!J.wantProt) { R->w.prot = uwan.prot; R->w.cam = uwan.cam; R->w.camOn = uwan.camOn; for (int i = 0; i < 12; i++) { R->w.camName[i] = uwan.camName[i]; R->w.camUp[i] = uwan.camUp[i]; } }
       uni = R->u; uni.at = m; uwan = R->w; if (R->hasIsp) uisp = R->i;

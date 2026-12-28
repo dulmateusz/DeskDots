@@ -1,6 +1,6 @@
 // ======================= imieniny, dni wolne, rowery, komunikaty, dwa przystanki, UniFi łącze i kamery, social z HA =======================
 static void dNames() { if (!ext.names.length()) { noMkt("IMIENINY","NAME DAYS"); return; } String n = ext.names; n.replace(", ", " · ");
-  if (one()) { text3C(T("IMIENINY","NAME DAY"), 32, 3, GRY); String s = ext.names + ","; int y = 14, k = 0; while (s.length() && k < 5) { int p = s.indexOf(','); String w = s.substring(0, p); w.trim(); s = s.substring(p + 1); if (w.length()) { textC(w.substring(0, 10), 32, y, 1, k ? WHT : AMB); y += 10; k++; } } return; }
+  if (one()) { text3C(T("IMIENINY","NAME DAY"), 32, 3, GRY); String s = ext.names + ","; int y = 14, k = 0; while (s.length() && k < 5) { int p = s.indexOf(','); String w = s.substring(0, p); w.trim(); s = s.substring(p + 1); if (w.length()) { textCW(w, 59, 32, y, k ? WHT : AMB); y += 10; k++; } } return; }
   giftI(32, 34, 2); int c = RF(), w = rwF(); text3C(String(T("IMIENINY · ","NAME DAY · ")) + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1), c, 3, GRY);
   String s = ext.names + ","; int y = 14, k = 0; String line; while (s.length() && y < 60) { int p = s.indexOf(','); String nm = s.substring(0, p); nm.trim(); s = s.substring(p + 1); if (!nm.length()) continue;
     String t2 = line.length() ? line + " " + nm : nm; if (tw(t2, 1) > w && line.length()) { textC(line, c, y, 1, k ? WHT : AMB); y += 11; k++; line = nm; } else line = t2; }
@@ -15,19 +15,19 @@ static void dFree() { Hol A[30]; int n = hols(now.tm_year + 1900, A); n += hols(
 static void bikeI(int cx, int cy) { icBike(cx, cy); }
 static void tBike() { if (!ext.bikeN) { eF = true; info(T("ROWERY MEVO","MEVO BIKES"), GRY, bikeI, "--", GRY, T("WYBIERZ STACJE W PANELU","PICK STATIONS IN PANEL"), WHT, T("ODJAZDY → MEVO","DEPARTURES → MEVO"), GRY); return; }
   int pages, pg = pageOf(ext.bikeN, one() ? 1 : min(ext.bikeN, (int)cfg.panels), &pages), per = one() ? 1 : min(ext.bikeN, (int)cfg.panels), cw = W / per;
-  for (int k = 0; k < per && pg * per + k < ext.bikeN; k++) { auto& b = ext.bike[pg * per + k]; int cx = cw * k + cw / 2; text3C(fit3(b.n, cw - 4), cx, 3, GRY); icBike(cx, 18);
+  for (int k = 0; k < per && pg * per + k < ext.bikeN; k++) { auto& b = ext.bike[pg * per + k]; int cx = cw * k + cw / 2; text3CW(b.n, cw - 4, cx, 3, GRY); icBike(cx, 18);
     String v = b.bikes < 0 ? String("--") : String(b.bikes); textC(v, cx, 28, 2, b.bikes > 2 ? GRN : b.bikes > 0 ? AMB : RED); text3C(String(T("W TYM ELEKTR. ","E-BIKES ")) + b.ebikes, cx, 46, CY); text3C(String(T("WOLNE MIEJSCA ","FREE DOCKS ")) + b.docks, cx, 55, GRY);
     if (k) for (int y = 4; y < 60; y += 3) px(cw * k, y, DIM); } pgDots(pages, pg, 62); }
 static void tAlert() { if (!ext.alertN) { eF = true; info(T("UTRUDNIENIA","DISRUPTIONS"), GRY, icShield, T("BRAK","NONE"), GRN, T("KOMUNIKATY ZTM GDAŃSK","ZTM GDAŃSK NOTICES"), WHT, deps.stop, GRY); return; }
   int pages, pg = pageOf(ext.alertN, 1, &pages); String a = ext.alert[pg]; int c = a.indexOf(": "); String st = c > 0 ? a.substring(0, c) : "", msg = c > 0 ? a.substring(c + 2) : a;
-  text3C(T("UTRUDNIENIA ZTM","ZTM NOTICES"), W / 2, 2, AMB); text3C(fit3(st, W - 4), W / 2, 12, GRY);
+  text3C(T("UTRUDNIENIA ZTM","ZTM NOTICES"), W / 2, 2, AMB); text3CW(st, W - 4, W / 2, 12, GRY);
   int y = 22; String w = msg + " ", line; while (w.length() && y < 56) { int p = w.indexOf(' '); String word = w.substring(0, p); w = w.substring(p + 1); String t2 = line.length() ? line + " " + word : word;
     if (tw(t2, 1) > W - 6 && line.length()) { textC(line, W / 2, y, 1, WHT); y += 10; line = word; } else line = t2; } if (line.length() && y < 56) textC(line, W / 2, y, 1, WHT); pgDots(pages, pg, 62); }
 static void tTwo() { Deps* S2[2] = {&deps, &deps2}; if (!deps.ok) { depEmpty(0); return; } int cols = one() ? 1 : 2, cw = W / cols; time_t now_ = time(nullptr);
-  for (int k = 0; k < (one() ? 1 : 2); k++) { Deps& D = *S2[one() ? (t / 4000) % 2 : k]; int x0 = cw * k; String nm = D.ok ? D.stop : String(T("DRUGI PRZYSTANEK","2ND STOP")); text3C(fit3(nm, cw - 4), x0 + cw / 2, 2, AMB);
+  for (int k = 0; k < (one() ? 1 : 2); k++) { Deps& D = *S2[one() ? (t / 4000) % 2 : k]; int x0 = cw * k; String nm = D.ok ? D.stop : String(T("DRUGI PRZYSTANEK","2ND STOP")); text3CW(nm, cw - 4, x0 + cw / 2, 2, AMB);
     if (!D.ok) { text3C(T("DODAJ W ODJAZDACH","ADD IN DEPARTURES"), x0 + cw / 2, 28, SOFT); continue; } int r = 0;
     for (int i = 0; i < D.n && r < 4; i++) { int m = (D.d[i].at - now_) / 60; if (m < 0) continue; int y = 12 + r * 12; String l = D.d[i].line, mm = String(m) + "'"; text(l, x0 + 3, y, 1, isRail(l) ? RGB{90,180,255} : WHT); text(mm, x0 + cw - 3 - tw(mm, 1), y, 1, m <= 2 ? AMB : GRN);
-      int room = cw - tw(mm, 1) - tw(l, 1) - 12; if (room > 12) text3(fit3(D.d[i].dest, room), x0 + tw(l, 1) + 6, y + 1, GRY); r++; }
+      int room = cw - tw(mm, 1) - tw(l, 1) - 12; if (room > 12) text3L(D.d[i].dest, room, x0 + tw(l, 1) + 6, y + 1, GRY); r++; }
     if (k) for (int y = 4; y < 60; y += 3) px(x0, y, DIM); } }
 static String mbps(float v) { return v >= 100 ? nf(v, 0) : v >= 1 ? nf(v, 1) : nf(v * 1000, 0); }   // Mb/s, a poniżej 1 – kb/s
 static const char* mbu(float v) { return v >= 1 ? "MBIT/S" : "KBIT/S"; }

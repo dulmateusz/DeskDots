@@ -19,16 +19,16 @@ static void starI(int cx, int cy, int r) { for (int i = 0; i < 10; i++) { float 
 static void evIcon(char k, int cx, int cy, int s) { if (k == 'b') giftI(cx, cy, s); else if (k == 't') caseI(cx, cy, s); else if (k == 'a') heartI(cx, cy, s * 2, RED); else starI(cx, cy, 6 * s); }
 static String inDays(int d) { if (d == 0) return T("DZIŚ","TODAY"); if (d == 1) return T("JUTRO","TOMORROW"); return String(T("ZA ","IN ")) + d + T(" DNI"," DAYS"); }
 static void noEv(const char* pl, const char* e) { eF = true; textC(T(pl, e), W / 2, 28, 1, GRY); }
-static void evBig(const Ev& e, const String& head) { if (one()) { evIcon(e.k, 32, 10, 1); text3C(fit3(e.n, 62), 32, 21, WHT); textC(String(e.days), 32, 30, 2, evCol(e.k)); text3C(e.days == 1 ? T("DZIEŃ","DAY") : T("DNI","DAYS"), 32, 50, GRY); return; }
+static void evBig(const Ev& e, const String& head) { if (one()) { evIcon(e.k, 32, 10, 1); text3CW(e.n, 62, 32, 21, WHT); textC(String(e.days), 32, 30, 2, evCol(e.k)); text3C(e.days == 1 ? T("DZIEŃ","DAY") : T("DNI","DAYS"), 32, 50, GRY); return; }
   evIcon(e.k, 32, 30, 2); int c = RF(), w = rwF(); if (head.length()) text3C(head, c, 3, GRY); textC(e.n, c, 12, fitK(e.n, 2, w), WHT); textC(inDays(e.days), c, 32, fitK(inDays(e.days), 2, w), evCol(e.k));
   int y, m, d, wd; dateOf(e.dn, y, m, d, wd); text3C(DN(wd) + " " + pad2(d) + "." + pad2(m) + "." + y + (e.age ? " · " + String(e.age) + T(" LAT"," Y") : ""), c, 54, GRY); }
 static void oNext() { Ev E[1]; if (!evAll(E, 1)) { noEv("BRAK WYDARZEŃ","NO EVENTS"); return; } evBig(E[0], T("NAJBLIŻSZE","NEXT UP")); }
 static void oList() { Ev E[12]; int n = evAll(E, 12), lim = X()["listDays"] | 60; int m = 0; for (int i = 0; i < n; i++) if (!lim || E[i].days <= lim) E[m++] = E[i];
   if (!m) { noEv("BRAK WYDARZEŃ","NO EVENTS"); return; } int pages, pg = pageOf(m, 4, &pages); pgDots(pages, pg, 62);
   for (int r = 0; r < 4 && pg * 4 + r < m; r++) { Ev& e = E[pg * 4 + r]; int y = 2 + r * 15; RGB c = evCol(e.k); rect(2, y + 1, 3, 10, c); int yy, mm, dd, wd; dateOf(e.dn, yy, mm, dd, wd);
-    if (one()) { text3(fit3(e.n, 40), 8, y + 1, WHT); String s = String(e.days); text3(s, 62 - tw3(s), y + 1, c); text3(pad2(dd) + "." + pad2(mm), 8, y + 8, RGB{100,100,108}); continue; }
+    if (one()) { text3L(e.n, 40, 8, y + 1, WHT); String s = String(e.days); text3(s, 62 - tw3(s), y + 1, c); text3(pad2(dd) + "." + pad2(mm), 8, y + 8, RGB{100,100,108}); continue; }
     String d = e.days == 0 ? String(T("DZIŚ","TODAY")) : String(e.days) + T(" DNI","D"); text(d, W - tw(d, 1) - 3, y + 2, 1, c);
-    String nm = e.n + (e.age && cfg.panels > 2 ? " (" + String(e.age) + ")" : ""); int room = W - tw(d, 1) - 18; if (tw(nm, 1) <= room) text(nm, 9, y + 2, 1, WHT); else text3(fit3(nm, room), 9, y + 3, WHT); } }
+    String nm = e.n + (e.age && cfg.panels > 2 ? " (" + String(e.age) + ")" : ""); int room = W - tw(d, 1) - 18; if (tw(nm, 1) <= room) text(nm, 9, y + 2, 1, WHT); else text3L(nm, room, 9, y + 3, WHT); } }
 static void oFiltered(char k, const char* head, const char* pl, const char* e_) { Ev E[12]; int n = evAll(E, 12); for (int i = 0; i < n; i++) if (E[i].k == k) { evBig(E[i], head); return; } noEv(pl, e_); }
 static void oBday() { oFiltered('b', T("URODZINY","BIRTHDAY"), "BRAK URODZIN","NO BIRTHDAYS"); }
 static void oTrip() { oFiltered('t', T("WYJAZD","TRIP"), "BRAK WYJAZDÓW","NO TRIPS"); }
@@ -80,7 +80,7 @@ static void rssiSample() { if (millis() - rssiAt < 30000 && rssiN) return; rssiA
   if (rssiN < 48) rssiH[rssiN++] = r; else { memmove(rssiH, rssiH + 1, 47); rssiH[47] = r; } }
 static RGB rssiCol(int r) { return r > -67 ? GRN : r > -75 ? YEL : RED; }
 static void sIp() { String ip = WiFi.localIP().toString(), host = cfg.host + ".LOCAL"; host.toUpperCase();
-  if (one()) { text3C("IP", 32, 6, GRY); text3C(ip, 32, 20, AMB); text3C(fit3(host, 62), 32, 36, WHT); return; }
+  if (one()) { text3C("IP", 32, 6, GRY); text3C(ip, 32, 20, AMB); text3CW(host, 62, 32, 36, WHT); return; }
   icWifi(32, 30); int c = RF(), w = rwF(); text3C(T("ADRES PANELU","PANEL ADDRESS"), c, 6, GRY); textC(ip, c, 18, fitK(ip, 2, w), AMB); textC(host, c, 40, fitK(host, 1, w), WHT); }
 static void sQr() { String u = "http://" + WiFi.localIP().toString(); qrDraw(u, 7, 7, 2); if (one()) return; int c = RF(), w = rwF(); String host = cfg.host + ".LOCAL"; host.toUpperCase();
   textC(host, c, 10, fitK(host, cfg.panels == 3 ? 2 : 1, w), AMB); text3C(T("ZESKANUJ TELEFONEM","SCAN WITH PHONE"), c, 32, GRY); textC(WiFi.localIP().toString(), c, 48, 1, AMB); }
@@ -90,7 +90,7 @@ static void sSig() { rssiSample(); int last = rssiN ? rssiH[rssiN - 1] : WiFi.RS
   for (int i = 0; i < rssiN - 1; i++) { auto Y = [&](int r) { return y1 - (y1 - y0) * (constrain(r, -90, -30) + 90) / 60.0f; }; line(x0 + (x1 - x0) * i / (float)(rssiN - 1), Y(rssiH[i]), x0 + (x1 - x0) * (i + 1) / (float)(rssiN - 1), Y(rssiH[i + 1]), rssiCol(rssiH[i + 1])); }
   text3(String(rssiN / 2) + T(" MIN"," MIN"), 2, 59, RGB{90,90,96}); text3(T("TERAZ","NOW"), W - 22, 59, RGB{90,90,96}); }
 static void sNet() { String ssid = WiFi.SSID(); ssid.toUpperCase(); String L[5][2] = {{"SSID", ssid}, {T("KANAŁ","CH"), String(WiFi.channel())}, {"MAC", WiFi.macAddress()}, {"GW", WiFi.gatewayIP().toString()}, {"DNS", WiFi.dnsIP().toString()}};
-  int rows = one() ? 5 : 5; for (int i = 0; i < rows; i++) { int y = 3 + i * 12; text3(L[i][0], 3, y, GRY); if (one()) text3(fit3(L[i][1], 40), 22, y, WHT); else text(L[i][1], 36, y - 1, 1, WHT); } }
+  int rows = one() ? 5 : 5; for (int i = 0; i < rows; i++) { int y = 3 + i * 12; text3(L[i][0], 3, y, GRY); if (one()) text3L(L[i][1], 40, 22, y, WHT); else text(L[i][1], 36, y - 1, 1, WHT); } }
 static void sUp() { uint32_t u = millis() / 1000; String d = String(u / 86400) + "D", h = String(u / 3600 % 24) + "H " + pad2(u / 60 % 60) + "M";
   info(T("CZAS PRACY","UPTIME"), GRY, icClock, d + " " + h, WHT, String(T("OD STARTU ","SINCE BOOT")), GRY, String(T("RESET: ","RESET: ")) + String((int)esp_reset_reason()), GRY); }
 static void sChip() { float tc = temperatureRead(); RGB c = tc > 70 ? RED : tc > 55 ? AMB : GRN;

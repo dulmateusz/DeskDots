@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.2003.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.2317.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -57,7 +57,7 @@ struct Settings {
 };
 extern Settings cfg;
 class HTTPClient;
-extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
+extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; int devState(const char* src); extern const char* ntWhy; extern volatile bool uniSeNow; bool spotLinked(); void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
@@ -104,7 +104,8 @@ template<class T> T* psArr(int n) { void* p = heap_caps_calloc(n, sizeof(T), MAL
 extern int wxi;   // wxi = miejsce pokazywane teraz
 #define wx (WX[wxi])
 void parseLocs();
-extern Air air; extern Fx fx;
+extern Air AIR[MAX_LOC]; extern Fx fx;
+#define air (AIR[wxi])
 // rynki: Yahoo Finance (akcje, WIG20, krypto, metale), NBP (złoto, kursy 30 dni, stopy)
 struct Quote { String sym; bool ok = false; float v = 0, prev = 0; float h[40]; uint8_t hn = 0; float chg() const { return prev > 0 ? (v - prev) / prev * 100 : 0; } };
 struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12]; int stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
@@ -201,7 +202,7 @@ struct UniDev { String n, m, id; char t = 'o'; bool on = false; };   // t: g bra
 // szczegóły pobierane co 5 min, tylko gdy włączony jest ekran, który ich potrzebuje
 struct UniRad { float f = 0; int ch = 0, w = 0; float rt = -1; };   // pasmo GHz, kanał, szerokość MHz, powtórzone transmisje %
 struct UniDet { String n; char t = 'o'; bool on = false, upd = false; int cpu = -1, mem = -1, cl = 0; long upt = 0; uint8_t pn = 0, pf[52] = {0}; uint16_t sp[52] = {0}; UniRad r[4]; int rn = 0; };   // pf: 1 = podłączony, 2 = zasila PoE
-struct UniSe { String n; char k = 'm'; bool on = false; float t = NAN; int h = -1, bat = -1; time_t at = 0; };   // k: d drzwi/okno, l zalanie, t temperatura, m ruch
+struct UniSe { String n; char k = 'm'; bool on = false; float t = NAN; int h = -1, bat = -1; time_t at = 0; bool up = true; int lux = -1, aqi = -1, co2 = -1; float pm = NAN; String all; };   // k: d drzwi/okno, l zalanie, t temperatura, m ruch
 struct UniMore { UniDet d[8]; int n = 0; uint32_t at = 0; bool wk = false; uint16_t wl[7] = {0}, wd[7] = {0}; long wDay = 0; uint32_t wAt = 0; UniSe se[6]; int sn = 0, seCode = 0; String nvr; int nvrCode = 0; uint32_t pAt = 0; };   // wl opóźnienie, wd minuty przerw; ostatni = dziś (wDay)
 extern UniMore* umoreP;
 #define umore (*umoreP)

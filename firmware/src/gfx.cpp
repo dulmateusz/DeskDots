@@ -83,5 +83,10 @@ int tw3(const String& s0) { String s = norm(s0); return s.length() * 4 - 1; }
 void text3(const String& s0, int x, int y, RGB c) { String s = norm(s0);
   for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; const uint8_t* g = glyph3(ch >= 2 && ch <= 10 ? PLBASE[ch - 2] : s[n]); for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g[j] & (4 >> i)) px(x + n * 4 + i, y + j, c); } }
 void text3C(const String& s, int cx, int y, RGB c) { int av = avail(cx), n = tw3(s); if (n <= av || av < 40) { text3(s, cx - n / 2, y, c); return; } roll(n, cx, av - 2, [&](int x) { text3(s, x, y, c); }); }
+// napis w polu o szerokości w: mieści się – stoi, za długi – przewija się wewnątrz pola
+void textCW(const String& s, int w, int cx, int y, RGB c) { int n = tw(s, 1); if (n <= w) text(s, cx - n / 2, y, 1, c); else if (w > 8) roll(n, cx, w, [&](int x) { text(s, x, y, 1, c); }); }
+void textL(const String& s, int w, int x0, int y, RGB c) { int n = tw(s, 1); if (n <= w) text(s, x0, y, 1, c); else if (w > 8) roll(n, x0 + w / 2, w, [&](int x) { text(s, x, y, 1, c); }); }
+void text3CW(const String& s, int w, int cx, int y, RGB c) { int n = tw3(s); if (n <= w) text3(s, cx - n / 2, y, c); else if (w > 8) roll(n, cx, w, [&](int x) { text3(s, x, y, c); }); }
+void text3L(const String& s, int w, int x0, int y, RGB c) { int n = tw3(s); if (n <= w) text3(s, x0, y, c); else if (w > 8) roll(n, x0 + w / 2, w, [&](int x) { text3(s, x, y, c); }); }
 void arrow(int x, int y, bool up, int n, RGB c) { for (int j = 0; j < n; j++) { int w = up ? j : n - 1 - j; rect(x - w, y + j, 2 * w + 1, 1, c); } }
 String pad2(int v) { return v < 10 ? "0" + String(v) : String(v); }

@@ -1,5 +1,19 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.2317.001
+- Kalendarz: zamiast liczby dni wybierasz, ile ekranów ma mieć Agenda (1–4); wypełniają je najbliższe wydarzenia.
+- Pogoda: przy kilku miejscach na zmianę każdy ekran pokazuje nazwę miasta.
+- Jakość powietrza też zmienia miejsca; ekrany auta i powiadomienia zawsze liczą z głównego miejsca.
+- Miejsca pogody mają skrót nazwy. Za długie nazwy przewijają się na wszystkich ekranach.
+- Każdy zegar jest jasnożółty, niezależnie od motywu.
+- Gdy żaden ekran nie jest wybrany (albo wszystkie są puste), wyświetlacz mówi o tym zamiast pokazywać godzinę.
+- Ekran „Czujniki Protect” pojawia się tylko przy zdarzeniu (można ustawić „Zawsze”), a w panelu wybierasz, które czujniki pokazuje.
+- Czujniki UniFi Protect: panel pokazuje wszystkie pola, które podaje konsola. Czujnik jakości powietrza nie udaje już „OK”.
+- Czujniki UniFi odświeżają się co 5 s, gdy ich ekran jest widoczny, i od razu po sygnale z Alarm Managera (wcześniej co minutę).
+- Alarm Manager: adres z numerem IP, obsługa zdarzeń czujnika drzwi oraz informacja o ostatnim odebranym sygnale i powodzie, dla którego nie został pokazany.
+- UniFi i Spotify mają ten sam układ: „Jak podłączyć”, a pod nim połączenie. Stan połączenia UniFi pokazuje prawdę.
+- Pulpit: osobne kafelki Kalendarz, Kursy walut, Powietrze i Integracje.
+
 ## 26.002812.2003.001
 - Ekrany: grupa „Odjazdy” nazywa się „Komunikacja”, a samoloty mają własną grupę z 8 nowymi ekranami: Powiadomienia (tylko gdy leci samolot), Gdzie patrzeć, Trasa lotu, Jaki to samolot, Przelot z banerem, Przekrój nieba, Najbliżej/najwyżej/najszybciej, Ile samolotów dziś.
 - Dojazd do pracy: przełącznik „Tylko w wybranych godzinach” – wyłączony pokazuje ekran cały dzień.
