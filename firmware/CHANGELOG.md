@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1138.001
+- 7 nowych ekranów w grupie „Czujniki”: Wszystko o pokoju, Komfort w pokoju, CO₂ – wykres, Temperatura – wykres, W domu i na dworze, Punkt rosy i ryzyko pleśni, Poziomica.
+
 ## 26.002812.1120.001
 - Ekrany: osobne grupy „Czujniki” i „Dom”.
 - Jasność automatyczna reaguje od razu: czujnik światła odczytywany co 0,2 s zamiast co 5 s i bez zatrzymywania obrazu.

@@ -78,6 +78,18 @@ String histJson(const String& metricId, int hours) {
   if (t.ch == 3) for (int c : {0, 2}) { o += c ? ",\"hi\":[" : ",\"lo\":["; for (int i = 0; i < N; i++) { if (i) o += ','; int k = at(t, N, i); num(o, m, k < 0 ? MISS : *cell(t, k, m, c)); } o += "]"; }
   return o + "}";
 }
+// dane do wykresów na wyświetlaczu: m = 0 CO₂, 1 temperatura; ostatnie „hours” godzin w n słupkach (średnie, NAN = brak)
+int histPoints(int hours) { return ready ? pointsFor(0, hours) : 1; }
+static int nowGap(const Tier& t) { return t.n && ts.synced ? max(0, (int)((uint32_t)time(nullptr) / t.step - t.last) - 1) : 0; }   // przerwa od ostatniego zapisu
+int histSpan(int m) {   // ile godzin danych jest naprawdę: 3, 6, 12 albo 24
+  if (!ready) return 3; Tier& t = TR[0]; int N = pointsFor(0, 24), g = nowGap(t);
+  for (int i = 0; i < N; i++) { int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0 && *cell(t, k, m) != MISS) { float h = (N - i) * (float)t.step / 3600; return h <= 3 ? 3 : h <= 6 ? 6 : h <= 12 ? 12 : 24; } }
+  return 3; }
+void histBins(int m, int hours, float* out, int n) {
+  for (int i = 0; i < n; i++) out[i] = NAN; if (!ready) return; Tier& t = TR[0]; int N = pointsFor(0, hours), g = nowGap(t), c = 0, b0 = -1; float sum = 0;
+  for (int i = 0; i < N; i++) { int b = (int)((int64_t)i * n / N); if (b != b0) { if (c) out[b0] = sum / c; b0 = b; c = 0; sum = 0; }
+    int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0) { int16_t v = *cell(t, k, m); if (v != MISS) { sum += m ? v / 10.0f : v; c++; } } }
+  if (c) out[b0] = sum / c; }
 // CSV z czterema czujnikami (dla roku: min;śr.;maks.) – w PSRAM, wysyłany kawałkami
 size_t histCsv(int hours, char** out) {
   int ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours); uint32_t ls = lastSlot(t); size_t cap = (size_t)N * (t.ch == 3 ? 170 : 72) + 200;
