@@ -77,6 +77,8 @@ void webBegin() {
     bool ok = trashFetchStart(d["loc"].isNull() ? -1 : (int)(d["loc"] | -1)); r->send(ok ? 200 : 409, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); }, nullptr, onBody);
   server.on("/api/update/check", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); updBusy = true; ext.updErr = ""; updReq = r->hasParam("install") ? 2 : 1;
     r->send(200, "application/json", String("{\"cur\":\"") + FW_VERSION + "\",\"ver\":\"" + ext.updVer + "\",\"new\":" + (ext.updNew ? "true" : "false") + ",\"err\":\"" + ext.updErr + "\"}"); });
+  server.on("/api/cal/days", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", calJson()); });
+  server.on("/api/cal/refresh", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); calForce(); r->send(200, "application/json", "{\"busy\":true}"); });
   server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
     for (int i = 0; i < calN; i++) { time_t s = (time_t)calEv[i].dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); String n = calEv[i].o; n.replace("\"", "'");
       o += String(i ? "," : "") + "{\"n\":\"" + n + "\",\"d\":\"" + b + "\",\"k\":\"" + calEv[i].k + "\"}"; } r->send(200, "application/json", o + "]"); });

@@ -56,6 +56,7 @@ static int hols(int y, Hol* H_) { long E = easterDn(y); int n = 0; auto add = [&
   add(dayNum(y, 5, 1), "ŚWIĘTO PRACY", "LABOUR DAY"); add(dayNum(y, 5, 3), "3 MAJA", "CONSTITUTION"); add(E + 49, "ZIELONE ŚWIĄTKI", "PENTECOST"); add(E + 60, "BOŻE CIAŁO", "CORPUS CHRISTI");
   add(dayNum(y, 8, 15), "WNIEBOWZIĘCIE", "ASSUMPTION"); add(dayNum(y, 11, 1), "WSZYSTKICH ŚW.", "ALL SAINTS"); add(dayNum(y, 11, 11), "NIEPODLEGŁOŚĆ", "INDEPENDENCE");
   add(dayNum(y, 12, 24), "WIGILIA", "XMAS EVE"); add(dayNum(y, 12, 25), "BOŻE NARODZENIE", "CHRISTMAS"); add(dayNum(y, 12, 26), "DRUGI DZIEŃ ŚWIĄT", "BOXING DAY"); return n; }
+bool dayOff(time_t t0) { struct tm q; localtime_r(&t0, &q); if (q.tm_wday == 0 || q.tm_wday == 6) return true; Hol A[30]; int n = hols(q.tm_year + 1900, A); long d = dayNum(q.tm_year + 1900, q.tm_mon + 1, q.tm_mday); for (int i = 0; i < n; i++) if (A[i].dn == d) return true; return false; }
 static void flagPL(int x, int y) { rect(x, y, 30, 10, WHT); rect(x, y + 10, 30, 10, RGB{220,20,60}); rect(x - 2, y - 2, 2, 32, GRY); }
 static void dHol() { Hol A[30]; int n = hols(now.tm_year + 1900, A); n += hols(now.tm_year + 1901, A + n); long td = today(); int i = 0; while (i < n && A[i].dn < td) i++; if (i >= n) return; Hol& h = A[i];
   int days = h.dn - td, y, m, d, wd; dateOf(h.dn, y, m, d, wd); String nm = T(h.pl, h.en), ds = pad2(d) + "." + pad2(m), head = days == 0 ? String(T("DZIŚ","TODAY")) : inDays(days);

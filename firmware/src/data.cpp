@@ -42,7 +42,7 @@ static void fetchWeather(int li) {
   for (int i = 0; i < 7; i++) { w.dcode[i] = dl["weather_code"][i] | 0; w.dmax[i] = dl["temperature_2m_max"][i] | 0.0f; w.dmin[i] = dl["temperature_2m_min"][i] | 0.0f;
     w.dsnow[i] = dl["snowfall_sum"][i] | 0.0f; w.dpp[i] = dl["precipitation_probability_max"][i] | 0; w.dwind[i] = dl["wind_speed_10m_max"][i] | 0.0f; }
   w.tmin = w.dmin[0]; w.tmax = w.dmax[0]; w.sunrise = hhmm(dl["sunrise"][0]); w.sunset = hhmm(dl["sunset"][0]); w.daylen = (int)(dl["daylight_duration"][0] | 0.0f);
-  w.ok = true; w.at = millis();
+  w.ok = true; w.met = false; w.at = millis();
 }
 static bool fetchAir() {
   String u = "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + String(cfg.lat, 4) + "&longitude=" + String(cfg.lon, 4) + "&current=european_aqi,pm2_5,pm10";
@@ -111,13 +111,13 @@ static void fetchDeps() {
 }
 static uint32_t lastDepOk = 0;
 void dataAges(JsonDocument& d) { uint32_t m = millis(); auto ag = [&](uint32_t t) { return t ? (long)((m - t) / 1000) : -1L; };
-  d["wxAgo"] = ag(WX[0].ok ? (lastWx ? lastWx : m) : 0); d["fxAgo"] = fx.ok ? ag(lastFx) : -1; d["airAgo"] = air.ok ? ag(lastAir) : -1; d["depAgo"] = deps.ok ? ag(deps.updated) : -1; }
+  d["wxAgo"] = ag(WX[0].ok ? (lastWx ? lastWx : m) : 0); d["wxMet"] = WX[0].ok && WX[0].met; d["fxAgo"] = fx.ok ? ag(lastFx) : -1; d["airAgo"] = air.ok ? ag(lastAir) : -1; d["depAgo"] = deps.ok ? ag(deps.updated) : -1; }
 void dataLoop() {
   if (netState != NS_OK || WiFi.status() != WL_CONNECTED) return;
-  uint32_t m = millis();
+  uint32_t m = millis(); metLoop();
   planesLoop(); finLoop();   // własne harmonogramy, każdy robi co najwyżej jedno zapytanie na raz
   if (cfg.autoLoc && !autoDone) { autoDone = true; fetchAutoLoc(); dataRefreshNow(); return; }
-  if (fWx || !lastWx || m - lastWx > 10 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) bad = true; if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 9 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
+  if (fWx || !lastWx || m - lastWx > 10 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) { bad = true; metStart(wxNext); } if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 9 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
   if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; if (!fetchAir()) lastAir = m - 29 * 60000UL; return; }
   if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; if (!fetchFx()) lastFx = m - 59 * 60000UL; return; }
   static uint32_t lastDep = 0; if (ts.synced && (!lastDep || m - lastDep > 30000UL) && ((String(",") + cfg.on).indexOf(",t_") >= 0 || cfg.on.indexOf("x_m") >= 0 || cfg.on.indexOf("x_com") >= 0)) { lastDep = m; fetchDeps(); return; }

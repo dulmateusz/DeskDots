@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1522.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1614.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -83,7 +83,7 @@ void displaySetBrightness(uint8_t pct);
 
 // ---------- dane z internetu ----------
 struct Weather {
-  bool ok = false; uint32_t at = 0;
+  bool ok = false, met = false; uint32_t at = 0;   // met = zapasowe źródło (MET Norway)
   float t = 0, feel = 0, uv = 0, tmin = 0, tmax = 0, dew = 0, press = 0, wind = 0, gust = 0;
   int hum = 0, wdir = 0, code = 0; bool day = true;
   float hourly[13] = {0}, hpress[13] = {0}, hsnow[13] = {0}; int rain[13] = {0}; int hour0 = 0;
@@ -180,7 +180,7 @@ extern YtStats yt; bool ytHasKey(); void mediaLoop();
 struct Spot { bool has = false, playing = false, artOk = false, shuffle = false, repeat = false; uint8_t cr = 30, cg = 215, cb = 96; int vol = -1; uint32_t artN = 0; String title, artist, err, dev, next, nextA, id; int pos = 0, len = 0; uint32_t at = 0; uint8_t* art = nullptr; };
 extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
-struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
+struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool wd = false, ok = false, active = false; uint32_t at = 0; };
 extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus(); bool comActive(const Commute& m); bool comAny();   // czy teraz jest w godzinach
 // harmonogram śmieci (trash.cpp)
 extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
@@ -199,6 +199,7 @@ struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -
 extern SportT sport[3]; extern int sportN; void sportLoop();
 // Ostrzeżenia pogodowe: k = r deszcz, s śnieg, b burza, w wiatr, f przymrozek, i IMGW; a tytuł, b opis, c dopisek, lv stopień
 struct WxAl { char k = 'r'; String a, b, c; int lv = 0; }; extern WxAl wxAl[6]; extern int wxAlN; void alertsLoop();
+void metStart(int i); void metLoop(); bool dayOff(time_t t);   // zapasowa pogoda; dayOff = weekend albo święto w Polsce
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
@@ -207,6 +208,11 @@ extern Social soc; void socialLoop();
 // Kalendarze iCal (linki z panelu): najbliższe wydarzenia na 120 dni, co 30 min
 struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa z kalendarza, hid = ukryte w panelu
 extern CalEv calEv[24]; extern int calN; void calLoop();
+constexpr int CAL_MAX = 6;
+struct CalItem { char t[72], p[40]; time_t s, e; long d0, d1; bool all; uint8_t who, ic, cal; };   // jedno wystąpienie: tytuł, miejsce, pierwszy i ostatni dzień, osoby (bity), ikona
+struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t at = 0; }; struct CalWho { String l, n; uint8_t r = 60, g = 190, b = 255; };
+extern CalItem* calIt; extern int calItN; extern CalSrc calSrc[CAL_MAX]; extern int calSrcN; extern CalWho calWho[6]; extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
+void calForce(); void kIcon(int i, int cx, int cy, int k); const char* calIconId(int i); uint8_t calIcon(const String& title); String calJson();
 // Dodatki: imieniny (nameday.abalin.net), rowery MEVO (GBFS), komunikaty ZTM Gdańsk, aktualizacja z manifestu
 struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
   String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };

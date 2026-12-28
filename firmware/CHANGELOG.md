@@ -1,5 +1,14 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1614.001
+- Kalendarz: nowa karta w menu. Agenda na najbliższe dni (wydarzenia, śmieci, dni wolne, pogoda), a w ustawieniach do 6 linków iCal z wynikiem sprawdzenia, osoby z kolorami i godziny pokazywania.
+- 7 nowych ekranów w grupie Kalendarz: Najbliższe wydarzenie, Agenda, Plan dnia, Jutro, Tydzień z ikonami, Miesiąc z wydarzeniami, Osoby.
+- 40 kolorowych ikon rozpoznawanych po nazwie wydarzenia, osoby z liter „M:”, „A+K:”, wydarzenia kilkudniowe z dopiskiem „do 14.02”.
+- Powiadomienia „Wydarzenie wkrótce” i „Wydarzenie się zaczyna”. Kalendarze czytane w tle, z godzinami, strefami czasowymi i powtarzaniem.
+- Pogoda: gdy Open-Meteo nie odpowiada, prognoza przychodzi z MET Norway (dane: MET Norway, CC BY 4.0).
+- Dojazd do pracy: „Tylko dni robocze” do włączenia przy każdej osobie.
+- Ustawienia: aktualizacje bez dodatkowej ramki, opis przy ponownym uruchomieniu.
+
 ## 26.002812.1522.001
 - Start: gdy jest nowa wersja, kafelek Wersja ma przycisk „Zainstaluj”, który od razu ją instaluje i pokazuje postęp.
 - Nowy ekran „Ostrzeżenia pogodowe”: wchodzi do pętli tylko wtedy, gdy są opady w ciągu godziny („DESZCZ ZA OK. 10 MIN”), burza, silny wiatr, przymrozek albo ostrzeżenie IMGW dla powiatu. Do tego jednorazowe powiadomienie przed deszczem.

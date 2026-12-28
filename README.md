@@ -13,10 +13,10 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 **Ekrany** (grupy z wariantami, własna kolejność i czas wyświetlania):
 - **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe, data, numer tygodnia, dzień roku, pora roku, imieniny.
-- **Pogoda** (Open-Meteo, bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
+- **Pogoda** (Open-Meteo, a gdy nie odpowiada – MET Norway, CC BY 4.0; bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
 - **Finanse:** kursy NBP z wyborem walut, akcje, kryptowaluty, złoto i metale.
 - **Dom:** UniFi (sieć, łącze, kto w domu, punkty dostępowe, kamery, goście z kodem QR, test prędkości, zdarzenia), czujniki w obudowie z historią.
-- **Kalendarz:** wydarzenia i odliczanie, kalendarz iCal, wywóz śmieci z przypomnieniem.
+- **Kalendarz** (linki iCal z Google, Apple, Outlooka): najbliższe wydarzenie („ZA 40 MIN”), agenda, plan dnia, jutro, tydzień z ikonami, miesiąc i osoby w swoich kolorach. Do tego odliczanie i wywóz śmieci z przypomnieniem.
 - **Dojazdy:** czas dojazdu z korkami (TomTom), odjazdy pociągów SKM / PKM / PolRegio z rozkładu GTFS (liczone na urządzeniu), rowery MEVO, komunikaty ZTM Gdańsk.
 - **Rozrywka:** Spotify „teraz gra” z okładką, statystyki YouTube, Twitch, Steam, podcasty z RSS, wyniki sportowe (TheSportsDB).
 - **System:** połączenie, wersja, dziennik zdarzeń; motywy (m.in. świąteczny) i tapety z logo.

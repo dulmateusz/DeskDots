@@ -7,7 +7,8 @@
 
 Commute COM[4]; int comN = 0;
 // „13:00–15:00” = od 13:00 do 14:59; przez północ też działa; te same godziny = cała doba
-bool comActive(const Commute& m) { struct tm q; if (!getLocalTime(&q, 0)) return false; int h = q.tm_hour; return m.from == m.till || (m.from < m.till ? h >= m.from && h < m.till : h >= m.from || h < m.till); }
+bool comActive(const Commute& m) { struct tm q; if (!getLocalTime(&q, 0)) return false; int h = q.tm_hour; bool in = m.from == m.till || (m.from < m.till ? h >= m.from && h < m.till : h >= m.from || h < m.till); if (!in) return false;
+  return !m.wd || !dayOff(time(nullptr) - (m.from > m.till && h < m.till ? 86400 : 0)); }   // tylko dni robocze: po północy liczy się dzień, w którym okno się zaczęło
 bool comAny() { for (int i = 0; i < comN; i++) if (COM[i].n.length() && comActive(COM[i])) return true; return false; }
 
 static String ttKey() { Preferences p; p.begin("tt", true); String k = p.getString("k", ""); p.end(); return k; }
@@ -34,7 +35,7 @@ static void fetchCommute(bool all) {   // all = sprawdzenie z panelu albo podgl�
   String home = x["comHome"] | ""; if (!home.length()) home = String((const char*)(x["trashStreet"] | "")) + " " + String((const char*)(x["trashNo"] | "")) + ", " + (String((const char*)(x["trashCity"] | "gdansk")) == "gdynia" ? "Gdynia" : "Gdańsk");
   String key = ttKey(); struct tm lt; getLocalTime(&lt, 0); comN = 0;
   for (JsonObject p : c.as<JsonArray>()) { if (comN >= 4) break; Commute& m = COM[comN]; String nm = p["n"] | ""; if (!nm.length()) continue;
-    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; m.from = p["from"] | 6; m.till = p["till"] | 9; comN++;
+    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; m.from = p["from"] | 6; m.till = p["till"] | 9; m.wd = p["wd"] | false; comN++;
     bool inWin = comActive(m);
     if (oldN != nm) m.ok = false; m.active = inWin;
     if (!key.length() || (!inWin && !all)) continue; String to = p["to"] | ""; JsonObject o = ra.add<JsonObject>(); o["n"] = nm; lastCode = 0;
