@@ -7,7 +7,7 @@ static RGB daysCol(long n) { return n < 0 ? RED : n <= 14 ? AMB : GRN; }
 static void icDoc(int cx, int cy) { rect(cx - 8, cy - 10, 16, 20, WHT); for (int i = 0; i < 4; i++) rect(cx - 5, cy - 6 + i * 4, 10, 1, GRY); }
 static void icTire(int cx, int cy) { disc(cx, cy, 10, RGB{50,50,56}); disc(cx, cy, 5, GRY); disc(cx, cy, 2, BLK); for (int a = 0; a < 12; a++) { float q = a * PI / 6; px(cx + lroundf(cosf(q) * 9), cy + lroundf(sinf(q) * 9), GRY); } }
 static void icWash(int cx, int cy) { icCar(cx, cy + 3); for (int i = 0; i < 5; i++) { int x = cx - 10 + i * 5, y = cy - 12 + (int)(t / 90 + i * 3) % 8; px(x, y, CY); px(x, y + 1, CY); } }
-static void carNoSet(const char* title) { info(title, GRY, icCar, "--", GRY, T("UZUPEŁNIJ W PANELU","FILL IN THE PANEL"), WHT, T("EKRANY → AUTO","SCREENS → CAR"), GRY); }
+static void carNoSet(const char* title) { eF = true; info(title, GRY, icCar, "--", GRY, T("UZUPEŁNIJ W PANELU","FILL IN THE PANEL"), WHT, T("EKRANY → AUTO","SCREENS → CAR"), GRY); }
 static void aDue(const char* title, const char* key, IconFn ic, const String& l2, long span) { long d = xDay(key); if (d < 0) { carNoSet(title); return; } long n = d - today();
   info(title, GRY, ic, daysTxt(n), daysCol(n), String(T("DO ","UNTIL ")) + dmy(d), WHT, l2, GRY, constrain(1.0f - (float)n / span, 0.0f, 1.0f)); }
 static void aIns() { aDue(T("UBEZPIECZENIE OC/AC","INSURANCE"), "dIns", icShield, carN(), 365); }

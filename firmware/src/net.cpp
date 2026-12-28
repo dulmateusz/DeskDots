@@ -58,7 +58,9 @@ void netLoop() {
 // Teraz jest jedno stałe zadanie z kolejką (pobrania idą po kolei) i drugie dla Spotify, które musi odświeżać się co kilka sekund.
 struct NetJob { void (*f)(void*); const char* n; };
 static QueueHandle_t njQ[2] = {nullptr, nullptr}; static TaskHandle_t njT[2] = {nullptr, nullptr};
-static void njTask(void* a) { QueueHandle_t q = njQ[(intptr_t)a]; NetJob j; for (;;) if (xQueueReceive(q, &j, portMAX_DELAY) == pdTRUE) { uint32_t t0 = millis(); j.f(nullptr); uint32_t d = millis() - t0; if (d > 30000) Serial.printf("[siec] %s: %u ms\n", j.n, (unsigned)d); } }
+static volatile bool njB = false; bool netBusy() { return njB; }
+// przed każdym pobraniem krótka przerwa, a gdy pamięci jest mało – czekanie do 10 s, aż inne źródło ją zwolni
+static void njTask(void* a) { QueueHandle_t q = njQ[(intptr_t)a]; NetJob j; for (;;) if (xQueueReceive(q, &j, portMAX_DELAY) == pdTRUE) { if (!a) { njB = false; delay(1000); for (int k = 0; k < 40 && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 20000; k++) delay(250); njB = true; } uint32_t t0 = millis(); j.f(nullptr); if (!a) njB = uxQueueMessagesWaiting(q) > 0; uint32_t d = millis() - t0; if (d > 30000) Serial.printf("[siec] %s: %u ms\n", j.n, (unsigned)d); } }
 static bool njStart(int i) { if (njT[i]) return true; if (!njQ[i]) njQ[i] = xQueueCreate(12, sizeof(NetJob)); if (!njQ[i]) return false;
   if (xTaskCreatePinnedToCore(njTask, i ? "siec2" : "siec", i ? 12288 : 16384, (void*)(intptr_t)i, 1, &njT[i], 0) != pdPASS) { njT[i] = nullptr; return false; } return true; }
 void netWorker() { njStart(0); }   // na samym początku, póki pamięć jest wolna

@@ -137,10 +137,11 @@ void uniLoop() {
       if (uwan.ok) { if (utraf.n == 60) { memmove(utraf.rx, utraf.rx + 1, 59 * 4); memmove(utraf.tx, utraf.tx + 1, 59 * 4); utraf.n = 59; } utraf.rx[utraf.n] = uwan.rx; utraf.tx[utraf.n++] = uwan.tx; } }
     else if (!keep) { uni.ok = false; uni.err = R->u.err; if (J.chk) { conId = ""; siteId = ""; } }
     delete R; R = nullptr; if (!keep) mkSnap(); if (!force) busy = false; }
+  if (!force && m < 20000UL) return;   // po starcie najpierw pogoda
   if (run || rdy || !ts.synced || WiFi.status() != WL_CONNECTED) { if (busy && force && WiFi.status() != WL_CONNECTED) { force = false; busy = false; } return; }
   auto need = [&](const char* l) { String on = "," + cfg.on + ","; String s = l; while (s.length()) { int p = s.indexOf(','); String k = p < 0 ? s : s.substring(0, p); s = p < 0 ? String("") : s.substring(p + 1); if (previewId == k || on.indexOf("," + k + ",") >= 0) return true; } return false; };   // szczegóły tylko dla włączonych ekranów
   bool nD = need("u_ports,u_radio,u_hw,u_hub,u_gear") && (!dAt || m - dAt > 300000UL), nW = need("u_week,u_hub") && (!wAt || m - wAt > 1800000UL), nS = need("u_sens,u_nvr,u_gear") && (!sAt || m - sAt > (umore.seCode == 200 ? 60000UL : 900000UL));
-  bool first = (nD && !dAt) || (nW && !wAt) || (nS && !sAt); if (!force && last && m - last < (first ? 3000UL : 60000UL)) return;
+  bool first = (nD && !dAt) || (nW && !wAt) || (nS && !sAt); if (!force && last && m - last < (first ? 3000UL : standbyActive() ? 600000UL : onList().indexOf(",u_") >= 0 || onList().indexOf(",x_") >= 0 ? 60000UL : 300000UL)) return;
   J.cloud = !strcmp(XU()["uniMode"] | "local", "cloud"); J.key = XU()["uniKey"] | ""; J.url = XU()["uniUrl"] | ""; J.key.trim(); J.url.trim(); while (J.url.endsWith("/")) J.url.remove(J.url.length() - 1); if (J.url.length() && !J.url.startsWith("http")) J.url = "https://" + J.url;
   last = m; if (!J.key.length() || (!J.cloud && !J.url.length())) { if (force) { uni.ok = false; uni.err = "NO KEY"; mkSnap(); force = false; busy = false; } return; }
   J.site = XU()["uniSite"] | "default"; J.want = XU()["uniHost"] | ""; J.want.trim(); J.whoJ = XU()["uniWho"] | "[]"; static String was; String id = String(J.cloud) + J.url + J.key + J.site; if (id != was) { was = id; siteId = ""; conId = ""; protAt = ispAt = 0; utraf.n = 0; uisp = UniIsp(); umore = UniMore(); dAt = wAt = sAt = 0; }

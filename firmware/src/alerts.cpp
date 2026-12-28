@@ -42,5 +42,5 @@ void alertsLoop() {
           if (soon && v && v <= 30 && !had && (!rainAt || m - rainAt > 5400000UL)) { had = true; rainAt = m | 1; notifyShow(a.a + " " + a.b, a.c, a.k == 's' ? "wxw.snow" : "wxw.rain", T("POGODA","WEATHER"), false); } }
       if (a.k == 'i') { uint32_t h = 5381; for (char c : a.b) h = h * 33 + c; h += a.lv; if (h != seenI) { seenI = h; notifyShow(a.a + ": " + a.b, a.c, "wxw.imgw", "IMGW", a.lv > 1); } } }
     if (!r) had = false; }
-  if (run || WiFi.status() != WL_CONNECTED || (last && m - last < 1800000UL && ter == teryt())) return;
+  if (millis() < 75000UL || run || WiFi.status() != WL_CONNECTED || (last && m - last < 1800000UL && ter == teryt())) return;
   String t = teryt(); last = m | 1; if (t != ter) { ter = t; imC = 0; } if (!ter.length()) return; run = true; if (!netRun(job, "imgw")) run = false; }

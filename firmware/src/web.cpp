@@ -30,7 +30,7 @@ static String statusJson() {
   d["wx"] = wx.ok; d["temp"] = wx.t; d["air"] = air.ok; d["fx"] = fx.ok;
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
   { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
-  d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
+  d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
   d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
   String s; serializeJson(d, s); return s;
 }

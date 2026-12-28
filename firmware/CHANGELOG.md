@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1817.001
+- Ekrany bez treści są pomijane w rotacji: Spotify, gdy nic nie gra, samoloty przy pustym niebie, UniFi bez połączenia, mecz na żywo, gdy nikt nie gra, brak danych lub ustawień. „Kolejność ekranów” pokazuje, które są teraz ukryte.
+- Mniejsze obciążenie: po starcie najpierw pogoda, potem UniFi, kalendarz i ostrzeżenia; przerwa między pobraniami i czekanie na wolną pamięć; bez pobierania równocześnie w dwóch miejscach; rzadsze odpytywanie UniFi bez jego ekranów i w czasie czuwania; samoloty i odjazdy tylko dla ich ekranów.
+- Panel: po aktualizacji strona odświeża się sama, a w trakcie widać postęp. Niezapisane zmiany nie giną.
+
 ## 26.002812.1758.001
 - Stabilność: dane z sieci (kalendarz, UniFi, śmieci, ostrzeżenia, zapasowa pogoda, pociągi) pobiera jedna stała kolejka zamiast osobnych zadań. Przy braku pamięci pobranie po cichu nie ruszało; teraz pamięć jest zarezerwowana od startu, a ewentualny brak widać w dzienniku. Połączenia, które wiszą, są przerywane po 12 s.
 - Samoloty: podgląd pobiera dane także wtedy, gdy ekran nie jest w rotacji; źródło adsb.fi, zapasowo adsb.lol. To samo dotyczy podglądu innych ekranów z danymi z sieci.

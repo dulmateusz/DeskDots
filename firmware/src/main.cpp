@@ -61,7 +61,9 @@ void setup() {
 }
 void loop() {
   static uint32_t lastFrame = 0;
-  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); alertsLoop(); sportLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); pingLoop(); }
+  netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0;
+    if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
+    sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
   if (millis() - lastFrame >= 40) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); }
   delay(1);
 }

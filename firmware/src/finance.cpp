@@ -109,7 +109,7 @@ static void route(Plane& p, float la, float lo) {
 }
 void planesLoop() {
   static uint32_t last = 0; uint32_t m = millis(); String on = onList();
-  if (on.indexOf(",t_plane") < 0 && on.indexOf(",x_") < 0) return; if (last && m - last < 20000UL) return; last = m;
+  if (on.indexOf(",t_pla") < 0 && on.indexOf(",t_plr") < 0) return; if (last && m - last < (standbyActive() ? 600000UL : 30000UL)) return; last = m;
   JsonDocument& X = XF(); int r = X["plR"] | 15; r = constrain(r, 3, 100); String url = X["plUrl"] | ""; bool local = url.length() > 0;
   JsonDocument f; JsonObject a = f[local ? "aircraft" : "ac"].add<JsonObject>(); for (const char* k : {"flight","t","r","alt_baro","gs","track","lat","lon"}) a[k] = true;
   JsonDocument d; bool ok;

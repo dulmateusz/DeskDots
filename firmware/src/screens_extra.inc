@@ -13,12 +13,12 @@ static void dFree() { Hol A[30]; int n = hols(now.tm_year + 1900, A); n += hols(
   String l1 = i < n ? String(T("ŚWIĘTO: ","HOLIDAY: ")) + T(A[i].pl, A[i].en) + " " + inDays(A[i].dn - td) : String("");
   info(T("DNI WOLNE","DAYS OFF"), GRY, icCal, leave >= 0 ? String(leave) + T(" DNI URLOPU"," LEAVE DAYS") : (lw >= 0 ? inDays(lw - td) : String("--")), GRN, l1, WHT, l2, AMB); }
 static void bikeI(int cx, int cy) { icBike(cx, cy); }
-static void tBike() { if (!ext.bikeN) { info(T("ROWERY MEVO","MEVO BIKES"), GRY, bikeI, "--", GRY, T("WYBIERZ STACJE W PANELU","PICK STATIONS IN PANEL"), WHT, T("ODJAZDY → MEVO","DEPARTURES → MEVO"), GRY); return; }
+static void tBike() { if (!ext.bikeN) { eF = true; info(T("ROWERY MEVO","MEVO BIKES"), GRY, bikeI, "--", GRY, T("WYBIERZ STACJE W PANELU","PICK STATIONS IN PANEL"), WHT, T("ODJAZDY → MEVO","DEPARTURES → MEVO"), GRY); return; }
   int pages, pg = pageOf(ext.bikeN, one() ? 1 : min(ext.bikeN, (int)cfg.panels), &pages), per = one() ? 1 : min(ext.bikeN, (int)cfg.panels), cw = W / per;
   for (int k = 0; k < per && pg * per + k < ext.bikeN; k++) { auto& b = ext.bike[pg * per + k]; int cx = cw * k + cw / 2; text3C(fit3(b.n, cw - 4), cx, 3, GRY); icBike(cx, 18);
     String v = b.bikes < 0 ? String("--") : String(b.bikes); textC(v, cx, 28, 2, b.bikes > 2 ? GRN : b.bikes > 0 ? AMB : RED); text3C(String(T("W TYM ELEKTR. ","E-BIKES ")) + b.ebikes, cx, 46, CY); text3C(String(T("WOLNE MIEJSCA ","FREE DOCKS ")) + b.docks, cx, 55, GRY);
     if (k) for (int y = 4; y < 60; y += 3) px(cw * k, y, DIM); } pgDots(pages, pg, 62); }
-static void tAlert() { if (!ext.alertN) { info(T("UTRUDNIENIA","DISRUPTIONS"), GRY, icShield, T("BRAK","NONE"), GRN, T("KOMUNIKATY ZTM GDAŃSK","ZTM GDAŃSK NOTICES"), WHT, deps.stop, GRY); return; }
+static void tAlert() { if (!ext.alertN) { eF = true; info(T("UTRUDNIENIA","DISRUPTIONS"), GRY, icShield, T("BRAK","NONE"), GRN, T("KOMUNIKATY ZTM GDAŃSK","ZTM GDAŃSK NOTICES"), WHT, deps.stop, GRY); return; }
   int pages, pg = pageOf(ext.alertN, 1, &pages); String a = ext.alert[pg]; int c = a.indexOf(": "); String st = c > 0 ? a.substring(0, c) : "", msg = c > 0 ? a.substring(c + 2) : a;
   text3C(T("UTRUDNIENIA ZTM","ZTM NOTICES"), W / 2, 2, AMB); text3C(fit3(st, W - 4), W / 2, 12, GRY);
   int y = 22; String w = msg + " ", line; while (w.length() && y < 56) { int p = w.indexOf(' '); String word = w.substring(0, p); w = w.substring(p + 1); String t2 = line.length() ? line + " " + word : word;
@@ -32,7 +32,7 @@ static void tTwo() { Deps* S2[2] = {&deps, &deps2}; if (!deps.ok) { depEmpty(0);
 static String mbps(float v) { return v >= 100 ? nf(v, 0) : v >= 1 ? nf(v, 1) : nf(v * 1000, 0); }   // Mb/s, a poniżej 1 – kb/s
 static const char* mbu(float v) { return v >= 1 ? "MBIT/S" : "KBIT/S"; }
 static void uWan() { if (!uni.ok) { uniWait(); return; }
-  if (!uwan.ok) { bool cl = !strcmp(X()["uniMode"] | "local", "cloud"); info(T("ŁĄCZE","INTERNET"), GRY, icWifi, "--", GRY, cl ? T("RUCH TYLKO Z KONSOLI W SIECI","TRAFFIC NEEDS LOCAL CONSOLE") : T("BRAK DANYCH Z BRAMY","NO GATEWAY DATA"), WHT, "", GRY); return; }
+  if (!uwan.ok) { bool cl = !strcmp(X()["uniMode"] | "local", "cloud"); eF = true; info(T("ŁĄCZE","INTERNET"), GRY, icWifi, "--", GRY, cl ? T("RUCH TYLKO Z KONSOLI W SIECI","TRAFFIC NEEDS LOCAL CONSOLE") : T("BRAK DANYCH Z BRAMY","NO GATEWAY DATA"), WHT, "", GRY); return; }
   float V[2] = {uwan.rx, uwan.tx}; RGB C[2] = {CY, AMB};
   if (one()) { text3C(T("RUCH TERAZ","TRAFFIC NOW"), 32, 3, GRY); for (int i = 0; i < 2; i++) { arrow(9, 16 + i * 23, i == 1, 6, C[i]); textC(mbps(V[i]), 38, 14 + i * 23, 1, WHT); text3C(mbu(V[i]), 38, 24 + i * 23, GRY); } return; }
   int cw = W / (cfg.panels == 3 ? 3 : 2); const char* N[2] = {T("POBIERANIE","DOWNLOAD"), T("WYSYŁANIE","UPLOAD")};
@@ -40,7 +40,7 @@ static void uWan() { if (!uni.ok) { uniWait(); return; }
   if (cfg.panels == 3) { text3C(T("BRAMA","GATEWAY"), 160, 3, GRY); textC("CPU " + String((int)uwan.cpu) + "%", 160, 14, 1, WHT); textC("RAM " + String((int)uwan.mem) + "%", 160, 27, 1, WHT); long dd = uwan.upt / 86400; text3C(String(T("DZIAŁA ","UP ")) + (dd ? String(dd) + (dd == 1 ? T(" DZIEŃ"," DAY") : T(" DNI"," DAYS")) : String(uwan.upt / 3600) + " H"), 160, 43, GRN); }
   text3C(T("RUCH W TEJ CHWILI","TRAFFIC RIGHT NOW"), cw, 54, SOFT); }
 static void camI(int cx, int cy) { rect(cx - 10, cy - 6, 16, 12, WHT); for (int j = 0; j < 8; j++) rect(cx + 6, cy - j / 2, 1, j + 1, WHT); disc(cx - 2, cy, 3, BLK); }
-static void uCams() { if (!uni.ok) { uniWait(); return; } if (!uwan.cam) { info(T("KAMERY","CAMERAS"), GRY, camI, "--", GRY, T("BRAK KAMER PROTECT","NO PROTECT CAMERAS"), WHT, T("SPRAWDŹ W PANELU: UNIFI","CHECK IN PANEL: UNIFI"), GRY); return; }
+static void uCams() { if (!uni.ok) { uniWait(); return; } if (!uwan.cam) { eF = true; info(T("KAMERY","CAMERAS"), GRY, camI, "--", GRY, T("BRAK KAMER PROTECT","NO PROTECT CAMERAS"), WHT, T("SPRAWDŹ W PANELU: UNIFI","CHECK IN PANEL: UNIFI"), GRY); return; }
   bool all = uwan.camOn == uwan.cam; String off; for (int i = 0; i < min(uwan.cam, 12); i++) if (!uwan.camUp[i]) { off = uwan.camName[i]; break; }
   info(T("KAMERY PROTECT","PROTECT CAMERAS"), GRY, camI, String(uwan.camOn) + "/" + String(uwan.cam), all ? GRN : RED, all ? String(T("WSZYSTKIE POŁĄCZONE","ALL CONNECTED")) : String(T("ROZŁĄCZONA: ","OFFLINE: ")) + off, all ? WHT : RED, "UNIFI PROTECT", GRY); }
 static void nUpd2() { if (String(X()["updUrl"] | "") == "off") { nUpd(); return; }

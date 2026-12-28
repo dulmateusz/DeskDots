@@ -138,7 +138,7 @@ static void dSeason() { int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIM
 
 // ---------- garaż (GaragePilot – odległość z czujnika, reszta z ustawień) ----------
 static int garCm() { if (sens.ldOk && sens.ldDist > 0) return sens.ldDist; int v = X()["garCm"] | -1; return v; }   // radar LD2410C albo wartość z GaragePilot
-static void gDist() { int d = garCm(); if (d < 0) { info(T("DO ŚCIANY","TO WALL"), GRY, icRuler, "--", GRY, T("BRAK CZUJNIKA","NO SENSOR"), GRY, "", DIM); return; }
+static void gDist() { int d = garCm(); if (d < 0) { eF = true; info(T("DO ŚCIANY","TO WALL"), GRY, icRuler, "--", GRY, T("BRAK CZUJNIKA","NO SENSOR"), GRY, "", DIM); return; }
   int stop = cfg.garStop; RGB col = d < stop ? RED : d < stop * 2 + 10 ? AMB : GRN; float f = min(1.0f, d / 150.0f);
   if (one()) { text3C(T("DO ŚCIANY","TO WALL"), 32, 2, GRY); textC(String(d), 32, 14, 3, col); text3C("CM", 32, 40, GRY); rect(4, 52, 56, 6, DIM); rect(4, 52, (int)(56 * f), 6, col); return; }
   text3C(T("DO ŚCIANY","TO WALL"), W / 2, 2, GRY); textC(String(d) + " CM", W / 2, 12, W > 128 ? 3 : 2, col); int w = W - 12; rect(6, 46, w, 8, DIM); rect(6, 46, (int)(w * f), 8, col); rect(6 + w * stop / 150, 44, 1, 12, RED); }
@@ -177,7 +177,7 @@ static void depKind(const char* title, int kind) {   // 0 pociągi, 1 autobusy, 
   Dep A[10], D[4]; int na = depList(A, 10), n = 0; String dir = X()["depDest"] | ""; dir.toUpperCase();
   for (int i = 0; i < na && n < 4; i++) { bool r = isRail(A[i].line), tb = isTb(A[i].line);
     if ((kind == 0 && r) || (kind == 1 && !r && !tb) || (kind == 2 && tb) || (kind == 3 && A[i].line.startsWith("N")) || (kind == 4 && dir.length() && A[i].dest.indexOf(dir) >= 0) || (kind == 5 && A[i].delay >= 120)) D[n++] = A[i]; }
-  if (kind == 4 && !dir.length()) { textC(T("USTAW KIERUNEK W PANELU","SET DIRECTION IN PANEL"), W / 2, 26, 1, GRY); return; }
+  if (kind == 4 && !dir.length()) { eF = true; textC(T("USTAW KIERUNEK W PANELU","SET DIRECTION IN PANEL"), W / 2, 26, 1, GRY); return; }
   if (kind == 5 && !n && deps.ok) { textC(T("BEZ OPÓŹNIEŃ","NO DELAYS"), W / 2, 22, one() ? 1 : 2, GRN); text3C(deps.stop, W / 2, 44, GRY); return; }
   if (depEmpty(n)) return;
   if (one()) { text3C(fit3(title, 62), 32, 2, GRY); for (int i = 0; i < n && i < 3; i++) { int y = 12 + i * 17, bw = badgeS(1, y, D[i].line); String m = String((int)D[i].at) + "'"; text3(m, 63 - tw3(m), y + 1, GRN); text3(fitTo(D[i].dest, 60, false), 2, y + 8, GRY); } return; }

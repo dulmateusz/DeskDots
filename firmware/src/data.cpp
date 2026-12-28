@@ -120,5 +120,6 @@ void dataLoop() {
   if (fWx || !lastWx || m - lastWx > 10 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) { bad = true; metStart(wxNext); } if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 9 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
   if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; if (!fetchAir()) lastAir = m - 29 * 60000UL; return; }
   if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; if (!fetchFx()) lastFx = m - 59 * 60000UL; return; }
-  static uint32_t lastDep = 0; if (ts.synced && (!lastDep || m - lastDep > 30000UL) && ((String(",") + cfg.on).indexOf(",t_") >= 0 || cfg.on.indexOf("x_m") >= 0 || cfg.on.indexOf("x_com") >= 0)) { lastDep = m; fetchDeps(); return; }
+  static uint32_t lastDep = 0; auto depOn = [] { String o = onList(); for (int i = 0; i < SCREEN_COUNT; i++) { const Screen& q = SCREENS[i]; if (strcmp(q.grp, "trans") || !strncmp(q.id, "t_pl", 4) || !strcmp(q.id, "t_bike") || !strcmp(q.id, "t_alert")) continue; if (o.indexOf(String(",") + q.id + ",") >= 0) return true; } return o.indexOf(",x_m") >= 0 || o.indexOf(",x_com") >= 0 || o.indexOf(",x_cust") >= 0; };
+  if (ts.synced && (!lastDep || m - lastDep > (standbyActive() ? 600000UL : 30000UL)) && depOn()) { lastDep = m; fetchDeps(); return; }
 }

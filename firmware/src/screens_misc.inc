@@ -18,7 +18,7 @@ static void caseI(int cx, int cy, int s) { rect(cx - 9 * s, cy - 5 * s, 18 * s, 
 static void starI(int cx, int cy, int r) { for (int i = 0; i < 10; i++) { float a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * 0.45f : r; line(cx, cy, cx + cosf(a) * rr, cy + sinf(a) * rr, YEL, 2); } disc(cx, cy, lroundf(r * 0.4f), YEL); }
 static void evIcon(char k, int cx, int cy, int s) { if (k == 'b') giftI(cx, cy, s); else if (k == 't') caseI(cx, cy, s); else if (k == 'a') heartI(cx, cy, s * 2, RED); else starI(cx, cy, 6 * s); }
 static String inDays(int d) { if (d == 0) return T("DZIŚ","TODAY"); if (d == 1) return T("JUTRO","TOMORROW"); return String(T("ZA ","IN ")) + d + T(" DNI"," DAYS"); }
-static void noEv(const char* pl, const char* e) { textC(T(pl, e), W / 2, 28, 1, GRY); }
+static void noEv(const char* pl, const char* e) { eF = true; textC(T(pl, e), W / 2, 28, 1, GRY); }
 static void evBig(const Ev& e, const String& head) { if (one()) { evIcon(e.k, 32, 10, 1); text3C(fit3(e.n, 62), 32, 21, WHT); textC(String(e.days), 32, 30, 2, evCol(e.k)); text3C(e.days == 1 ? T("DZIEŃ","DAY") : T("DNI","DAYS"), 32, 50, GRY); return; }
   evIcon(e.k, 32, 30, 2); int c = RF(), w = rwF(); if (head.length()) text3C(head, c, 3, GRY); textC(e.n, c, 12, fitK(e.n, 2, w), WHT); textC(inDays(e.days), c, 32, fitK(inDays(e.days), 2, w), evCol(e.k));
   int y, m, d, wd; dateOf(e.dn, y, m, d, wd); text3C(DN(wd) + " " + pad2(d) + "." + pad2(m) + "." + y + (e.age ? " · " + String(e.age) + T(" LAT"," Y") : ""), c, 54, GRY); }

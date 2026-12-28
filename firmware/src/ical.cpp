@@ -157,6 +157,7 @@ void calLoop() {
     static const RGB DC[6] = {CY, RGB{255,110,180}, GRN, YEL, RGB{190,120,255}, RGB{255,140,20}}; JsonDocument w; deserializeJson(w, String((const char*)(x["calWho"] | "[{\"l\":\"M\"},{\"l\":\"A\"},{\"l\":\"K\"}]"))); calWhoN = 0;
     for (JsonObject o : w.as<JsonArray>()) { String l = o["l"] | ""; l.trim(); if (!l.length() || calWhoN >= 6) continue; CalWho& q = calWho[calWhoN]; q.l = l; q.n = String((const char*)(o["n"] | "")); q.n.trim(); RGB c = hexC(o["c"] | "", DC[calWhoN]); q.r = c.r; q.g = c.g; q.b = c.b; calWhoN++; } countdown(x); }
   if (rdy) { rdy = false; calIt = buf[bi]; calItN = outN; bi ^= 1; for (int i = 0; i < jN; i++) calSrc[i] = jS[i]; calSrcN = jN; countdown(x); last = millis(); calAt = time(nullptr); bad = 0; for (int i = 0; i < jN; i++) if (!jS[i].ok) bad = 1; calBusy = false; }
+  if (millis() < 45000UL) return;   // po starcie najpierw pogoda i UniFi, kalendarz na końcu
   if (calBusy || !ts.synced || WiFi.status() != WL_CONNECTED) return; String all = x["icals"] | "";
   if (!all.length() && cfg.events.length() < 5) { if (calSrcN || calItN) { calSrcN = calItN = calN = cdN = rawN = 0; } lastKey = key; return; }
   long td = dayOf(time(nullptr)); uint32_t gap = bad ? 180000UL : 900000UL; if (lastKey == key && td == day && last && millis() - last < gap) return;   // co 15 min, po błędzie co 3 min, o północy i po zmianie ustawień

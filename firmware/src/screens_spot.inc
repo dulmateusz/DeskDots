@@ -1,7 +1,7 @@
 // ======================= Spotify: 7 ekranów (dane: spotify.cpp) =======================
 static bool spotWait() {
-  if (!spotLinked()) { textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(T("POŁĄCZ W PANELU","CONNECT IN THE PANEL"), W / 2, 34, GRY); return true; }
-  if (!spot.has) { textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(spot.err.length() ? spot.err : String(T("NIC NIE GRA","NOTHING PLAYING")), W / 2, 34, GRY); return true; }
+  if (!spotLinked()) { eF = true; textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(T("POŁĄCZ W PANELU","CONNECT IN THE PANEL"), W / 2, 34, GRY); return true; }
+  if (!spot.has) { eF = true; textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(spot.err.length() ? spot.err : String(T("NIC NIE GRA","NOTHING PLAYING")), W / 2, 34, GRY); return true; }
   return false; }
 static int spPos() { int p = spot.pos + (spot.playing ? (millis() - spot.at) / 1000 : 0); return spot.len && p > spot.len ? spot.len : p; }
 static float spF() { return spot.len ? (float)spPos() / spot.len : 0; }

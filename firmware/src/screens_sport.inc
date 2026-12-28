@@ -1,6 +1,6 @@
 // ======================= Sport (TheSportsDB) =======================
 static void ballI(int cx, int cy, int r) { disc(cx, cy, r, WHT); disc(cx, cy, r / 3 + 1, BLK); for (int a = 0; a < 5; a++) { float q = -PI / 2 + a * 2 * PI / 5; disc(cx + lroundf(cosf(q) * r * 0.78f), cy + lroundf(sinf(q) * r * 0.78f), max(1, r / 5), BLK); } }
-static void noSport() { ballI(W / 2, 18, 9); textC(T("DODAJ DRUŻYNY W PANELU","ADD TEAMS IN THE PANEL"), W / 2, 34, 1, GRY); text3C(T("EKRANY → SPORT","SCREENS → SPORT"), W / 2, 48, SOFT); }
+static void noSport() { eF = true; ballI(W / 2, 18, 9); textC(T("DODAJ DRUŻYNY W PANELU","ADD TEAMS IN THE PANEL"), W / 2, 34, 1, GRY); text3C(T("EKRANY → SPORT","SCREENS → SPORT"), W / 2, 48, SOFT); }
 static bool mine(const SportT& s, const String& team) { String a = s.name, b = team; return a.length() && (b.startsWith(a.substring(0, min(6, (int)a.length()))) || a.startsWith(b.substring(0, min(6, (int)b.length())))); }
 static void pLast() { int ok[3], n = 0; for (int i = 0; i < sportN; i++) if (sport[i].ok && sport[i].hs >= 0) ok[n++] = i; if (!n) { if (!sportN) noSport(); else noMkt("WYNIKI · THESPORTSDB","RESULTS · THESPORTSDB"); return; }
   int pages, pg = pageOf(n, 1, &pages); SportT& s = sport[ok[pg]]; bool home = mine(s, s.lh); int my = home ? s.hs : s.as, op = home ? s.as : s.hs; RGB rc = my > op ? GRN : my < op ? RED : AMB;
@@ -21,7 +21,7 @@ static void pNext() { int ok[3], n = 0; for (int i = 0; i < sportN; i++) if (spo
   textC(when, c, 30, fitK(when, 2, w), dd <= 1 ? AMB : CY); text3C(dt, c, 54, GRY); pgDots(pages, pg, 62); }
 static void pLive() { int li = -1; for (int i = 0; i < sportN; i++) if (sport[i].live) { li = i; break; }
   if (li < 0) { int ni = -1; for (int i = 0; i < sportN; i++) if (sport[i].nt && (ni < 0 || sport[i].nt < sport[ni].nt)) ni = i; if (!sportN) { noSport(); return; }
-    ballI(W / 2, 16, 8); textC(T("TERAZ NIC NIE GRA","NO MATCH NOW"), W / 2, 30, 1, GRY);
+    eF = true; ballI(W / 2, 16, 8); textC(T("TERAZ NIC NIE GRA","NO MATCH NOW"), W / 2, 30, 1, GRY);
     if (ni >= 0) { long dd = (sport[ni].nt - time(nullptr)) / 86400; text3C(String(T("NASTĘPNY: ","NEXT: ")) + sport[ni].name + " · " + (dd < 1 ? String(T("DZIŚ","TODAY")) : inDays(dd)), W / 2, 44, SOFT); } return; }
   SportT& s = sport[li]; bool ht = s.lst == "HT", ns = s.lst == "NS"; String sc = ns ? String("-:-") : String(s.lhs) + ":" + String(s.las);
   int minute = s.lprog.toInt(); if (!minute && !ns && !ht) { minute = (time(nullptr) - s.nt) / 60; if (s.lst == "2H") minute -= 15; minute = constrain(minute, 1, 90); }
