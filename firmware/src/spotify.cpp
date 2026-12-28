@@ -108,6 +108,6 @@ void spotLoop() {
   if (busyJ || WiFi.status() != WL_CONNECTED) return; bool go = pendB;
   if (!go) { if (!spotLinked()) return; JsonDocument x; static uint32_t rev = 0xFFFFFFFF; static bool want = true; if (rev != cfgRev) { rev = cfgRev; deserializeJson(x, cfg.extra); want = (cfg.on.indexOf("m_spot") >= 0 || cfg.on.indexOf("sp_") >= 0) || (x["spAuto"] | true); }
     if (!want) return; uint32_t every = standbyActive() ? 60000 : spot.playing ? 5000 : 15000; bool end = spot.playing && spot.len && spot.pos + (int)((millis() - spot.at) / 1000) >= spot.len && millis() - last > 1500; go = !last || millis() - last >= every || end; }   // koniec utworu – sprawdź od razu
-  if (!go) return; last = millis(); wantNx = cfg.on.indexOf("sp_next") >= 0 || currentId == "sp_next"; busyJ = true; if (!netRun(job, "spot", true)) busyJ = false; }
+  if (!go) return; last = millis(); wantNx = cfg.on.indexOf("sp_next") >= 0 || currentId == "sp_next"; busyJ = true; if (!netRun(job, "spot", 1)) busyJ = false; }
 String spotStatusJson() { JsonDocument d; d["linked"] = spotLinked(); d["busy"] = (bool)pendB; d["cid"] = cid.length() ? cid.substring(0, 6) + "…" : ""; d["playing"] = spot.playing; d["title"] = spot.title; d["artist"] = spot.artist; d["pos"] = min(spot.len, spot.pos + (spot.playing ? (int)((millis() - spot.at) / 1000) : 0)); d["len"] = spot.len; d["dev"] = spot.dev; d["vol"] = spot.vol; if (spot.art && spot.artOk) d["art"] = spot.artN; d["err"] = spot.err;
   String s; serializeJson(d, s); return s; }

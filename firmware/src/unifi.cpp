@@ -15,6 +15,7 @@ struct Job { String key, url, site, want, whoJ; bool cloud = false, chk = false,
 struct Res { Uni u; UniWan w; UniIsp i; bool hasIsp = false; String base; UniMore m; bool hasDev = false, hasWk = false, hasSe = false; };
 static Job J; static Res* R = nullptr; static volatile bool run = false, rdy = false, busy = false; static bool force = false; static uint32_t last = 0;
 static String hostL;   // nazwy konsol widocznych dla klucza (podpowiedź, gdy wpisana nazwa się nie zgadza)
+static String gwKeep;
 static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona (site)
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
 
@@ -64,6 +65,7 @@ static bool network(const String& base) {
   if (!gwId.length()) {   // brama nierozpoznana (nowy model albo router innej firmy): bierzemy urządzenie, które nie ma nad sobą innego – przez nie idzie cały ruch do internetu
     static String root, rootS; if (rootS != siteId || !root.length()) { root = ""; rootS = siteId; for (int pass = 0, n = 0; pass < 2 && !root.length(); pass++) for (int i = 0; i < u.dlN && n < 12 && !root.length(); i++) { UniDev& q = u.dl[i]; if (!q.on || (q.t == 'a') != (pass == 1)) continue; n++; JsonDocument f; f["id"] = true; f["uplink"] = true; JsonDocument d(&psA); if (getU(S + "/devices/" + q.id, d, f) == 200 && !(d["uplink"]["deviceId"] | "")[0]) root = q.id; } }
     gwId = root; }
+  gwKeep = gwId;
   if (gwId.length()) { JsonDocument f; for (const char* k : {"uptimeSec","cpuUtilizationPct","memoryUtilizationPct"}) f[k] = true; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true; JsonDocument d(&psA);
     if (getU(S + "/devices/" + gwId + "/statistics/latest", d, f) == 200) { UniWan& w = R->w; w.ok = true; w.rx = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; w.tx = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; w.cpu = d["cpuUtilizationPct"] | 0.0f; w.mem = d["memoryUtilizationPct"] | 0.0f; w.upt = d["uptimeSec"] | 0L; } }
   if (J.wantProt) { JsonDocument f; f[0]["name"] = true; f[0]["state"] = true; JsonDocument d(&psA); UniWan& w = R->w; w.prot = getU(base + "protect/integration/v1/cameras", d, f);
@@ -110,6 +112,22 @@ static void protectMore(const String& base) { UniMore& m = R->m; R->hasSe = true
     if (m.seCode == 200) for (JsonObject x : d.as<JsonArray>()) { if (m.sn >= 6) break; UniSe& s = m.se[m.sn++]; s.n = x["name"] | ""; s.n.toUpperCase(); String mt = x["mountType"] | ""; s.bat = x["batteryStatus"]["percentage"] | -1; if (!x["stats"]["temperature"]["value"].isNull()) s.t = x["stats"]["temperature"]["value"]; if (!x["stats"]["humidity"]["value"].isNull()) s.h = lroundf(x["stats"]["humidity"]["value"] | 0.0f);
       if (mt == "leak") { s.k = 'l'; s.on = !x["leakDetectedAt"].isNull(); s.at = (time_t)((x["leakDetectedAt"] | 0LL) / 1000); } else if (mt == "door" || mt == "window" || mt == "garage") { s.k = 'd'; s.on = x["isOpened"] | false; s.at = (time_t)((x["openStatusChangedAt"] | 0LL) / 1000); } else s.k = isnan(s.t) ? 'm' : 't'; } }
   { JsonDocument d(&psA); JsonDocument fa; fa["name"] = true; m.nvrCode = getU(base + "protect/integration/v1/nvrs", d, fa); if (m.nvrCode == 200) { m.nvr = d["name"] | ""; m.nvr.toUpperCase(); } } }
+static void push(UniTraf& q, float rx, float tx) { uint32_t m = millis(); while (q.n && (q.n == 60 || m - q.at[0] > 3600000UL)) { memmove(q.rx, q.rx + 1, 59 * 4); memmove(q.tx, q.tx + 1, 59 * 4); memmove(q.at, q.at + 1, 59 * 4); q.n--; } q.rx[q.n] = rx; q.tx[q.n] = tx; q.at[q.n++] = m; }
+// prędkość na żywo: gdy ekran z prędkością jest widoczny, jedno otwarte połączenie i odczyt co sekundę
+UniTraf ulive; static volatile bool liveOn = false, liveRun = false; static volatile float lvR = 0, lvT = 0; static volatile uint32_t lvN = 0; static String lvUrl, lvKey;
+static void liveJob(void*) {
+  { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setReuse(true); h.setTimeout(6000); bool tls = lvUrl.startsWith("https"); int bad = 0; JsonDocument f; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true;
+    while (liveOn && bad < 4) { uint32_t t0 = millis(); if (tls) h.begin(sc, lvUrl); else h.begin(lvUrl); h.addHeader("X-API-KEY", lvKey); h.addHeader("Accept", "application/json"); int c = h.GET(); uint32_t gap = 1000;
+      if (c == 200) { String b = h.getString(); JsonDocument d(&psA); if (!deserializeJson(d, b, DeserializationOption::Filter(f)) && !d["uplink"].isNull()) { lvR = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; lvT = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; lvN = lvN + 1; bad = 0; } else bad++; } else { bad++; gap = c == 429 ? 15000 : 3000; }
+      h.end(); while (liveOn && millis() - t0 < gap) delay(20); } h.setReuse(false); h.end(); sc.stop(); }
+  liveRun = false; }
+static void liveLoop(uint32_t m) {
+  static uint32_t seen = 0, next = 0, vis = 0; const String& c = currentId; if (c == "u_now" || c == "u_traf" || c == "u_wan" || c == "u_dash" || c == "u_hub") vis = m | 1;
+  liveOn = vis && m - vis < 1500 && !standbyActive() && WiFi.status() == WL_CONNECTED;
+  if (lvN != seen) { seen = lvN; uwan.rx = lvR; uwan.tx = lvT; if (ulive.n && m - ulive.at[ulive.n - 1] > 15000) ulive.n = 0; push(ulive, lvR, lvT); }
+  if (!liveOn || liveRun || (next && (int32_t)(m - next) < 0) || !uni.ok || !uwan.ok || !gwKeep.length() || !siteId.length() || run) return;
+  next = (m + 10000) | 1; lvKey = J.key; lvUrl = (J.cloud ? "https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/" : J.url + "/proxy/") + "network/integration/v1/sites/" + siteId + "/devices/" + gwKeep + "/statistics/latest";
+  liveRun = true; if (!netRun(liveJob, "unifi+", 3)) liveRun = false; }
 static void job(void*) {
   Uni& u = R->u; bool ok = false;
   if (J.cloud) { if (findConsole()) ok = network("https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/"); else if (u.err == "NO CONNECTOR") { ok = siteManager(); R->w.prot = -1; } if (ok && conId.length() && J.wantIsp) ispMetrics(); }
@@ -122,6 +140,7 @@ static void mkSnap() {
   if (uni.ok) { for (int i = 0; i < uni.dlN; i++) { UniDev& q = uni.dl[i]; JsonObject o = d["list"].add<JsonObject>(); o["n"] = q.n; o["m"] = q.m; o["t"] = String(q.t); o["on"] = q.on; if (q.t == 'a') for (int k = 0; k < uni.apN; k++) if (uni.ap[k].id == q.id) o["cl"] = uni.ap[k].cl; }
     if (uwan.ok) { JsonObject w = d["wan"].to<JsonObject>(); w["rx"] = uwan.rx; w["tx"] = uwan.tx; w["cpu"] = uwan.cpu; w["mem"] = uwan.mem; w["upt"] = uwan.upt; }
     d["prot"] = uwan.prot; d["cam"] = uwan.cam; d["camOn"] = uwan.camOn; for (int i = 0; i < min(uwan.cam, 12); i++) { JsonObject o = d["cams"].add<JsonObject>(); o["n"] = uwan.camName[i]; o["on"] = uwan.camUp[i]; }
+    d["seCode"] = umore.seCode; for (int i = 0; i < umore.sn; i++) { UniSe& q = umore.se[i]; JsonObject o = d["sens"].add<JsonObject>(); o["n"] = q.n; o["k"] = String(q.k); o["on"] = q.on; if (!isnan(q.t)) o["t"] = q.t; if (q.h >= 0) o["h"] = q.h; if (q.bat >= 0) o["b"] = q.bat; }
     for (int i = 0; i < uni.whoN; i++) { JsonObject o = d["who"].add<JsonObject>(); o["n"] = uni.who[i]; o["on"] = uni.home[i]; } }
   if (!uni.ok && uni.err == "NO HOST") d["hosts"] = hostL;
   String s; serializeJson(d, s); xSemaphoreTake(snM, portMAX_DELAY); snap = s; xSemaphoreGive(snM); }
@@ -131,12 +150,13 @@ void uniForce() { busy = true; force = true; }
 static uint32_t dAt = 0, wAt = 0, sAt = 0;   // kiedy ostatnio pobrano szczegóły, 7 dni i Protect
 void uniLoop() {
   uint32_t m = millis(); static uint32_t ispAt = 0, protAt = 0;
+  liveLoop(m);
   if (rdy && !run) { rdy = false; bool keep = !R->u.ok && !J.chk && uni.ok && m - uni.at < 600000UL;   // jedna nieudana próba nie kasuje danych z ekranów (10 min)
     if (R->u.ok) { String nn = uni.newName, fresh = R->u.newName; uint32_t na = uni.newAt; if (!J.wantProt) { R->w.prot = uwan.prot; R->w.cam = uwan.cam; R->w.camOn = uwan.camOn; for (int i = 0; i < 12; i++) { R->w.camName[i] = uwan.camName[i]; R->w.camUp[i] = uwan.camUp[i]; } }
       uni = R->u; uni.at = m; uwan = R->w; if (R->hasIsp) uisp = R->i;
       if (J.wantDev && !R->hasDev) dAt = m - 240000UL; if (J.wantWk && !R->hasWk) wAt = m - 1500000UL;   // nieudane: ponów za minutę / 5 minut
       if (R->hasDev) { for (int i = 0; i < 8; i++) umore.d[i] = R->m.d[i]; umore.n = R->m.n; umore.at = m; } if (R->hasWk) { umore.wk = true; umore.wDay = R->m.wDay; memcpy(umore.wl, R->m.wl, sizeof umore.wl); memcpy(umore.wd, R->m.wd, sizeof umore.wd); umore.wAt = m; } if (R->hasSe) { for (int i = 0; i < 6; i++) umore.se[i] = R->m.se[i]; umore.sn = R->m.sn; umore.seCode = R->m.seCode; umore.nvr = R->m.nvr; umore.nvrCode = R->m.nvrCode; umore.pAt = m; } if (fresh.length()) { uni.newAt = m; notifyShow(T("NOWE URZĄDZENIE","NEW DEVICE"), fresh, "net.dev", "UNIFI NETWORK", false); } else { uni.newName = nn; uni.newAt = na; }
-      if (uwan.ok) { if (utraf.n == 60) { memmove(utraf.rx, utraf.rx + 1, 59 * 4); memmove(utraf.tx, utraf.tx + 1, 59 * 4); utraf.n = 59; } utraf.rx[utraf.n] = uwan.rx; utraf.tx[utraf.n++] = uwan.tx; } }
+      if (uwan.ok) push(utraf, uwan.rx, uwan.tx); }
     else if (!keep) { uni.ok = false; uni.err = R->u.err; if (J.chk) { conId = ""; siteId = ""; } }
     delete R; R = nullptr; if (!keep) mkSnap(); if (!force) busy = false; }
   if (!force && m < 20000UL) return;   // po starcie najpierw pogoda
@@ -148,6 +168,6 @@ void uniLoop() {
   last = m; if (!J.key.length() || (!J.cloud && !J.url.length())) { if (force) { uni.ok = false; uni.err = "NO KEY"; mkSnap(); force = false; busy = false; } return; }
   J.site = XU()["uniSite"] | "default"; J.want = XU()["uniHost"] | ""; J.want.trim(); J.whoJ = XU()["uniWho"] | "[]"; static String was; String id = String(J.cloud) + J.url + J.key + J.site; if (id != was) { was = id; siteId = ""; conId = ""; protAt = ispAt = 0; utraf.n = 0; uisp = UniIsp(); umore = UniMore(); dAt = wAt = sAt = 0; }
   J.chk = force; force = false; J.wantProt = J.chk || uwan.prot == 200 || !protAt || m - protAt > 600000UL; if (J.wantProt) protAt = m | 1; J.wantIsp = J.chk || !ispAt || m - ispAt > 300000UL; if (J.wantIsp) ispAt = m | 1;
-  if (!dAt) nD = need("u_ports,u_radio,u_hw,u_hub,u_gear"); if (!wAt) nW = need("u_week,u_hub"); if (!sAt) nS = need("u_sens,u_nvr,u_gear"); J.wantDev = nD; J.wantWk = nW; J.wantSe = nS; if (nD) dAt = m | 1; if (nW) wAt = m | 1; if (nS) sAt = m | 1;
+  if (!dAt) nD = need("u_ports,u_radio,u_hw,u_hub,u_gear"); if (!wAt) nW = need("u_week,u_hub"); if (!sAt) nS = need("u_sens,u_nvr,u_gear"); J.wantDev = nD; J.wantWk = nW; J.wantSe = nS || J.chk; if (nD) dAt = m | 1; if (nW) wAt = m | 1; if (nS) sAt = m | 1;
   R = new Res(); run = true; if (!netRun(job, "unifi")) { run = false; delete R; R = nullptr; if (J.chk) busy = false; }
 }

@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1936.001
+- Panel: koniec z zacięciami po 5–10 s na komputerach Apple (adres IPv6 dla deskdots.local).
+- Kalendarz: osobna kolejka, szybsze czytanie dużych plików, bez pobierania, gdy plik się nie zmienił; panel pokazuje rozmiar i czas.
+- Pogoda: ekran „Powiadomienia (tylko gdy są)” (dawniej „Ostrzeżenia pogodowe”) jest pierwszy w grupie. Kalendarz: „Najbliższe wydarzenie” nazywa się teraz „Powiadomienia (gdy zbliża się wydarzenie)”.
+- UniFi: prędkość internetu na żywo co sekundę, gdy ekran jest widoczny (wykres ostatnich 60 s); lista czujników Protect w panelu.
+
 ## 26.002812.1914.001
 - Panel: stan płytki na górnym pasku – pamięć, temperatura procesora, płynność i WiFi; złe wartości na czerwono. Szczegóły w Ustawienia → Aktualizacja → Kondycja urządzenia.
 - Podgląd na żywo: 5 klatek na sekundę zamiast 12 – mniej połączeń, panel szybciej odpowiada.

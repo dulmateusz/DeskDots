@@ -33,7 +33,8 @@ static void netLed() {   // stan na diodzie płytki – widać go także bez pan
 void netBegin() { apName();
   WiFi.persistent(false); WiFi.setHostname(cfg.host.c_str()); tStart = millis();
   if (!cfg.ssid.length()) { startAP(); return; }
-  WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
+  WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.enableIPv6(true);   // bez adresu IPv6 komputery Apple czekają 5–10 s przy każdym szukaniu deskdots.local
+  WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
 }
 void netLoop() {
   uint32_t m = millis(); netLed();
@@ -65,12 +66,12 @@ void memBegin() { heap_caps_malloc_extmem_enable(64); logMem(); WX = psArr<Weath
 // Wcześniej każde źródło tworzyło własne zadanie (12–16 KB ciągłej pamięci wewnętrznej); gdy jej brakowało, pobranie po cichu nie ruszało.
 // Teraz jest jedno stałe zadanie z kolejką (pobrania idą po kolei) i drugie dla Spotify, które musi odświeżać się co kilka sekund.
 struct NetJob { void (*f)(void*); const char* n; };
-static QueueHandle_t njQ[2] = {nullptr, nullptr}; static TaskHandle_t njT[2] = {nullptr, nullptr};
+static QueueHandle_t njQ[4] = {nullptr, nullptr, nullptr, nullptr}; static TaskHandle_t njT[4] = {nullptr, nullptr, nullptr, nullptr};   // 0 wspólna, 1 Spotify, 2 kalendarz (duże pliki czytają się długo), 3 prędkość łącza na żywo
 static volatile bool njB = false; bool netBusy() { return njB; }
 // przed każdym pobraniem krótka przerwa, a gdy pamięci jest mało – czekanie do 10 s, aż inne źródło ją zwolni
 static void njTask(void* a) { QueueHandle_t q = njQ[(intptr_t)a]; NetJob j; for (;;) if (xQueueReceive(q, &j, portMAX_DELAY) == pdTRUE) { if (!a) { njB = false; delay(1000); for (int k = 0; k < 40 && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 12000; k++) delay(250); njB = true; } uint32_t t0 = millis(); j.f(nullptr); if (!a) njB = uxQueueMessagesWaiting(q) > 0; uint32_t d = millis() - t0; if (d > 30000) Serial.printf("[siec] %s: %u ms\n", j.n, (unsigned)d); } }
 static bool njStart(int i) { if (njT[i]) return true; if (!njQ[i]) njQ[i] = xQueueCreate(12, sizeof(NetJob)); if (!njQ[i]) return false;
-  if (xTaskCreatePinnedToCoreWithCaps(njTask, i ? "siec2" : "siec", i ? 14336 : 20480, (void*)(intptr_t)i, 1, &njT[i], 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) { njT[i] = nullptr; return false; } return true; }
+  if (xTaskCreatePinnedToCoreWithCaps(njTask, i == 3 ? "live" : i == 2 ? "kal" : i ? "siec2" : "siec", i == 1 ? 14336 : 20480, (void*)(intptr_t)i, 1, &njT[i], 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) { njT[i] = nullptr; return false; } return true; }
 void netWorker() { njStart(0); }   // na samym początku, póki pamięć jest wolna
-bool netRun(void (*f)(void*), const char* name, bool fast) { NetJob j{f, name}; int i = fast && njStart(1) ? 1 : 0; if (njStart(i) && xQueueSend(njQ[i], &j, 0) == pdTRUE) return true;
+bool netRun(void (*f)(void*), const char* name, uint8_t q) { NetJob j{f, name}; int i = q < 4 && njStart(q) ? q : 0; if (njStart(i) && xQueueSend(njQ[i], &j, 0) == pdTRUE) return true;
   static uint32_t at = 0; if (!at || millis() - at > 600000UL) { at = millis() | 1; devLog(2, "Pamięć", "Za mało pamięci na pobieranie danych w tle (najw. blok " + String((unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB)"); } return false; }

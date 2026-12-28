@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1914.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1936.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -57,7 +57,7 @@ struct Settings {
 };
 extern Settings cfg;
 class HTTPClient;
-extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, bool fast = false);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
+extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
@@ -227,7 +227,7 @@ struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa 
 extern CalEv calEv[24]; extern int calN; void calLoop();
 constexpr int CAL_MAX = 6;
 struct CalItem { char t[72], p[40]; time_t s, e; long d0, d1; bool all, han; uint8_t who, ic, cal; };   // jedno wystąpienie: tytuł, miejsce, pierwszy i ostatni dzień, osoby (bity), ikona
-struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t at = 0; }; struct CalWho { String l, n; uint8_t r = 60, g = 190, b = 255; };
+struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t at = 0;  int kb = 0, sec = 0; }; struct CalWho { String l, n; uint8_t r = 60, g = 190, b = 255; };
 extern CalItem* calIt; extern int calItN; extern CalSrc calSrc[CAL_MAX]; extern int calSrcN; extern CalWho calWho[6]; extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
 void calForce(); void kIcon(int i, int cx, int cy, int k); const char* calIconId(int i); uint8_t calIcon(const String& title); String calJson();
 // Dodatki: imieniny (nameday.abalin.net), rowery MEVO (GBFS), komunikaty ZTM Gdańsk, aktualizacja z manifestu
@@ -237,5 +237,5 @@ extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern vol
 // UniFi: łącze (z bramy) i kamery Protect
 struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int prot = 0, camOn = 0, cam = 0; String camName[12]; bool camUp[12] = {false}; };   // prot: kod HTTP z Protect
 struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; };   // 24 h, co 15 min
-struct UniTraf { float rx[60], tx[60]; int n = 0; };   // ostatnia godzina, co minutę
-extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf;
+struct UniTraf { float rx[60], tx[60]; uint32_t at[60]; int n = 0; };   // ostatnie próbki z czasem (millis)
+extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf, ulive;
