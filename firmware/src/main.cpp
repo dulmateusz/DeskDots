@@ -58,11 +58,15 @@ void setup() {
   inputBegin();
   memLog("gotowe");
 }
+// płynność: klatki na sekundę i najdłuższa przerwa pętli (z ostatnich ok. 10 s) – pokazywane w panelu
+volatile uint8_t fpsNow = 0; volatile uint16_t lagMax = 0;
+static void perf(bool frame) { static uint32_t t0 = 0, last = 0; static uint16_t n = 0, a = 0, b = 0; static uint8_t k = 0; uint32_t m = millis(); if (last) a = max((uint32_t)a, min(m - last, 60000UL)); last = m; if (frame) n++;
+  if (m - t0 >= 2000) { fpsNow = min(255UL, n * 1000UL / (m - t0)); n = 0; t0 = m; lagMax = max(a, b); if (++k >= 5) { k = 0; b = a; a = 0; } } }
 void loop() {
   static uint32_t lastFrame = 0;
   netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0;
     if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
     sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
-  if (millis() - lastFrame >= 40) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); }
+  bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); } perf(fr);
   delay(1);
 }

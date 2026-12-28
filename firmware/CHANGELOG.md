@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1914.001
+- Panel: stan płytki na górnym pasku – pamięć, temperatura procesora, płynność i WiFi; złe wartości na czerwono. Szczegóły w Ustawienia → Aktualizacja → Kondycja urządzenia.
+- Podgląd na żywo: 5 klatek na sekundę zamiast 12 – mniej połączeń, panel szybciej odpowiada.
+- UniFi przez chmurę: gdy nazwa konsoli się nie zgadza, panel pokazuje konsole widoczne dla klucza do kliknięcia.
+
 ## 26.002812.1847.001
 - Pamięć: przyczyna zawieszania się panelu, braku miniatur i nieładującego się kalendarza. Na urządzeniu zostawało 13 KB szybkiej pamięci, a najniżej 252 B. Dane, drobne teksty i stosy zadań pobierających przeniesione do PSRAM (sama część stała: 58 KB mniej).
 - Liczenie kalendarza robi przerwy, żeby duży kalendarz nie blokował urządzenia.

@@ -14,6 +14,7 @@ static PsA psA;
 struct Job { String key, url, site, want, whoJ; bool cloud = false, chk = false, wantProt = false, wantIsp = false, wantDev = false, wantWk = false, wantSe = false; };   // ustawienia skopiowane przed startem zadania
 struct Res { Uni u; UniWan w; UniIsp i; bool hasIsp = false; String base; UniMore m; bool hasDev = false, hasWk = false, hasSe = false; };
 static Job J; static Res* R = nullptr; static volatile bool run = false, rdy = false, busy = false; static bool force = false; static uint32_t last = 0;
+static String hostL;   // nazwy konsol widocznych dla klucza (podpowiedź, gdy wpisana nazwa się nie zgadza)
 static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona (site)
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
 
@@ -35,7 +36,7 @@ static void addDev(JsonObject x, String md, char t, bool on, bool keepAp) { Uni&
 static bool findConsole() {
   if (conId.length() && conKey == J.key + J.want) return true; conId = ""; siteId = "";
   JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); a["id"] = true; a["owner"] = true; a["reportedState"]["name"] = true; a["reportedState"]["hostname"] = true; JsonDocument d(&psA);
-  if (!get("https://api.ui.com/v1/hosts", d, f)) return false; bool any = false;
+  if (!get("https://api.ui.com/v1/hosts", d, f)) return false; bool any = false; { String l; int k = 0; for (JsonObject x : d["data"].as<JsonArray>()) { String n = x["reportedState"]["name"] | (x["reportedState"]["hostname"] | ""); if (n.length() && k++ < 20) l += (l.length() ? "|" : "") + n; } hostL = l; }
   for (int pass = 0; pass < 2 && !conId.length(); pass++) for (JsonObject x : d["data"].as<JsonArray>()) {
     String n = x["reportedState"]["name"] | (x["reportedState"]["hostname"] | ""), id = x["id"] | ""; if (!id.length() || (x["owner"] | true) == (pass == 1)) continue; if (J.want.length() && !n.equalsIgnoreCase(J.want)) continue; any = true;
     id.replace(":", "%3A"); JsonDocument f2; f2["data"][0]["id"] = true; JsonDocument d2(&psA); if (getU("https://api.ui.com/v1/connector/consoles/" + id + "/proxy/network/integration/v1/sites", d2, f2) == 200) { conId = id; conKey = J.key + J.want; R->u.err = ""; break; } }
@@ -122,6 +123,7 @@ static void mkSnap() {
     if (uwan.ok) { JsonObject w = d["wan"].to<JsonObject>(); w["rx"] = uwan.rx; w["tx"] = uwan.tx; w["cpu"] = uwan.cpu; w["mem"] = uwan.mem; w["upt"] = uwan.upt; }
     d["prot"] = uwan.prot; d["cam"] = uwan.cam; d["camOn"] = uwan.camOn; for (int i = 0; i < min(uwan.cam, 12); i++) { JsonObject o = d["cams"].add<JsonObject>(); o["n"] = uwan.camName[i]; o["on"] = uwan.camUp[i]; }
     for (int i = 0; i < uni.whoN; i++) { JsonObject o = d["who"].add<JsonObject>(); o["n"] = uni.who[i]; o["on"] = uni.home[i]; } }
+  if (!uni.ok && uni.err == "NO HOST") d["hosts"] = hostL;
   String s; serializeJson(d, s); xSemaphoreTake(snM, portMAX_DELAY); snap = s; xSemaphoreGive(snM); }
 String uniStatus() { String s; xSemaphoreTake(snM, portMAX_DELAY); s = snap; xSemaphoreGive(snM); if (s.length() < 3) s = "{\"ok\":false,\"none\":true}"; return "{\"busy\":" + String(busy ? "true" : "false") + "," + s.substring(1); }
 void uniForce() { busy = true; force = true; }
