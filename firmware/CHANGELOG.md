@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1146.001
+- Ekran startowy: wszystkie 6 wyglądów działa na urządzeniu; podgląd od razu po wybraniu, jeszcze przed zapisaniem.
+- Motyw: wszystkie motywy (także „Automatycznie wg daty”) działają na urządzeniu, z podglądem.
+
 ## 26.002812.1138.001
 - 7 nowych ekranów w grupie „Czujniki”: Wszystko o pokoju, Komfort w pokoju, CO₂ – wykres, Temperatura – wykres, W domu i na dworze, Punkt rosy i ryzyko pleśni, Poziomica.
 

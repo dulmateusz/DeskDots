@@ -107,7 +107,7 @@ void webBegin() {
     bool rs = false; bool ok = applySettingsJson(body(r), rs); briLive = -1; dataRefreshNow();
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
+    strlcpy(previewBoot, r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", 12); strlcpy(previewTheme, r->hasParam("theme") ? r->getParam("theme")->value().c_str() : "", 12); previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     if (r->hasParam("z")) {                                                                // skompresowany; bez zmian od „s” = 204
       uint32_t sq = frameSeq; if (strtoul(r->getParam("z")->value().c_str(), nullptr, 10) == sq) { r->send(204); return; }

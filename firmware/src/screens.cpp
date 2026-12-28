@@ -32,7 +32,8 @@ static String MN(int i) { return en() ? MN_EN[i] : MN_PL[i]; }
 static String MS(int i) { return en() ? MS_EN[i] : MS_PL[i]; }
 
 static struct tm now; static bool timeOk = false; static int msec = 0;
-static RGB clkCol() { return cfg.xmas ? WARM : RGB{150,210,255}; }
+static bool xmasOn = false;   // motyw świąteczny teraz (ustawiane w screensLoop)
+static RGB clkCol() { return xmasOn ? WARM : RGB{150,210,255}; }
 static RGB tcol(float v) { return v <= 0 ? RGB{170,215,255} : RGB{255,200,120}; }
 static String deg(float v) { return String((int)lroundf(v)) + "\xC2\xB0"; }
 static String dateShort() { return DS(now.tm_wday) + " " + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1); }
@@ -84,7 +85,7 @@ static void cBar() {
   textC(pad2(now.tm_hour) + (now.tm_sec % 2 ? ":" : " ") + pad2(now.tm_min), W / 2, y, k, clkCol());
   int yd = y + 7 * k + 5; textC(dateShort(), W / 2, yd, 1, GRY);
   int bw = W - 16; rect(8, yd + 12, bw, 2, DIM); rect(8, yd + 12, lroundf(bw * (now.tm_sec + msec / 1000.0f) / 60), 2, AMB);
-  if (cfg.xmas && cfg.panels > 1) { tree(9, 60, 18); tree(W - 10, 60, 18); }
+  if (xmasOn && cfg.panels > 1) { tree(9, 60, 18); tree(W - 10, 60, 18); }
 }
 static void cSec() {
   String hm = pad2(now.tm_hour) + ":" + pad2(now.tm_min), ss = ":" + pad2(now.tm_sec);
@@ -294,11 +295,21 @@ static void sConn() {
   if (cfg.panels == 3) { uint32_t up = millis() / 1000; textC(T("CZAS PRACY","UPTIME"), 160, 4, 1, GRY); textC(String(up / 86400) + "D", 160, 15, 2, WHT);
     textC(String(up / 3600 % 24) + "H " + pad2(up / 60 % 60) + "M", 160, 32, 1, WHT); textC(T("PAMIĘĆ","MEMORY"), 160, 45, 1, GRY); text3C(String(ESP.getFreeHeap() / 1024) + " KB", 160, 56, AMB); }
 }
+static void logoDots(int cx, int cy, int r, int n);
+char previewBoot[12] = "", previewTheme[12] = "";   // wybór z panelu jeszcze przed zapisaniem
 static void sBoot() {
-  static uint32_t t0 = 0, last = 0; uint32_t m = millis(); if (!last || m - last > 500) t0 = m; last = m;   // pasek od zera do końca przy każdym pokazaniu
-  float ph = min(1.0f, ((m - t0) % 3400) / 2700.0f); String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12;
-  text(s, x, y, k, RGB{245,245,245});
-  if (one()) text3C("BY MOWMIMEJT", W / 2, y + 7 * k + 6, GRY); else textC("BY MOWMIMEJT", W / 2, y + 7 * k + 6, 1, GRY);
+  static uint32_t t0 = 0, last = 0; static String was; uint32_t m = millis(); String st = previewId == "s_boot" && previewBoot[0] ? String(previewBoot) : String((const char*)(X()["boot"] | "dots"));
+  if (!last || m - last > 500 || st != was) { t0 = m; was = st; } last = m;   // animacja od zera przy każdym pokazaniu i po zmianie wyglądu
+  float ph = min(1.0f, ((m - t0) % 3400) / 2700.0f); String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12, y1 = y + 7 * k; const RGB L{245,245,245};
+  if (st == "logo") { int n = min(6, (int)(ph * 9)); if (one()) { logoDots(32, y + lroundf(7 * k / 2.0f), 3, n); textC(s, 32, y + 16, 1, L); } else { int kk = fitK(s, 3, W - 48), tot = 40 + tw(s, kk), x0 = (W - tot) / 2; logoDots(x0 + 17, y + lroundf(7 * kk / 2.0f), 4, n); text(s, x0 + 40, y, kk, L); } }
+  else if (st == "fade") { uint8_t v = lroundf(40 + 205 * min(1.0f, ph * 1.6f)); text(s, x, y, k, RGB{v,v,v}); }
+  else { text(s, x, y, k, L); int sx = (int)(ph * (W + 20)) - 10;
+    if (st == "dots" || st == "scan" || st == "wave") for (int yy = y; yy < y1; yy++) for (int xx = 0; xx < W; xx++) { if (!fb[(yy * W + xx) * 3]) continue;   // zostaw tylko piksele, które już się „pojawiły”
+      if (st == "scan") { if (xx >= sx) px(xx, yy, BLK); }
+      else if (st == "wave") { float d = (float)xx / W - ph * 1.4f + 0.2f; if (d >= 0) { float q = 1 - d / 0.15f; px(xx, yy, q <= 0 ? BLK : mixc(BLK, RGB{255,190,60}, 0.25f + 0.75f * q)); } }
+      else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < y || ay >= y1) px(ax, ay, RGB{90,90,96}); } } } }
+    if (st == "scan" && ph < 1) for (int yy = 0; yy < H; yy++) { px(sx, yy, RGB{255,200,60}); px(sx - 1, yy, RGB{120,90,20}); } }
+  if (one()) { if (st != "logo") text3C("BY MOWMIMEJT", W / 2, y1 + 6, GRY); } else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
   rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = String(FW_VERSION).substring(0, 9); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
 }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
@@ -833,12 +844,25 @@ static bool inList(const String& list, const char* id) { String l = "," + list +
 
 // śnieg na wybranych ekranach
 struct Flake { float x, y, v; }; static Flake fl[40]; static int flN = 0;
-static void snow() {
-  int n = cfg.panels * 12; if (flN != n) { flN = n; for (int i = 0; i < n; i++) fl[i] = {(float)random(W), (float)random(H), 0.15f + random(35) / 100.0f}; }
-  for (int i = 0; i < flN; i++) { Flake& f = fl[i]; f.y += f.v; f.x += sinf(f.y / 6) * 0.15f; if (f.y >= H) { f.y = 0; f.x = random(W); }
-    int x = lroundf(f.x), y = lroundf(f.y); if (x < 0 || x >= W || y >= H) continue; int k = (y * W + x) * 3; if (fb[k] + fb[k + 1] + fb[k + 2] < 30) px(x, y, RGB{190,195,215}); }
+// motyw: spadające płatki, liście, iskry, serca – tylko na czarnych pikselach
+struct Thm { const char* id; RGB c[4]; int n; float v; int dir; bool tw, heart, big; };
+static const Thm THM[] = {{"xmas",{{190,195,215}},1,.25f,1,false,false,false},{"ny",{{255,210,60},{255,90,90},{80,200,255}},3,.2f,-1,true,false,false},{"valentine",{{255,90,140},{255,150,180}},2,.18f,-1,false,true,false},
+  {"easter",{{255,200,230},{200,240,190},{255,240,170},{190,220,255}},4,.2f,1,false,false,false},{"spring",{{255,190,220},{255,255,255}},2,.22f,1,false,false,false},{"summer",{{255,230,120},{180,255,120}},2,.06f,0,true,false,false},
+  {"autumn",{{230,120,40},{200,80,30},{220,170,50},{150,80,40}},4,.3f,1,false,false,true},{"halloween",{{255,130,20},{160,80,220}},2,.15f,-1,true,false,false}};
+static void snow(const Thm& h) {
+  int n = cfg.panels * 12; static const Thm* was = nullptr; if (flN != n || was != &h) { flN = n; was = &h; for (int i = 0; i < n; i++) fl[i] = {(float)random(W), (float)random(H), h.v * (0.6f + random(90) / 100.0f)}; }
+  for (int i = 0; i < flN; i++) { Flake& f = fl[i]; float p = i * 1.7f;
+    if (!h.dir) { f.x += sinf(t / 900.0f + p) * .15f; f.y += cosf(t / 1100.0f + p) * .1f; } else { f.y += f.v * h.dir; f.x += sinf(f.y / 6 + p) * (h.big ? .35f : .15f); }
+    if (f.y >= H) { f.y = 0; f.x = random(W); } if (f.y < 0) { f.y = H - 1; f.x = random(W); } if (f.x < 0) f.x += W; if (f.x >= W) f.x -= W;
+    int x = lroundf(f.x), y = lroundf(f.y); if (x < 0 || x >= W || y < 0 || y >= H) continue; int k = (y * W + x) * 3; if (fb[k] + fb[k + 1] + fb[k + 2] >= 30) continue;
+    RGB c = mixc(BLK, h.c[i % h.n], h.tw ? .4f + .6f * fabsf(sinf(t / 400.0f + p)) : 1); if (h.heart) { px(x - 1, y, c); px(x + 1, y, c); px(x, y + 1, c); } else { px(x, y, c); if (h.big) px(x + 1, y, c); } }
 }
-static const char* SNOWY = "c_big,c_sec,c_ana,c_ampm,d_day,d_card,w_now,w_big,w_fc";
+static const Thm* thmNow() {   // wybrany motyw; „auto” według daty (liczone raz na minutę)
+  static uint32_t at = 0, rev = 0xFFFFFFFF; static String aut; String s = previewTheme[0] && previewId.length() && millis() < previewUntil ? String(previewTheme) : String((const char*)(X()["theme"] | (cfg.xmas ? "xmas" : "none")));
+  if (s == "auto") { if (rev != cfgRev || millis() - at > 60000 || !at) { at = millis(); rev = cfgRev; aut = ""; if (timeOk) { int m = now.tm_mon + 1, d = now.tm_mday; int de = (int)(easterDn(now.tm_year + 1900) - today());
+        aut = m == 12 || (m == 1 && d <= 6) ? ((m == 12 && d == 31) || (m == 1 && d == 1) ? "ny" : "xmas") : m == 2 && d >= 10 && d <= 14 ? "valentine" : de >= -1 && de <= 10 ? "easter" : (m == 10 && d >= 25) || (m == 11 && d == 1) ? "halloween" : m >= 3 && m <= 5 ? "spring" : m >= 6 && m <= 8 ? "summer" : m >= 9 && m <= 11 ? "autumn" : "none"; } else at = 0; } s = aut; }
+  for (auto& h : THM) if (s == h.id) return &h; return nullptr; }
+static const char* SNOWY = "c_big,c_sec,c_ana,c_ampm,d_day,d_card,w_now,w_big,w_fc,h_temp,f_fx";
 
 // ---------- sterowanie bez telefonu (przyciski, gesty, stuknięcia) ----------
 static uint32_t rBase = 0, rT0 = 0, rCur = 0; static int rN = 1; static bool rPaused = false;
@@ -944,8 +968,9 @@ void screensLoop() {
     wxi = cfg.wxCycle && locN > 1 ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody
   } else wxi = 0;
   if (!strcmp(s->id, "w_air")) wxi = 0;
+  const Thm* th = thmNow(); xmasOn = th == &THM[0];
   currentId = s->id; s->fn(); vCenter(s->id);
-  if (cfg.xmas && inList(SNOWY, s->id)) snow();
+  if (th && inList(SNOWY, s->id)) snow(*th);
   transition(currentId + "|" + wxi);
   overlay();
 }

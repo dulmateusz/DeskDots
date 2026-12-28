@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1138.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1146.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -164,7 +164,7 @@ extern uint8_t forceDim;       // 0 normalnie, 1 wygaszony (off), 2 nocny
 extern bool upsideDown;
 void inputBegin();
 void inputLoop();
-extern String previewId; extern uint32_t previewUntil;
+extern String previewId; extern char previewBoot[12], previewTheme[12]; extern uint32_t previewUntil;
 extern String currentId;
 void notifyShow(const String& title, const String& text);
 void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
