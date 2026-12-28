@@ -1,5 +1,8 @@
 // DeskDots by mowmimejt – Adafruit Matrix Portal S3 + 1..3 panele HUB75 64x64 P2.5
 #include "app.h"
+#include <mbedtls/platform.h>
+// bufory TLS (2 × 16 KB na połączenie) w PSRAM – w pamięci wewnętrznej brakowało na nie miejsca obok obrazu i WiFi
+static void* tlsCalloc(size_t n, size_t s) { void* p = n * s >= 512 ? heap_caps_calloc(n, s, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : nullptr; return p ? p : heap_caps_calloc(n, s, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 void webLoop();
 
 
@@ -36,16 +39,19 @@ static void applyBrightness() {
   if (b != last) { last = b; displaySetBrightness(b); }
 }
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(115200); Serial.setTxTimeoutMs(0);
+  mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free);
+  statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
   loadSettings(); trashLoad();
-  displayBegin();
+  displayBegin(); memLog("po wyswietlaczu");
   parseLocs();
-  sensorsBegin();
+  sensorsBegin(); memLog("po czujnikach");
   { esp_reset_reason_t r = esp_reset_reason(); const char* rs = r == ESP_RST_POWERON ? "włączenie zasilania" : r == ESP_RST_SW ? "restart z panelu / po aktualizacji" : r == ESP_RST_PANIC ? "błąd programu (crash)" : r == ESP_RST_BROWNOUT ? "za niskie napięcie zasilania" : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? "zawieszenie (watchdog)" : "inny powód";
     devLog(r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 2 : 0, "System", String("Start: ") + rs); }
-  netBegin();
-  webBegin();
+  netBegin(); memLog("po WiFi");
+  webBegin(); memLog("po panelu WWW");
   inputBegin();
+  memLog("gotowe");
 }
 void loop() {
   static uint32_t lastFrame = 0;

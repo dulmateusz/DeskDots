@@ -1,5 +1,6 @@
 // Panel zarządzania w przeglądarce + API JSON + aktualizacja OTA
 #include "app.h"
+#include <memory>
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include <Update.h>
@@ -44,7 +45,7 @@ static String body(AsyncWebServerRequest* r) { return r->_tempObject ? *(String*
 
 void webBegin() {
   auto index = [](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "text/html", WEB_INDEX_GZ, WEB_INDEX_GZ_LEN);
-    res->addHeader("Content-Encoding", "gzip"); r->send(res); };
+    res->addHeader("Content-Encoding", "gzip"); res->addHeader("Cache-Control", "no-cache"); r->send(res); };
   server.on("/", HTTP_GET, index);
   server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", statusFor(r)); });
   server.on("/api/login", HTTP_POST, [](AsyncWebServerRequest* r) {
@@ -104,13 +105,19 @@ void webBegin() {
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
-  server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);     // podgląd na żywo: surowe RGB, W*64*3 bajtów
+  server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
+    if (r->hasParam("z")) {                                                                // skompresowany; bez zmian od „s” = 204
+      uint32_t sq = frameSeq; if (strtoul(r->getParam("z")->value().c_str(), nullptr, 10) == sq) { r->send(204); return; }
+      const size_t cap = 192 * 64 * 4; uint8_t* b = (uint8_t*)ps_malloc(cap); size_t n = b ? frameRle(b, cap) : 0; if (!n) { free(b); r->send(503); return; }
+      std::shared_ptr<uint8_t> sp(b, free); AsyncWebServerResponse* res = r->beginResponse("application/octet-stream", n, [sp, n](uint8_t* out, size_t mx, size_t ix) -> size_t { size_t k = ix >= n ? 0 : min(mx, n - ix); memcpy(out, sp.get() + ix, k); return k; });
+      res->addHeader("X-Width", String(W)); res->addHeader("X-Seq", String(sq)); res->addHeader("Cache-Control", "no-store"); r->send(res); return; }
+        // podgląd na żywo: surowe RGB, W*64*3 bajtów
     AsyncWebServerResponse* res = r->beginResponse(200, "application/octet-stream", fb, W * H * 3); res->addHeader("X-Width", String(W)); r->send(res); });
   server.on("/api/wifi/scan", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    int n = WiFi.scanComplete(); if (n == WIFI_SCAN_FAILED) { WiFi.scanNetworks(true); r->send(202, "application/json", "[]"); return; }
-    if (n == WIFI_SCAN_RUNNING) { r->send(202, "application/json", "[]"); return; }
-    JsonDocument d; JsonArray a = d.to<JsonArray>(); for (int i = 0; i < n; i++) { JsonObject o = a.add<JsonObject>(); o["ssid"] = WiFi.SSID(i); o["rssi"] = WiFi.RSSI(i); o["lock"] = WiFi.encryptionType(i) != WIFI_AUTH_OPEN; }
-    WiFi.scanDelete(); String s; serializeJson(d, s); r->send(200, "application/json", s); });
+    static bool run = false;                                                       // ?fresh=1 – nowe szukanie, inaczej gotowa lista
+    if (r->hasParam("fresh") && !run) { WiFi.scanDelete(); if (WiFi.scanNetworks(true) == WIFI_SCAN_RUNNING) { run = true; r->send(202, "application/json", wifiList); return; } }
+    if (run) { int n = WiFi.scanComplete(); if (n == WIFI_SCAN_RUNNING) { r->send(202, "application/json", wifiList); return; } run = false; if (n > 0) wifiList = wifiCollect(n); }
+    r->send(200, "application/json", wifiList); });
   server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);

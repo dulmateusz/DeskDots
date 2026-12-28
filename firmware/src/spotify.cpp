@@ -46,7 +46,7 @@ String spotStart(const String& clientId) {   // zwraca adres logowania do Spotif
 
 static bool tokenReq(const String& body) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://accounts.spotify.com/api/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded"); h.setTimeout(10000);
-  int c = h.POST(body); bool ok = false;
+  h.useHTTP10(true); int c = h.POST(body); bool ok = false;
   if (c == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { accTok = d["access_token"] | ""; String r = d["refresh_token"] | ""; if (r.length()) refresh = r;
       accUntil = millis() + ((int)(d["expires_in"] | 3600) - 60) * 1000UL; ok = accTok.length() > 0; if (ok) saveCreds(); } }
   else { spot.err = "SPOTIFY " + String(c); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie

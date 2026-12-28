@@ -4,7 +4,7 @@ static void houseB(int cx, int by) { for (int j = 0; j < 10; j++) rect(cx - j - 
 static void scrollText(const String& s, int x0, int x1, int y, int k, RGB c) {   // przewija, gdy się nie mieści
   int w = tw(s, k), room = x1 - x0; if (w <= room) { textC(s, (x0 + x1) / 2, y, k, c); return; }
   int span = w + 20, off = (int)(t / 40) % span;
-  static uint8_t keep[14 * 192 * 3]; int hh = min(14, 7 * k);   // zapamiętaj wiersze poza polem, potem przywróć (QR obok zostaje)
+  static uint8_t* keep = (uint8_t*)ps_malloc(14 * 192 * 3); if (!keep) return; int hh = min(14, 7 * k);   // zapamiętaj wiersze poza polem, potem przywróć (QR obok zostaje)
   for (int r = 0; r < hh && y + r < H; r++) memcpy(keep + r * W * 3, fb + (y + r) * W * 3, W * 3);
   for (int rep = 0; rep < 2; rep++) { int x = x0 - off + rep * span; if (x > x1 || x + w < x0) continue; text(s, x, y, k, c); }
   for (int r = 0; r < hh && y + r < H; r++) { memcpy(fb + (y + r) * W * 3, keep + r * W * 3, x0 * 3); memcpy(fb + ((y + r) * W + x1) * 3, keep + (r * W + x1) * 3, (W - x1) * 3); } }

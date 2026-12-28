@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.001612.1329.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1004.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -72,7 +72,12 @@ bool applySettingsJson(const String& body, bool& needRestart);
 // ---------- wyświetlacz ----------
 constexpr int H = 64;
 extern int W;                  // 64 * liczba paneli
-extern uint8_t fb[192 * 64 * 3];
+constexpr size_t FB_SIZE = 192 * 64 * 3;
+extern uint8_t* fb;            // bufor obrazu (PSRAM)
+void statusLed(uint8_t r, uint8_t g, uint8_t b);   // dioda RGB na płytce
+void memLog(const char* gdzie);
+size_t frameRle(uint8_t* out, size_t cap); extern uint32_t frameSeq;   // podgląd: obraz skompresowany (liczba, R, G, B)
+extern String wifiList; String wifiCollect(int n);
 void displayBegin();
 void displayFlush();
 void displaySetBrightness(uint8_t pct);

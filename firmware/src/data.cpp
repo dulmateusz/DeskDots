@@ -19,7 +19,7 @@ static bool getJson(const String& url, JsonDocument& doc, JsonDocument* filter =
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); bool https = url.startsWith("https");
   if (https) http.begin(sc, url); else http.begin(url);
   http.setTimeout(8000); int code = hGET(http, url.indexOf("air-quality") >= 0 ? "Powietrze" : url.indexOf("nbp") >= 0 ? "Kursy NBP" : url.indexOf("open-meteo") >= 0 ? "Pogoda" : "Odjazdy"); bool ok = false;
-  if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; }
+  if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; if (e) devLog(2, "Dane", String("Nieczytelna odpowiedź serwera (") + e.c_str() + "): " + url.substring(0, 45)); }
   http.end(); return ok;
 }
 static String hhmm(const char* iso) { String s = iso ? iso : ""; int p = s.indexOf('T'); return p >= 0 ? s.substring(p + 1, p + 6) : "--:--"; }
@@ -42,13 +42,14 @@ static void fetchWeather(int li) {
   w.tmin = w.dmin[0]; w.tmax = w.dmax[0]; w.sunrise = hhmm(dl["sunrise"][0]); w.sunset = hhmm(dl["sunset"][0]); w.daylen = (int)(dl["daylight_duration"][0] | 0.0f);
   w.ok = true; w.at = millis();
 }
-static void fetchAir() {
+static bool fetchAir() {
   String u = "http://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + String(cfg.lat, 4) + "&longitude=" + String(cfg.lon, 4) + "&current=european_aqi,pm2_5,pm10";
-  JsonDocument d; if (!getJson(u, d)) return; air.aqi = d["current"]["european_aqi"] | 0; air.pm25 = d["current"]["pm2_5"] | 0.0f; air.pm10 = d["current"]["pm10"] | 0.0f; air.ok = true;
+  JsonDocument d; if (!getJson(u, d)) return false; air.aqi = d["current"]["european_aqi"] | 0; air.pm25 = d["current"]["pm2_5"] | 0.0f; air.pm10 = d["current"]["pm10"] | 0.0f; air.ok = true;
+  return true;
 }
-static void fetchFx() {
+static bool fetchFx() {
   JsonDocument f; f[0]["rates"][0]["code"] = true; f[0]["rates"][0]["mid"] = true;
-  JsonDocument d; if (!getJson("https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json", d, &f)) return;
+  JsonDocument d; if (!getJson("https://api.nbp.pl/api/exchangerates/tables/A/last/2/?format=json", d, &f)) return false;
   String want[4]; int wn = 0; String l = cfg.fxList + ",";
   while (wn < 4 && l.length()) { int p = l.indexOf(','); String c = l.substring(0, p); c.trim(); c.toUpperCase(); l = l.substring(p + 1); if (c.length() == 3) want[wn++] = c; }
   fx.n = 0;
@@ -57,6 +58,7 @@ static void fetchFx() {
     for (JsonObject r : d[0]["rates"].as<JsonArray>()) if (String((const char*)r["code"]) == want[w]) prev = r["mid"];
     if (now > 0) { fx.code[fx.n] = want[w]; fx.val[fx.n] = now; fx.prev[fx.n] = prev > 0 ? prev : now; fx.n++; } }
   fx.ok = fx.n > 0;
+  return true;
 }
 static bool autoDone = false;
 static void fetchAutoLoc() {          // przybliżone miejsce z adresu IP (ip-api.com, bez klucza)
@@ -113,8 +115,8 @@ void dataLoop() {
   uint32_t m = millis();
   planesLoop(); finLoop();   // własne harmonogramy, każdy robi co najwyżej jedno zapytanie na raz
   if (cfg.autoLoc && !autoDone) { autoDone = true; fetchAutoLoc(); dataRefreshNow(); return; }
-  if (fWx || !lastWx || m - lastWx > 15 * 60000UL) { fetchWeather(wxNext); if (++wxNext >= locN) { wxNext = 0; lastWx = m; fWx = false; } return; }
-  if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; fetchAir(); return; }
-  if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; fetchFx(); return; }
+  if (fWx || !lastWx || m - lastWx > 15 * 60000UL) { static bool bad = false; uint32_t a0 = WX[wxNext].at; fetchWeather(wxNext); if (WX[wxNext].at == a0) bad = true; if (++wxNext >= locN) { wxNext = 0; lastWx = bad ? m - 14 * 60000UL : m; bad = false; fWx = false; } return; }   // po błędzie ponów za minutę
+  if (fAir || !lastAir || m - lastAir > 30 * 60000UL) { lastAir = m; fAir = false; if (!fetchAir()) lastAir = m - 29 * 60000UL; return; }
+  if (fFx || !lastFx || m - lastFx > 60 * 60000UL) { lastFx = m; fFx = false; if (!fetchFx()) lastFx = m - 59 * 60000UL; return; }
   static uint32_t lastDep = 0; if (ts.synced && (!lastDep || m - lastDep > 30000UL) && ((String(",") + cfg.on).indexOf(",t_") >= 0 || cfg.on.indexOf("x_m") >= 0 || cfg.on.indexOf("x_com") >= 0)) { lastDep = m; fetchDeps(); return; }
 }

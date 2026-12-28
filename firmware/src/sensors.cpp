@@ -19,7 +19,7 @@ static bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmis
 static bool cmd16(uint8_t a, uint16_t c) { Wire.beginTransmission(a); Wire.write(c >> 8); Wire.write(c & 0xFF); return Wire.endTransmission() == 0; }
 
 void sensorsBegin() {
-  sens = Sensors();
+  { bool l = sens.lis, a = sens.apds; sens = Sensors(); sens.lis = l; sens.apds = a; }   // LIS3DH i APDS9960 uruchamia inputBegin() – ponowne szukanie ich nie wyłącza
   if (cfg.i2cOn) {
     Wire.begin(16, 17); Wire.setClock(100000);
     sens.sht = ping(0x44); sens.bh = ping(0x23); sens.scd = ping(0x62);

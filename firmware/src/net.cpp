@@ -3,21 +3,38 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <time.h>
+#include <esp_mac.h>
 NetState netState = NS_BOOT; String apSsid; uint32_t netSince = 0;
 static DNSServer dns; static uint32_t tStart = 0;
 
+static bool apOk = false;
+String wifiList = "[]";   // ostatnia lista sieci (JSON) – gotowa, zanim ktoś otworzy kreator
+String wifiCollect(int n) {   // bez powtórzeń (kilka punktów tej samej sieci), od najsilniejszej
+  JsonDocument d; JsonArray a = d.to<JsonArray>();
+  for (int i = 0; i < n; i++) { String s = WiFi.SSID(i); if (!s.length()) continue; bool dup = false; for (JsonObject o : a) if (o["ssid"].as<String>() == s) { dup = true; break; } if (dup) continue;
+    JsonObject o = a.add<JsonObject>(); o["ssid"] = s; o["rssi"] = WiFi.RSSI(i); o["lock"] = WiFi.encryptionType(i) != WIFI_AUTH_OPEN; }
+  WiFi.scanDelete(); String out; serializeJson(d, out); return out;
+}
 static void startAP() {
-  uint8_t mac[6]; WiFi.macAddress(mac); char b[24]; snprintf(b, sizeof b, "DESKDOTS-%02X%02X", mac[4], mac[5]); apSsid = b;
-  WiFi.mode(cfg.ssid.length() ? WIFI_AP_STA : WIFI_AP); WiFi.softAP(apSsid.c_str()); dns.start(53, "*", WiFi.softAPIP());
+  uint8_t mac[6] = {0}; esp_read_mac(mac, ESP_MAC_WIFI_STA); char b[24]; snprintf(b, sizeof b, "DESKDOTS-%02X%02X", mac[4], mac[5]); apSsid = b;
+  { WiFi.mode(WIFI_STA); WiFi.disconnect(); delay(100); int n = WiFi.scanNetworks(); if (n > 0) wifiList = wifiCollect(n); Serial.printf("[WiFi] znalezione sieci: %d\n", n); }   // przed startem sieci DESKDOTS – telefon się nie rozłącza
+  WiFi.mode(WIFI_AP_STA); if (cfg.ssid.length()) WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); apOk = WiFi.softAP(apSsid.c_str()); dns.start(53, "*", WiFi.softAPIP());
   netState = NS_AP; netSince = millis();
+  Serial.printf("[WiFi] siec konfiguracyjna %s: %s, http://192.168.4.1\n", apSsid.c_str(), apOk ? "dziala" : "BLAD");
+}
+static void netLed() {   // stan na diodzie płytki – widać go także bez paneli
+  if (netState == NS_AP) { if (apOk) statusLed(0, 0, 40); else statusLed(40, 0, 0); }
+  else if (netState == NS_OK) { if (WiFi.status() != WL_CONNECTED) statusLed(30, 15, 0); else if (millis() - netSince < 15000) statusLed(0, 30, 0); else statusLed(0, 0, 0); }
+  else statusLed(30, 15, 0);
 }
 void netBegin() {
   WiFi.persistent(false); WiFi.setHostname(cfg.host.c_str()); tStart = millis();
   if (!cfg.ssid.length()) { startAP(); return; }
-  WiFi.mode(WIFI_STA); WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
+  WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
 }
 void netLoop() {
-  uint32_t m = millis();
+  uint32_t m = millis(); netLed();
+  { static uint32_t apTry = 0; if (netState == NS_AP && !apOk && m - apTry > 10000) { apTry = m; memLog("ponawiam siec konfiguracyjna"); WiFi.mode(WIFI_OFF); delay(100); startAP(); } }
   if (netState == NS_BOOT && m - tStart > 2500) netState = NS_CONNECTING;
   if ((netState == NS_BOOT || netState == NS_CONNECTING) && WiFi.status() == WL_CONNECTED) {
     netState = NS_OK; netSince = m; timeBegin();
@@ -31,6 +48,6 @@ void netLoop() {
   static bool wOk = false; static uint32_t lostT = 0; bool wNow = WiFi.status() == WL_CONNECTED;
   if (netState == NS_OK && wNow != wOk) { if (wNow) devLog(0, "WiFi", lostT ? "Połączono ponownie po " + String((m - lostT) / 1000) + " s" : "Połączono z " + cfg.ssid + " (" + String(WiFi.RSSI()) + " dBm)"); else { lostT = m; devLog(2, "WiFi", "Utracono połączenie z " + cfg.ssid); } wOk = wNow; }
   { static bool tL = false; if (netState == NS_OK && wNow && !ts.synced && m - netSince > 60000 && !tL) { tL = true; devLog(2, "Czas", "Brak odpowiedzi serwera czasu " + cfg.ntp); } if (ts.synced) tL = false; }
-  if (netState == NS_AP) { static bool apL = false; if (!apL) { apL = true; devLog(1, "WiFi", "Nie udało się połączyć – tryb konfiguracji (DeskDots-Setup)"); } }
+  if (netState == NS_AP) { static bool apL = false; if (!apL) { apL = true; devLog(1, "WiFi", String(cfg.ssid.length() ? "Nie udało się połączyć" : "Brak zapisanej sieci") + " – tryb konfiguracji (" + apSsid + ")"); } }
   if (netState == NS_OK && WiFi.status() != WL_CONNECTED && m - lastTry > 15000) { lastTry = m; WiFi.reconnect(); }
 }

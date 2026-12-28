@@ -41,7 +41,8 @@ static void accel() {
   uint8_t c = lis.getClick(); if (c & 0x30) sens.tapAt = millis(); if (c & 0x30) screenAction(act((c & 0x20) ? "tap2" : "tap1", (c & 0x20) ? "dash" : "next"));
   sensors_event_t e; lis.getEvent(&e); sens.ax = e.acceleration.x; sens.ay = e.acceleration.y; sens.az = e.acceleration.z; float a = sqrtf(e.acceleration.x * e.acceleration.x + e.acceleration.y * e.acceleration.y + e.acceleration.z * e.acceleration.z);
   if (fabsf(a - last) > 12 && millis() - shakeT > 1500) { shakeT = millis(); sens.shakeAt = millis(); screenAction(act("shake", "ip")); } last = a;
-  if (flag("autoRot", true)) { static int cnt = 0; bool ud = e.acceleration.y > 6;                       // płytka do góry nogami (oś Y zależy od montażu)
+  if (flag("autoRot", true)) { static int cnt = 0; String up = act("upAx", "y+");   // która oś pokazuje „w górę”, gdy DeskDots stoi prosto (kalibracja w panelu)
+    float v = (up[0] == 'x' ? e.acceleration.x : up[0] == 'z' ? e.acceleration.z : e.acceleration.y) * (up[1] == '-' ? -1 : 1); bool ud = v < -6;
     if (ud != upsideDown) { if (++cnt > 25) { upsideDown = ud; cnt = 0; } } else cnt = 0; }
 }
 

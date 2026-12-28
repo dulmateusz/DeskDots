@@ -16,7 +16,7 @@ static const uint8_t F3[][5] = { {7,5,5,5,7},{2,6,2,2,7},{6,1,2,4,7},{6,1,2,1,6}
 static const uint8_t F3S[][5] = { {0,2,0,2,0},{0,0,0,0,2},{0,0,7,0,0},{5,1,2,4,5},{0,0,0,0,0},{1,1,2,4,4},{2,5,2,0,0},{0,0,0,2,4},{0,2,7,2,0},{0,0,2,0,0},{1,2,2,2,1},{4,2,2,2,4},{2,2,2,0,2},{6,1,2,0,2},{0,7,0,7,0},{2,2,0,0,0},{4,2,1,2,4},{1,2,4,2,1} };
 static const char F3SC[] = ":.-% /\x01,+\x0B()!?='><";   // \x0B = kropka środkowa
 
-void gClear() { memset(fb, 0, sizeof(fb)); }
+void gClear() { memset(fb, 0, FB_SIZE); }
 void px(int x, int y, RGB c) { if (x < 0 || y < 0 || x >= W || y >= H) return; int i = (y * W + x) * 3; fb[i] = c.r; fb[i + 1] = c.g; fb[i + 2] = c.b; }
 void rect(int x, int y, int w, int h, RGB c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) px(x + i, y + j, c); }
 void disc(int cx, int cy, int r, RGB c) { for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) px(cx + x, cy + y, c); }

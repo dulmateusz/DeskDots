@@ -19,7 +19,7 @@ void devNetResult(const char* src, int code) {
     devLog(2, src, m); if (i >= 0) failOn[i] = 1; }
   else if (i >= 0 && failOn[i]) { failOn[i] = 0; devLog(0, src, "Działa ponownie"); }
 }
-int hGET(HTTPClient& h, const char* src) { int c = h.GET(); devNetResult(src, c); return c; }
+int hGET(HTTPClient& h, const char* src) { h.useHTTP10(true); int c = h.GET(); devNetResult(src, c); return c; }
 int devErrCount() { int n = 0; for (int i = 0; i < failN; i++) n += failOn[i]; return n; }
 String devLogJson() {
   JsonDocument d; d["seq"] = Lseq; d["now"] = nowT(); d["synced"] = time(nullptr) > 1600000000; d["err"] = devErrCount();

@@ -127,6 +127,7 @@ String settingsJson(bool withSecrets) {
 }
 
 bool applySettingsJson(const String& body, bool& needRestart) {
+  const String oldSens = cfg.motion + "/" + String(cfg.motionPin) + "/" + String(cfg.i2cOn);
   JsonDocument d;
   if (deserializeJson(d, body)) return false;
   needRestart = false; cfgRev++;
@@ -175,7 +176,8 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["ntpEvery"].is<int>()) cfg.ntpEvery = constrain((int)d["ntpEvery"], 15, 1440);
   if (d["tOff"].is<float>()) cfg.tOff = d["tOff"];
   if (d["newPin"].is<const char*>()) cfg.pin = d["newPin"].as<String>();   // zmiana hasła do panelu ("" = wyłącz logowanie)
-  if (d["motion"].is<const char*>() || d["i2cOn"].is<bool>() || d["motionPin"].is<int>()) sensorsBegin(); else ldApplyConfig();
+  if (cfg.motion + "/" + String(cfg.motionPin) + "/" + String(cfg.i2cOn) != oldSens) sensorsBegin();   // tylko gdy zmieniło się podłączenie
+  ldApplyConfig();
   if (d["tz"].is<const char*>() || d["ntp"].is<const char*>() || d["ntp2"].is<const char*>() || d["ntpEvery"].is<int>()) { if (WiFi.status() == WL_CONNECTED) timeBegin(); }
   if (cfg.events.length() > 3800) cfg.events = "[]";
   if (!d["trashDates"].isNull()) trashSetJson(d["trashDates"]);

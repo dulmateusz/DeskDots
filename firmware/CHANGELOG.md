@@ -1,5 +1,21 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1004.001
+- Czujnik położenia i gestów nie wyłącza się już po zapisaniu ustawień albo ponownym szukaniu czujników.
+- Połączenia szyfrowane (NBP, giełda i inne) używają pamięci PSRAM – koniec losowych błędów „connection refused”; po błędzie pogoda, powietrze i kursy ponawiane są po minucie.
+- Panel odświeża się sam po aktualizacji urządzenia.
+
+## 26.002812.0953.001
+- Autoobrót: poprawiony kierunek czujnika położenia (obraz był odwrócony, gdy urządzenie stało prosto) i przycisk „Tak stoi prosto” w Czujniki → LIS3DH.
+- Panel: co 3 s odświeżanie stanu nie kasuje już otwartego kreatora, zakładek i list (wcześniej kreator znikał i nie pokazywał sieci).
+- Podgląd na żywo: obraz jest kompresowany i pobierany do ok. 12 razy na sekundę zamiast 1,4; WiFi bez usypiania.
+- Pogoda, jakość powietrza i inne dane z serwerów wysyłających odpowiedź w częściach („chunked”) wczytują się poprawnie; nieczytelna odpowiedź trafia do dziennika.
+- Kreator: lista sieci WiFi jest gotowa od razu (szukanie przed startem sieci DESKDOTS) i odświeża się sama; nazwę sieci można wpisać ręcznie; po błędzie nie pokazują się już sieci przykładowe.
+- Nazwa sieci konfiguracyjnej ma końcówkę z numeru płytki (było zawsze DESKDOTS-0000).
+- Pierwsze uruchomienie: bufory obrazu przeniesione do pamięci PSRAM (ok. 80 KB więcej wolnej pamięci), żeby zawsze starczyło jej na WiFi.
+- Dioda RGB na płytce pokazuje stan: biała – start, niebieska – sieć konfiguracyjna DESKDOTS, żółta – łączenie z WiFi, zielona (15 s) – połączono, czerwona – błąd WiFi albo pamięci.
+- Port USB działa teraz sprzętowo (USB JTAG/serial): płytka jest widoczna w komputerze także po błędzie programu. Na starcie wypisywana jest wersja, powód restartu i wolna pamięć. Sieć konfiguracyjna jest ponawiana, gdy nie wystartuje.
+
 ## 26.001612.1329.001
 - Aktualizacja: panel, symulator i firmware w tej samej wersji (zawiera 0008: suwaki wysyłają wartość do podglądu dopiero po puszczeniu).
 
