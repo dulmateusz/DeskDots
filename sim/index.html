@@ -248,7 +248,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 28px}
   </div>
 </section>
 </details>
-<footer class="wrap">DeskDots by mowmimejt · v 26.002812.1628.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
+<footer class="wrap">DeskDots by mowmimejt · v 26.002812.1654.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
 
 <script>
 {
@@ -684,7 +684,7 @@ function sysAP(){const url='WIFI:T:nopass;S:'+DEV.ssid+';;',e=S.lang=='en',z=W>1
   qrDraw(url,7,7,2,K,WHT);const c=RF(),w=rwF();sysHead(e?'WIFI SETUP':z?'KONFIGURACJA':'USTAW WIFI',AMB);text3C(e?(z?'1. SCAN WITH YOUR PHONE':'1. SCAN CODE'):z?'1. ZESKANUJ KOD TELEFONEM':'1. ZESKANUJ KOD',c,24,GRY);if(tw(DEV.ssid,1)<=w)textC(DEV.ssid,c,31,1,WHT);else text3C(DEV.ssid,c,32,WHT);
   text3C(e?(z?'2. OPEN IN THE BROWSER':'2. OPEN'):z?'2. OTWÓRZ W PRZEGLĄDARCE':'2. OTWÓRZ',c,44,GRY);if(tw(DEV.ap,1)<=w)textC(DEV.ap,c,51,1,AMB);else text3C(DEV.ap,c,52,AMB)}
 function sysLink(st){   // 0 łączenie, 1 połączono, 2 rozłączono – ten sam układ
-  const ok=st==1,lost=st==2,ph=ok?4:lost?0:Math.floor(t/350)%5,cx=32,cy=one()?30:40,c1=ok?GRN:lost?RED:AMB,b=ok?'DESKDOTS.LOCAL':DEV.net,e=S.lang=='en';
+  const ok=st==1,lost=st==2,ph=ok?4:lost?0:Math.floor(t/350)%5,cx=32,cy=one()?30:40,c1=lost?RED:GRN,b=ok?'DESKDOTS.LOCAL':DEV.net,e=S.lang=='en';
   [0.25,0.5,0.75,1].forEach((f,i)=>{const r=(one()?20:22)*f;for(let a=-135;a<=-45;a+=3){const q=a*Math.PI/180;px(cx+Math.cos(q)*r,cy+Math.sin(q)*r,i<ph?c1:[40,50,60])}});disc(cx,cy,1,c1);if(lost)line(18,cy-20,46,cy-1,RED,2);
   sysHead(ok?'POŁĄCZONO':lost?'ROZŁĄCZONO':'ŁĄCZENIE',ok?GRN:lost?RED:WHT);if(one()){text3C(b,32,50,ok?WHT:GRY);return}const c=RF(),w=rwF();text3C(ok?'PANEL':L('SIEĆ'),c,27,GRY);if(tw(b,1)<=w)textC(b,c,36,1,AMB);else text3C(b,c,37,AMB);
   text3C(ok?'192.168.1.47':lost?(e?'RECONNECTING':W>128?'PONAWIAM ŁĄCZENIE':'PONAWIAM...'):e?'ONE MOMENT...':'CHWILA...',c,54,GRY)}
@@ -1219,7 +1219,7 @@ function sVer(){const v=DEV.ver+'.1430.001';if(one()){textC(L('WERSJA'),32,4,1,G
   textC('DESKDOTS',W/2,4,fitK('DESKDOTS',2,W-4),WHT);textC(L('WERSJA'),W/2,26,1,GRY);textC(v,W/2,36,1,AMB);textC(S.lang=='en'?'UP TO DATE':'AKTUALNA',W/2,50,1,GRN)}
 /* ekran startowy – 3 style */
 // ekrany aktualizacji firmware (4 warianty); postęp w demo z zegara
-const updP=()=>Math.floor(t/90)%101,UPV='26.002812.1628.001';
+const updP=()=>Math.floor(t/90)%101,UPV='26.002812.1654.001';
 function hsh(n){n=(n^61)^(n>>>16);n=n+(n<<3);n^=n>>>4;n=Math.imul(n,0x27d4eb2d);return (n^(n>>>15))>>>0}
 function updSnow(){   // „zakłócenia”: migające kolorowe kropki i pojawiające się kreski, jakby coś się psuło; napis na środku
   const p=updP(),f=Math.floor(t/90),PAL=[[235,40,40],[40,220,80],[60,110,255]];

@@ -318,7 +318,7 @@ static String fit3(String s, int w);
 static void sysHead(const String& h, RGB c) { if (one()) { if (tw(h, 1) <= 62) textC(h, 32, 38, 1, c); else text3C(h, 32, 39, c); return; } int cx = RF(), w = rwF(); if (W > 128 && twM(h) <= w) textM(h, cx - twM(h) / 2, 8, c); else if (tw(h, 1) <= w) text(h, cx - tw(h, 1) / 2, 9, 1, c); else text3C(h, cx, 10, c); }
 static void sysRow(const String& l, const String& v, RGB c) { int cx = RF(), w = rwF(); text3C(l, cx, 27, GRY); if (tw(v, 1) <= w) textC(v, cx, 36, 1, c); else text3C(fit3(v, w), cx, 37, c); }
 static void sLink(int st) {   // 0 łączenie, 1 połączono, 2 rozłączono
-  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : lost ? RED : AMB; wifiArcs(32, cy, one() ? 20 : 22, ph, c1); if (lost) line(18, cy - 20, 46, cy - 1, RED, 2);
+  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 40; RGB c1 = lost ? RED : GRN; wifiArcs(32, cy, one() ? 20 : 22, ph, c1); if (lost) line(18, cy - 20, 46, cy - 1, RED, 2);
   String host = cfg.host + ".local", ss = cfg.ssid; ss.toUpperCase(); sysHead(ok ? T("POŁĄCZONO","CONNECTED") : lost ? T("ROZŁĄCZONO","DISCONNECTED") : T("ŁĄCZENIE","CONNECTING"), ok ? GRN : lost ? RED : WHT);
   if (one()) { text3C(ok ? host : fit3(ss, 62), 32, 50, ok ? WHT : GRY); return; }
   sysRow(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), ok ? host : ss, AMB);

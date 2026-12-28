@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1654.001
+- Ekran „Konfiguracja WiFi” w podglądzie pokazuje nazwę sieci DESKDOTS-XXXX (wcześniej było tam puste miejsce, a kod QR nie miał nazwy).
+- Ekran „Łączenie”: zielona ikona WiFi.
+
 ## 26.002812.1628.001
 - Miniatury ekranów i powiadomień: przeglądarka nie pokazuje już starych obrazków po aktualizacji.
 - UniFi, Przegląd sieci: prędkość internetu także wtedy, gdy brama nie została rozpoznana; gdy nie ma danych o ruchu, widać duże opóźnienie łącza zamiast „--”. Zniknęła nazwa ostatnio podłączonego urządzenia (jest na ekranie „Ostatnio podłączone”).

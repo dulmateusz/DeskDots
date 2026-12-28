@@ -5,6 +5,7 @@
 #include <time.h>
 #include <esp_mac.h>
 NetState netState = NS_BOOT; String apSsid; uint32_t netSince = 0;
+static void apName() { uint8_t mac[6] = {0}; esp_read_mac(mac, ESP_MAC_WIFI_STA); char b[24]; snprintf(b, sizeof b, "DESKDOTS-%02X%02X", mac[4], mac[5]); apSsid = b; }   // nazwa sieci konfiguracyjnej – znana od startu, żeby podgląd ekranu „Konfiguracja WiFi” był pełny
 static DNSServer dns; static uint32_t tStart = 0;
 
 static bool apOk = false;
@@ -16,7 +17,7 @@ String wifiCollect(int n) {   // bez powtórzeń (kilka punktów tej samej sieci
   WiFi.scanDelete(); String out; serializeJson(d, out); return out;
 }
 static void startAP() {
-  uint8_t mac[6] = {0}; esp_read_mac(mac, ESP_MAC_WIFI_STA); char b[24]; snprintf(b, sizeof b, "DESKDOTS-%02X%02X", mac[4], mac[5]); apSsid = b;
+  apName();
   { WiFi.mode(WIFI_STA); WiFi.disconnect(); delay(100); int n = WiFi.scanNetworks(); if (n > 0) wifiList = wifiCollect(n); Serial.printf("[WiFi] znalezione sieci: %d\n", n); }   // przed startem sieci DESKDOTS – telefon się nie rozłącza
   WiFi.mode(WIFI_AP_STA); if (cfg.ssid.length()) WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); apOk = WiFi.softAP(apSsid.c_str()); dns.start(53, "*", WiFi.softAPIP());
   netState = NS_AP; netSince = millis();
@@ -27,7 +28,7 @@ static void netLed() {   // stan na diodzie płytki – widać go także bez pan
   else if (netState == NS_OK) { if (WiFi.status() != WL_CONNECTED) statusLed(30, 15, 0); else if (millis() - netSince < 15000) statusLed(0, 30, 0); else statusLed(0, 0, 0); }
   else statusLed(30, 15, 0);
 }
-void netBegin() {
+void netBegin() { apName();
   WiFi.persistent(false); WiFi.setHostname(cfg.host.c_str()); tStart = millis();
   if (!cfg.ssid.length()) { startAP(); return; }
   WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
