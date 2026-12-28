@@ -23,7 +23,7 @@ static int getU(const String& u, JsonDocument& doc, JsonDocument& f) {
   int c = hGET(http, "UniFi"); if (c == 200 && hJson(http, doc, &f)) c = 299; http.end(); return c; }   // 299 = odpowiedź nieczytelna
 static bool get(const String& u, JsonDocument& doc, JsonDocument& f) { int c = getU(u, doc, f); if (c != 200) R->u.err = "HTTP " + String(c == 299 ? 200 : c); return c == 200; }
 static uint32_t h32(const char* s) { uint32_t h = 2166136261u; while (*s) { h ^= (uint8_t)*s++; h *= 16777619u; } return h; }
-static bool isGwM(const String& m) { for (const char* k : {"UDM","UCG","UXG","USG","UDR","UX","EFG","DREAM","CLOUD GATEWAY"}) if (m.startsWith(k)) return true; return false; }
+static bool isGwM(const String& m) { for (const char* k : {"UDM","UCG","UXG","USG","UDR","UDW","UX","EFG"}) if (m.startsWith(k) || m.startsWith(String("UNIFI ") + k)) return true; for (const char* k : {"DREAM","GATEWAY","EXPRESS","UDM","UCG"}) if (m.indexOf(k) >= 0) return true; return false; }
 static bool isSwM(const String& m) { for (const char* k : {"USW","US-","US ","USP","USF","USL"}) if (m.startsWith(k)) return true; return m.indexOf("SWITCH") >= 0; }
 static bool isApM(const String& m) { for (const char* k : {"U6","U7","UAP","UAL","E7","UWB"}) if (m.startsWith(k)) return true; return m.indexOf("AP") >= 0; }
 static time_t isoT(const char* s) { if (!s || strlen(s) < 19) return 0; int y = atoi(s), mo = atoi(s + 5), d = atoi(s + 8), h = atoi(s + 11), mi = atoi(s + 14), se = atoi(s + 17);   // czas UTC
@@ -60,6 +60,9 @@ static bool network(const String& base) {
       uint32_t h = h32(c["macAddress"] | ""); bool known = false; for (int i = 0; seen && i < seenN; i++) if (seen[i] == h) { known = true; break; }
       if (seen && !known) { if (seenN < 600) seen[seenN++] = h; if (seeded && !fresh++) u.newName = nu; } }
     if (u.clients) seeded = true; }
+  if (!gwId.length()) {   // brama nierozpoznana (nowy model albo router innej firmy): bierzemy urządzenie, które nie ma nad sobą innego – przez nie idzie cały ruch do internetu
+    static String root, rootS; if (rootS != siteId || !root.length()) { root = ""; rootS = siteId; for (int pass = 0, n = 0; pass < 2 && !root.length(); pass++) for (int i = 0; i < u.dlN && n < 12 && !root.length(); i++) { UniDev& q = u.dl[i]; if (!q.on || (q.t == 'a') != (pass == 1)) continue; n++; JsonDocument f; f["id"] = true; f["uplink"] = true; JsonDocument d(&psA); if (getU(S + "/devices/" + q.id, d, f) == 200 && !(d["uplink"]["deviceId"] | "")[0]) root = q.id; } }
+    gwId = root; }
   if (gwId.length()) { JsonDocument f; for (const char* k : {"uptimeSec","cpuUtilizationPct","memoryUtilizationPct"}) f[k] = true; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true; JsonDocument d(&psA);
     if (getU(S + "/devices/" + gwId + "/statistics/latest", d, f) == 200) { UniWan& w = R->w; w.ok = true; w.rx = (d["uplink"]["rxRateBps"] | 0.0) / 1e6f; w.tx = (d["uplink"]["txRateBps"] | 0.0) / 1e6f; w.cpu = d["cpuUtilizationPct"] | 0.0f; w.mem = d["memoryUtilizationPct"] | 0.0f; w.upt = d["uptimeSec"] | 0L; } }
   if (J.wantProt) { JsonDocument f; f[0]["name"] = true; f[0]["state"] = true; JsonDocument d(&psA); UniWan& w = R->w; w.prot = getU(base + "protect/integration/v1/cameras", d, f);

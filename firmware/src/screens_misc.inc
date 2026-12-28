@@ -80,10 +80,10 @@ static void rssiSample() { if (millis() - rssiAt < 30000 && rssiN) return; rssiA
   if (rssiN < 48) rssiH[rssiN++] = r; else { memmove(rssiH, rssiH + 1, 47); rssiH[47] = r; } }
 static RGB rssiCol(int r) { return r > -67 ? GRN : r > -75 ? YEL : RED; }
 static void sIp() { String ip = WiFi.localIP().toString(), host = cfg.host + ".LOCAL"; host.toUpperCase();
-  if (one()) { text3C("IP", 32, 6, GRY); text3C(ip, 32, 20, CY); text3C(fit3(host, 62), 32, 36, WHT); return; }
-  icWifi(32, 30); int c = RF(), w = rwF(); text3C(T("ADRES PANELU","PANEL ADDRESS"), c, 6, GRY); textC(ip, c, 18, fitK(ip, 2, w), CY); textC(host, c, 40, fitK(host, 1, w), WHT); }
+  if (one()) { text3C("IP", 32, 6, GRY); text3C(ip, 32, 20, AMB); text3C(fit3(host, 62), 32, 36, WHT); return; }
+  icWifi(32, 30); int c = RF(), w = rwF(); text3C(T("ADRES PANELU","PANEL ADDRESS"), c, 6, GRY); textC(ip, c, 18, fitK(ip, 2, w), AMB); textC(host, c, 40, fitK(host, 1, w), WHT); }
 static void sQr() { String u = "http://" + WiFi.localIP().toString(); qrDraw(u, 7, 7, 2); if (one()) return; int c = RF(), w = rwF(); String host = cfg.host + ".LOCAL"; host.toUpperCase();
-  textC(host, c, 10, fitK(host, cfg.panels == 3 ? 2 : 1, w), AMB); text3C(T("ZESKANUJ TELEFONEM","SCAN WITH PHONE"), c, 32, GRY); textC(WiFi.localIP().toString(), c, 48, 1, CY); }
+  textC(host, c, 10, fitK(host, cfg.panels == 3 ? 2 : 1, w), AMB); text3C(T("ZESKANUJ TELEFONEM","SCAN WITH PHONE"), c, 32, GRY); textC(WiFi.localIP().toString(), c, 48, 1, AMB); }
 static void sSig() { rssiSample(); int last = rssiN ? rssiH[rssiN - 1] : WiFi.RSSI(); String s = String(last) + " dBm";
   if (!one()) text(T("SYGNAŁ","SIGNAL"), 2, 2, 1, GRY); text(s, one() ? 32 - tw(s, 1) / 2 : W - tw(s, 1) - 2, one() ? 4 : 2, 1, rssiCol(last));
   if (rssiN < 2) { text3C(T("ZBIERAM POMIARY CO 30 S","SAMPLING EVERY 30 S"), W / 2, 34, SOFT); return; } int x0 = 2, x1 = W - 3, y0 = 16, y1 = 56;

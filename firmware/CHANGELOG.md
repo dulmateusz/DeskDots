@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1628.001
+- Miniatury ekranów i powiadomień: przeglądarka nie pokazuje już starych obrazków po aktualizacji.
+- UniFi, Przegląd sieci: prędkość internetu także wtedy, gdy brama nie została rozpoznana; gdy nie ma danych o ruchu, widać duże opóźnienie łącza zamiast „--”. Zniknęła nazwa ostatnio podłączonego urządzenia (jest na ekranie „Ostatnio podłączone”).
+- Pomarańczowy zamiast niebieskiego na ekranach systemowych, sieci i UniFi.
+- Gdy wszystkie wybrane ekrany czekają na swoją porę, wyświetlacz pokazuje zegar zamiast „Brak ekranów”.
+
 ## 26.002812.1614.001
 - Kalendarz: nowa karta w menu. Agenda na najbliższe dni (wydarzenia, śmieci, dni wolne, pogoda), a w ustawieniach do 6 linków iCal z wynikiem sprawdzenia, osoby z kolorami i godziny pokazywania.
 - 7 nowych ekranów w grupie Kalendarz: Najbliższe wydarzenie, Agenda, Plan dnia, Jutro, Tydzień z ikonami, Miesiąc z wydarzeniami, Osoby.

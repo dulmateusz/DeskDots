@@ -290,7 +290,7 @@ static void sConn() {
   int lit = !ok ? 0 : WiFi.RSSI() > -55 ? 4 : WiFi.RSSI() > -65 ? 3 : WiFi.RSSI() > -75 ? 2 : 1;
   if (one()) { wifiArcs(32, 22, 14, lit, c); textC(ok ? "WIFI OK" : T("BRAK WIFI","NO WIFI"), 32, 28, 1, c); textC(String(WiFi.RSSI()) + " DBM", 32, 39, 1, WHT); text3C(ip, 32, 52, GRY); return; }
   wifiArcs(24, 34, 20, lit, c); textC("WIFI", 24, 42, 1, WHT); textC(ok ? "OK" : "--", 24, 52, 1, c);
-  text(ssid.substring(0, 12), 52, 3, 1, WHT); text(String(WiFi.RSSI()) + " DBM", 52, 15, 1, WHT); text(ip, 52, 27, 1, CY);
+  text(ssid.substring(0, 12), 52, 3, 1, WHT); text(String(WiFi.RSSI()) + " DBM", 52, 15, 1, WHT); text(ip, 52, 27, 1, AMB);
   text(cfg.host + ".LOCAL", 52, 39, 1, GRY); text3(String("V ") + FW_VERSION, 52, 53, AMB);
   if (cfg.panels == 3) { uint32_t up = millis() / 1000; textC(T("CZAS PRACY","UPTIME"), 160, 4, 1, GRY); textC(String(up / 86400) + "D", 160, 15, 2, WHT);
     textC(String(up / 3600 % 24) + "H " + pad2(up / 60 % 60) + "M", 160, 32, 1, WHT); textC(T("PAMIĘĆ","MEMORY"), 160, 45, 1, GRY); text3C(String(ESP.getFreeHeap() / 1024) + " KB", 160, 56, AMB); }
@@ -318,10 +318,10 @@ static String fit3(String s, int w);
 static void sysHead(const String& h, RGB c) { if (one()) { if (tw(h, 1) <= 62) textC(h, 32, 38, 1, c); else text3C(h, 32, 39, c); return; } int cx = RF(), w = rwF(); if (W > 128 && twM(h) <= w) textM(h, cx - twM(h) / 2, 8, c); else if (tw(h, 1) <= w) text(h, cx - tw(h, 1) / 2, 9, 1, c); else text3C(h, cx, 10, c); }
 static void sysRow(const String& l, const String& v, RGB c) { int cx = RF(), w = rwF(); text3C(l, cx, 27, GRY); if (tw(v, 1) <= w) textC(v, cx, 36, 1, c); else text3C(fit3(v, w), cx, 37, c); }
 static void sLink(int st) {   // 0 łączenie, 1 połączono, 2 rozłączono
-  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : lost ? RED : CY; wifiArcs(32, cy, one() ? 20 : 22, ph, c1); if (lost) line(18, cy - 20, 46, cy - 1, RED, 2);
+  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : lost ? RED : AMB; wifiArcs(32, cy, one() ? 20 : 22, ph, c1); if (lost) line(18, cy - 20, 46, cy - 1, RED, 2);
   String host = cfg.host + ".local", ss = cfg.ssid; ss.toUpperCase(); sysHead(ok ? T("POŁĄCZONO","CONNECTED") : lost ? T("ROZŁĄCZONO","DISCONNECTED") : T("ŁĄCZENIE","CONNECTING"), ok ? GRN : lost ? RED : WHT);
   if (one()) { text3C(ok ? host : fit3(ss, 62), 32, 50, ok ? WHT : GRY); return; }
-  sysRow(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), ok ? host : ss, CY);
+  sysRow(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), ok ? host : ss, AMB);
   text3C(ok ? WiFi.localIP().toString() : lost ? String(W > 128 ? T("PONAWIAM ŁĄCZENIE","RECONNECTING") : T("PONAWIAM...","RECONNECTING")) : String(T("CHWILA...","ONE MOMENT...")), RF(), 54, GRY);
 }
 static void sWait() { sLink(0); }
@@ -329,10 +329,10 @@ static void sOk() { sLink(1); }
 static void sAp() {
   String url = "WIFI:T:nopass;S:" + apSsid + ";;";
   if (one()) { if ((t / 4000) % 2) qrDraw(url, 7, 7, 2);
-    else { text3C(T("KONFIGURACJA","WIFI SETUP"), 32, 4, AMB); text3C(T("1. POŁĄCZ SIĘ Z","1. JOIN WIFI"), 32, 16, GRY); text3C(apSsid, 32, 24, WHT); text3C(T("2. OTWÓRZ","2. OPEN"), 32, 36, GRY); text3C("192.168.4.1", 32, 44, CY); text3C("QR >>", 32, 56, RGB{90,90,96}); } return; }
+    else { text3C(T("KONFIGURACJA","WIFI SETUP"), 32, 4, AMB); text3C(T("1. POŁĄCZ SIĘ Z","1. JOIN WIFI"), 32, 16, GRY); text3C(apSsid, 32, 24, WHT); text3C(T("2. OTWÓRZ","2. OPEN"), 32, 36, GRY); text3C("192.168.4.1", 32, 44, AMB); text3C("QR >>", 32, 56, RGB{90,90,96}); } return; }
   qrDraw(url, 7, 7, 2); int c = RF(), w = rwF(); sysHead(W > 128 ? T("KONFIGURACJA","WIFI SETUP") : T("USTAW WIFI","WIFI SETUP"), AMB);
   text3C(W > 128 ? T("1. ZESKANUJ KOD TELEFONEM","1. SCAN WITH YOUR PHONE") : T("1. ZESKANUJ KOD","1. SCAN CODE"), c, 24, GRY); if (tw(apSsid, 1) <= w) textC(apSsid, c, 31, 1, WHT); else text3C(apSsid, c, 32, WHT);
-  text3C(W > 128 ? T("2. OTWÓRZ W PRZEGLĄDARCE","2. OPEN IN THE BROWSER") : T("2. OTWÓRZ","2. OPEN"), c, 44, GRY); if (tw("192.168.4.1", 1) <= w) textC("192.168.4.1", c, 51, 1, CY); else text3C("192.168.4.1", c, 52, CY);
+  text3C(W > 128 ? T("2. OTWÓRZ W PRZEGLĄDARCE","2. OPEN IN THE BROWSER") : T("2. OTWÓRZ","2. OPEN"), c, 44, GRY); if (tw("192.168.4.1", 1) <= w) textC("192.168.4.1", c, 51, 1, AMB); else text3C("192.168.4.1", c, 52, AMB);
 }
 static void sReset() {
   float ph = (t % 4000) / 4000.0f; int cx = 32, cy = one() ? 18 : 32, r = one() ? 14 : 18; const RGB dim{60,45,10};
@@ -1005,19 +1005,19 @@ void screensLoop() {
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   if (!s) {
-    static const Screen* rot[260]; int n = 0; bool skSp = false;
+    static const Screen* rot[260]; int n = 0; bool skip = false;
     for (int a = 0; a <= (int)cfg.on.length() && n < 260; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
       int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); a = b + 1;
       const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
       bool dup = false; for (int k = 0; k < n; k++) if (rot[k] == q) dup = true; if (dup) continue;
-      if (!strcmp(q->grp, "spot") && !spot.playing && (X()["spOnly"] | true)) { skSp = true; continue; }   // Spotify tylko gdy coś gra
-      if (!strcmp(q->id, "w_alert") && !wxAlN) continue;   // tylko gdy jest ostrzeżenie
-      if (q->id[0] == 'k' && q->id[1] == '_' && calSkip(q->id)) continue;   // kalendarz: gdy nie ma czego pokazać
-      if (!strcmp(q->id, "h_commute") && comN && !comAny()) continue;   // poza godzinami pomiń
-      if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) continue; }
+      if (!strcmp(q->grp, "spot") && !spot.playing && (X()["spOnly"] | true)) { skip = true; continue; }   // Spotify tylko gdy coś gra
+      if (!strcmp(q->id, "w_alert") && !wxAlN) { skip = true; continue; }   // tylko gdy jest ostrzeżenie
+      if (q->id[0] == 'k' && q->id[1] == '_' && calSkip(q->id)) { skip = true; continue; }   // kalendarz: gdy nie ma czego pokazać
+      if (!strcmp(q->id, "h_commute") && comN && !comAny()) { skip = true; continue; }   // poza godzinami pomiń
+      if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) { skip = true; continue; } }
       rot[n++] = q; }
-    if (!n && skSp) rot[n++] = findScreen("c_big");   // wybrany tylko Spotify, a nic nie gra – zegar
-    if (!n) { textC(T("BRAK EKRANÓW","NO SCREENS"), W / 2, 22, 1, GRY); text3C("HTTP://" + WiFi.localIP().toString(), W / 2, 36, CY); currentId = ""; return; }
+    if (!n && skip) rot[n++] = findScreen("c_big");   // wszystkie wybrane ekrany czekają na swoją porę – zegar zamiast „Brak ekranów”
+    if (!n) { textC(T("BRAK EKRANÓW","NO SCREENS"), W / 2, 22, 1, GRY); text3C("HTTP://" + WiFi.localIP().toString(), W / 2, 36, AMB); currentId = ""; return; }
     uint32_t slot = rBase + (rPaused ? 0 : (millis() - rT0) / (cfg.dur * 1000UL)); rCur = slot; rN = n; s = rot[slot % n];
     wxi = cfg.wxCycle && locN > 1 ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody
   } else wxi = 0;

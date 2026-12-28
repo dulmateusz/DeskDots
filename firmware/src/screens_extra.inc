@@ -50,5 +50,5 @@ static void uniW(const char* k, int x, int y) {   // kafelki dashboardu z UniFi
   if (!uni.ok) { text3C("UNIFI –", x + 32, y + 13, GRY); return; }
   if (!strcmp(k, "clients")) { text3C(T("URZĄDZENIA","DEVICES"), x + 32, y + 3, GRY); textC(String(uni.clients), x + 32, y + 11, 2, WHT); text3C("WIFI " + String(uni.wifi) + " · LAN " + String(uni.wired), x + 32, y + 26, GRY); return; }
   if (!strcmp(k, "aps")) { int on = 0, cl = 0; for (int i = 0; i < uni.apN; i++) { on += uni.ap[i].on; cl += uni.ap[i].cl; } text3C(T("PUNKTY WIFI","ACCESS POINTS"), x + 32, y + 3, GRY);
-    textC(String(on) + "/" + String(uni.apN), x + 32, y + 11, 2, on == uni.apN ? GRN : RED); text3C(String(cl) + T(" KLIENTÓW"," CLIENTS"), x + 32, y + 26, CY); return; }
+    textC(String(on) + "/" + String(uni.apN), x + 32, y + 11, 2, on == uni.apN ? GRN : RED); text3C(String(cl) + T(" KLIENTÓW"," CLIENTS"), x + 32, y + 26, AMB); return; }
   text3C("PROTECT", x + 32, y + 3, GRY); textC(String(uwan.camOn) + "/" + String(uwan.cam), x + 32, y + 11, 2, uwan.camOn == uwan.cam ? GRN : RED); text3C(T("KAMERY","CAMERAS"), x + 32, y + 26, SOFT); }

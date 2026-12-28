@@ -36,3 +36,6 @@ with sync_playwright() as p:
         for i, k in enumerate(ids): S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("([i,n])=>__th(i,n)", [k, n]))), (i % COLS * w, i // COLS * 64))
         f = os.path.join(R, "web", f"th{n}.webp"); S.save(f, lossless=True, quality=100, method=6); print(f"th{n}.webp", os.path.getsize(f) // 1024, "KB")
 h = os.path.join(R, "web", "index.html"); s = open(h).read(); s = re.sub(r"const THI='[^']*'", "const THI='" + " ".join(ids) + "'", s); s = re.sub(r"const NTI='[^']*'", "const NTI='" + " ".join(k for k, _ in nt) + "'", s); open(h, "w").write(s)
+import hashlib   # nowe obrazki = nowy adres, inaczej przeglądarka pokazuje stare z pamięci
+h = hashlib.md5(b"".join(open(os.path.join(R, "web", f"{a}{n}.webp"), "rb").read() for a in ("th", "nt") for n in (1, 2, 3))).hexdigest()[:8]
+P = os.path.join(R, "web", "index.html"); s = open(P).read(); s, k = re.subn(r"const THV='[^']*'", f"const THV='{h}'", s); assert k == 1; open(P, "w").write(s); print("THV", h)
