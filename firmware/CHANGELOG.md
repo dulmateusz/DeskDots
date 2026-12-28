@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1307.001
+- Menu: „Czujniki i integracje”.
+
 ## 26.002812.1302.001
 - Naprawione: Start nie otwierał się, gdy była nowa wersja do pobrania; podgląd powiadomień pokazuje się od razu.
 - Układ wszystkich ekranów wyrównany do granic paneli. Za długie napisy zmniejszają się albo przewijają.
