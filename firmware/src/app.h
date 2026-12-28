@@ -181,7 +181,7 @@ struct Spot { bool has = false, playing = false, artOk = false, shuffle = false,
 extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
-extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey();
+extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus();
 // harmonogram śmieci (trash.cpp)
 extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
 const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
@@ -191,7 +191,7 @@ inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ?
 struct UniAp { String name, model, id; bool on = false; int cl = 0; };
 struct Uni { bool ok = false; volatile bool busy = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
-extern Uni uni; void uniLoop(); void uniForce();
+extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
 struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
 extern SportT sport[3]; extern int sportN; void sportLoop();

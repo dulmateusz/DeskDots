@@ -17,13 +17,22 @@ hook = extra + "window.__ids=Object.keys(ITEM);window.__th=(id,n)=>{S.n=n;S.scr=
 a = "(function loop(now)"; assert src.count(a) == 1
 page = src.replace(a, hook + a)
 clock = "window.__now=1798453800000;(()=>{const D=Date;window.Date=class extends D{constructor(...a){a.length?super(...a):super(window.__now)}static now(){return window.__now}}})()"
+idx = open(os.path.join(R, "web", "index.html")).read(); i = idx.index("const NTF=[") + 10; NTF = idx[i:idx.index("\n", idx.index("]]]];" if "]]]];" in idx[i:i+40000] else "\n];", i))].rstrip(";")
+hook = hook.replace("window.__th=", "window.__ntA=null;window.__th=").replace("S.n=n;S.scr=id;render();", "S.n=n;S.scr=id;if(window.__ntA)UNI.alert=window.__ntA;render();")
+page = src.replace(a, hook + a)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"]); g = b.new_context(timezone_id="Europe/Warsaw").new_page()
     g.add_init_script(clock); g.route("http://sim/", lambda r: r.fulfill(body=page, content_type="text/html")); g.route("**/*", lambda r: r.fallback() if r.request.url == "http://sim/" else r.fulfill(body=qr, content_type="text/javascript") if "qrcode" in r.request.url else r.abort())
     g.goto("http://sim/"); g.wait_for_timeout(1200); ids = g.evaluate("__ids"); print("symulator:", len(ids), "urządzenie:", len(dev), "bez miniatury:", [i for i in dev if i not in ids])
+    nt = g.evaluate("(" + NTF + ").flatMap(g=>g[4].map(a=>[g[0]+'.'+a[0],{k:a[1],title:a[4],text:a[5],src:g[3],time:'12:30'}]))"); print("powiadomienia:", len(nt)); nr = (len(nt) + COLS - 1) // COLS
+    for n in (1, 2, 3):
+        w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * nr))
+        for i, (k, al) in enumerate(nt): g.evaluate("a=>{window.__ntA=a}", al); S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("n=>__th('u_alert',n)", n))), (i % COLS * w, i // COLS * 64))
+        f = os.path.join(R, "web", f"nt{n}.webp"); S.save(f, lossless=True, quality=100, method=6); print(f"nt{n}.webp", os.path.getsize(f) // 1024, "KB")
+    g.evaluate("()=>{window.__ntA=null}")
     rows = (len(ids) + COLS - 1) // COLS
     for n in (1, 2, 3):
         w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * rows))
         for i, k in enumerate(ids): S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("([i,n])=>__th(i,n)", [k, n]))), (i % COLS * w, i // COLS * 64))
         f = os.path.join(R, "web", f"th{n}.webp"); S.save(f, lossless=True, quality=100, method=6); print(f"th{n}.webp", os.path.getsize(f) // 1024, "KB")
-h = os.path.join(R, "web", "index.html"); s = open(h).read(); s = re.sub(r"const THI='[^']*'", "const THI='" + " ".join(ids) + "'", s); open(h, "w").write(s)
+h = os.path.join(R, "web", "index.html"); s = open(h).read(); s = re.sub(r"const THI='[^']*'", "const THI='" + " ".join(ids) + "'", s); s = re.sub(r"const NTI='[^']*'", "const NTI='" + " ".join(k for k, _ in nt) + "'", s); open(h, "w").write(s)

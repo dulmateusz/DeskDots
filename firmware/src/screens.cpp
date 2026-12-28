@@ -310,7 +310,7 @@ static void sBoot() {
       else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < y || ay >= y1) px(ax, ay, RGB{90,90,96}); } } } }
     if (st == "scan" && ph < 1) for (int yy = 0; yy < H; yy++) { px(sx, yy, RGB{255,200,60}); px(sx - 1, yy, RGB{120,90,20}); } }
   if (one()) { if (st != "logo") text3C("BY MOWMIMEJT", W / 2, y1 + 6, GRY); } else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
-  rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = String(FW_VERSION).substring(0, 9); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
+  rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = FW_VERSION; if (one()) v = v.substring(0, 14); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
 }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
 static void sLink(bool ok) {   // łączenie i połączono – ten sam układ, zmienia się napis, kolor i dolny wiersz
@@ -408,7 +408,7 @@ static void hHa() {
 struct Ntf { String title, text, kind, src; bool imp; };
 static Ntf nQ[4]; static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,net.wan,net.ap,protect.ring,access.doorl,access.denied,sys.wifioff,sys.sensor,";
-static bool ntEnabled(const String& k) { JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; return l.indexOf("," + k + ",") >= 0; }
+static bool ntEnabled(const String& k) { { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; return l.indexOf("," + k + ",") >= 0; }
 static bool nightNow() { return nightActive(); }
 static void ntStart(const Ntf& n) { nCur = n; int sec = constrain((int)(X()["uniDur"] | 10), 3, 120); nUntil = millis() + sec * 1000UL; }
 bool ntForce = false;   // „Pokaż” w panelu – także gdy rodzaj jest wyłączony albo trwa cisza
@@ -675,7 +675,7 @@ static void hCommute() {   // dojazd do pracy: 1 osoba na środku, 2–4 osoby w
   if (!n) { textC(T("USTAW DOJAZDY","SET COMMUTE"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
   bool key = commuteHasKey(); RGB IC = {200,200,210};
   auto col = [](Commute& p) { int l = p.m - p.norm; return l > 8 ? RED : l > 3 ? AMB : GRN; };
-  auto val = [&](Commute& p) -> String { if (!key) return T("KLUCZ?","KEY?"); if (p.err.length()) return p.err; if (!p.active) return "--"; if (!p.ok) return "..."; return String(p.m) + " MIN"; };
+  auto val = [&](Commute& p) -> String { if (!key) return T("KLUCZ?","KEY?"); if (p.err.length()) return p.err; if (!p.active && !(p.ok && previewId == "h_commute")) return previewId == "h_commute" ? "..." : "--"; if (!p.ok) return "..."; return String(p.m) + " MIN"; };
   auto bar = [&](Commute& p, int y, int th) { if (!p.ok) return; int bw = W - 8; rect(4, y, bw, th, mixc(GRN, BLK, .55f)); rect(4, y, min(bw, bw * p.m / (p.norm * 2)), th, col(p)); };
   auto modeTx = [](Commute& p) -> String { return p.mode == "bus" ? T("KOMUNIKACJĄ","TRANSIT") : p.mode == "bike" ? T("ROWEREM","BY BIKE") : T("AUTEM","BY CAR"); };
   if (one()) { Commute& p = COM[idx[(t / 4000) % n]]; text3C(T("DOJAZD","COMMUTE"), 32, 3, SOFT); cIcon(p.ic, 4, 17, IC); text3(p.n, 22, 17, GRY); String v = val(p);
@@ -985,8 +985,8 @@ void screensLoop() {
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   if (!s) {
-    static const Screen* rot[80]; int n = 0; bool skSp = false;
-    for (int a = 0; a <= (int)cfg.on.length() && n < 80; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
+    static const Screen* rot[260]; int n = 0; bool skSp = false;
+    for (int a = 0; a <= (int)cfg.on.length() && n < 260; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
       int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); a = b + 1;
       const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
       bool dup = false; for (int k = 0; k < n; k++) if (rot[k] == q) dup = true; if (dup) continue;
