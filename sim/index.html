@@ -248,7 +248,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 28px}
   </div>
 </section>
 </details>
-<footer class="wrap">DeskDots by mowmimejt · v 26.002812.1038.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
+<footer class="wrap">DeskDots by mowmimejt · v 26.002812.1044.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
 
 <script>
 {
@@ -391,7 +391,7 @@ function sClock(){
 function sDate(){
   const d=new Date(),i=d.getDay(),wk=i==0||i==6,dc=wk?[255,90,90]:WHT;
   if(one()){textC(tw(DN[i],1)<=62?DN[i]:DS[i],32,3,1,dc);textC(String(d.getDate()),32,15,3,WHT);textC(MN[d.getMonth()].slice(0,3),32,40,1,GRY)}
-  else{textC(String(d.getDate()),LX,8,S.n==2?3:4,WHT);const c=RF(),w=rwF();let k=fitK(DN[i],2,w);textC(DN[i],c,5,k,dc);const y2=5+7*k+5,k2=fitK(MN[d.getMonth()],2,w);textC(MN[d.getMonth()],c,y2,k2,GRY);if(y2+7*k2+4+7<=44)textC(String(d.getFullYear()),c,y2+7*k2+4,1,[90,90,95])}
+  else{textC(String(d.getDate()),3+Math.floor((W-8)/7),8,S.n==2?3:4,WHT);const c=RF(),w=rwF();let k=fitK(DN[i],2,w);textC(DN[i],c,5,k,dc);const y2=5+7*k+5,k2=fitK(MN[d.getMonth()],2,w);textC(MN[d.getMonth()],c,y2,k2,GRY);if(y2+7*k2+4+7<=44)textC(String(d.getFullYear()),c,y2+7*k2+4,1,[90,90,95])}
   const cw=Math.floor((W-8)/7),y=one()?52:46;
   for(let j=0;j<7;j++){const di=(j+1)%7;rect(4+j*cw,y,cw-2,one()?6:4,di==i?WHT:j>=5?[150,35,35]:DIM);if(!one())textC(DS[di],4+j*cw+(cw-2)/2,55,1,di==i?WHT:GRY)}
 }
@@ -1198,7 +1198,7 @@ function sVer(){const v=DEV.ver+'.1430.001';if(one()){textC(L('WERSJA'),32,4,1,G
   textC('DESKDOTS',W/2,4,fitK('DESKDOTS',2,W-4),WHT);textC(L('WERSJA'),W/2,26,1,GRY);textC(v,W/2,36,1,AMB);textC(S.lang=='en'?'UP TO DATE':'AKTUALNA',W/2,50,1,GRN)}
 /* ekran startowy – 3 style */
 // ekrany aktualizacji firmware (4 warianty); postęp w demo z zegara
-const updP=()=>Math.floor(t/90)%101,UPV='26.002812.1038.001';
+const updP=()=>Math.floor(t/90)%101,UPV='26.002812.1044.001';
 function hsh(n){n=(n^61)^(n>>>16);n=n+(n<<3);n^=n>>>4;n=Math.imul(n,0x27d4eb2d);return (n^(n>>>15))>>>0}
 function updSnow(){   // „zakłócenia”: migające kolorowe kropki i pojawiające się kreski, jakby coś się psuło; napis na środku
   const p=updP(),f=Math.floor(t/90),PAL=[[235,40,40],[40,220,80],[60,110,255]];

@@ -142,7 +142,7 @@ static void cPong() {
 static void dDay() {
   int i = now.tm_wday; bool wk = i == 0 || i == 6; RGB dc = wk ? RGB{255,90,90} : WHT;
   if (one()) { textC(tw(DN(i), 1) <= 62 ? DN(i) : DS(i), 32, 3, 1, dc); textC(String(now.tm_mday), 32, 13, 3, WHT); textC(MS(now.tm_mon), 32, 38, 1, GRY); }
-  else { textC(String(now.tm_mday), 24, 8, cfg.panels == 2 ? 3 : 4, WHT); int c = RF(), w = rwF(); int k = fitK(DN(i), 2, w); textC(DN(i), c, 5, k, dc);
+  else { textC(String(now.tm_mday), 3 + (W - 8) / 7, 8, cfg.panels == 2 ? 3 : 4, WHT); int c = RF(), w = rwF(); int k = fitK(DN(i), 2, w); textC(DN(i), c, 5, k, dc);
     int y2 = 5 + 7 * k + 5, k2 = fitK(MN(now.tm_mon), 2, w); textC(MN(now.tm_mon), c, y2, k2, GRY);
     if (y2 + 7 * k2 + 4 + 7 <= 44) textC(String(now.tm_year + 1900), c, y2 + 7 * k2 + 4, 1, RGB{90,90,95}); }
   int cw = (W - 8) / 7, y = one() ? 52 : 46;

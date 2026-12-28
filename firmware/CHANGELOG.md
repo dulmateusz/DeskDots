@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1044.001
+- Ekran „Dzień i tydzień”: numer dnia jest wyśrodkowany nad paskami PN i WT.
+
 ## 26.002812.1038.001
 - Akcelerometr na Start pokazuje kąt ustawienia: zielony przy 90°, żółty od 5° odchylenia.
 - Potrząśnięcie jest wykrywane także przy zwykłym ruchu ręką (nowe ustawienie czułości) i nie jest mylone ze stuknięciem. Kafelek „Czujniki” liczy też wbudowany akcelerometr.
