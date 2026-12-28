@@ -18,7 +18,7 @@ static String conId, conKey, siteId;   // znaleziona konsola w chmurze i strona 
 static SemaphoreHandle_t snM = xSemaphoreCreateMutex(); static String snap;
 
 static int getU(const String& u, JsonDocument& doc, JsonDocument& f) {
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
+  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); if (u.startsWith("https")) http.begin(sc, u); else http.begin(u);
   http.addHeader("X-API-KEY", J.key); http.addHeader("Accept", "application/json"); http.setTimeout(10000);
   int c = hGET(http, "UniFi"); if (c == 200 && hJson(http, doc, &f)) c = 299; http.end(); return c; }   // 299 = odpowiedź nieczytelna
 static bool get(const String& u, JsonDocument& doc, JsonDocument& f) { int c = getU(u, doc, f); if (c != 200) R->u.err = "HTTP " + String(c == 299 ? 200 : c); return c == 200; }
@@ -114,7 +114,7 @@ static void job(void*) {
   if (J.cloud) { if (findConsole()) ok = network("https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/"); else if (u.err == "NO CONNECTOR") { ok = siteManager(); R->w.prot = -1; } if (ok && conId.length() && J.wantIsp) ispMetrics(); }
   else ok = network(J.url + "/proxy/");
   if (ok && R->w.prot != -1) { String b = J.cloud ? "https://api.ui.com/v1/connector/consoles/" + conId + "/proxy/" : J.url + "/proxy/"; if (J.wantDev) details(b); if (J.wantSe) protectMore(b); if (J.cloud && J.wantWk) week(); }
-  u.ok = ok; if (ok) u.err = ""; rdy = true; run = false; vTaskDelete(nullptr); }
+  u.ok = ok; if (ok) u.err = ""; rdy = true; run = false; }
 
 static void mkSnap() {
   JsonDocument d; d["ok"] = uni.ok; d["err"] = uni.err; d["clients"] = uni.clients; d["wifi"] = uni.wifi; d["wired"] = uni.wired; d["dev"] = uni.dev; d["devOn"] = uni.devOn; d["cloud"] = J.cloud; if (uisp.ok) { d["isp"] = uisp.name; d["lat"] = uisp.last; d["loss"] = uisp.loss; }
@@ -146,5 +146,5 @@ void uniLoop() {
   J.site = XU()["uniSite"] | "default"; J.want = XU()["uniHost"] | ""; J.want.trim(); J.whoJ = XU()["uniWho"] | "[]"; static String was; String id = String(J.cloud) + J.url + J.key + J.site; if (id != was) { was = id; siteId = ""; conId = ""; protAt = ispAt = 0; utraf.n = 0; uisp = UniIsp(); umore = UniMore(); dAt = wAt = sAt = 0; }
   J.chk = force; force = false; J.wantProt = J.chk || uwan.prot == 200 || !protAt || m - protAt > 600000UL; if (J.wantProt) protAt = m | 1; J.wantIsp = J.chk || !ispAt || m - ispAt > 300000UL; if (J.wantIsp) ispAt = m | 1;
   if (!dAt) nD = need("u_ports,u_radio,u_hw,u_hub,u_gear"); if (!wAt) nW = need("u_week,u_hub"); if (!sAt) nS = need("u_sens,u_nvr,u_gear"); J.wantDev = nD; J.wantWk = nW; J.wantSe = nS; if (nD) dAt = m | 1; if (nW) wAt = m | 1; if (nS) sAt = m | 1;
-  R = new Res(); run = true; if (xTaskCreatePinnedToCore(job, "unifi", 16384, nullptr, 1, nullptr, 0) != pdPASS) { run = false; delete R; R = nullptr; if (J.chk) busy = false; }
+  R = new Res(); run = true; if (!netRun(job, "unifi")) { run = false; delete R; R = nullptr; if (J.chk) busy = false; }
 }

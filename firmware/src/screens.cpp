@@ -838,7 +838,7 @@ const Screen SCREENS[] = {
   {"c_bin","clk","Binarny","Binary",cBin},{"c_pong","clk","Pong","Pong",cPong},{"c_world","clk","Strefy czasowe + lokalny","World clock + local",cWorld},{"c_zones","clk","Tylko wybrane strefy","Selected zones only",cZones},{"c_word","clk","Zegar słowny","Word clock",cWord},{"c_flip","clk","Klapki","Flip clock",cFlip},{"c_day","clk","Doba na pasku","Day bar",cDayBar},{"c_dots","clk","Kropki: godziny i minuty","Dots: hours & minutes",cDots},{"d_2w","date","Dwa tygodnie","Two weeks",dTwoWeeks},{"d_quote","date","Myśl dnia","Quote of the day",dQuote},{"d_mprog","date","Postęp miesiąca","Month progress",dMprog},{"d_week","date","Do weekendu","To the weekend",dWeekend},{"d_wk","date","Numer tygodnia","Week number",dWeek},{"d_season","date","Pora roku","Season",dSeason},{"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},{"o_summer","cd","Do lata","To summer",oSummer},{"o_fri","cd","Do piątku 15:00","To Friday 15:00",oFriday},{"o_vac","cd","Do urlopu","To holidays",oVac},{"o_pay","cd","Do wypłaty","To payday",oPay},{"o_anniv","cd","Rocznica","Anniversary",oAnniv},{"s_rssi","net","Sygnał WiFi","WiFi signal",nRssi},{"s_dns","net","DNS","DNS",nDns},{"s_ntp","net","Synchronizacja czasu","Time sync",nNtp},{"s_updchk","net","Wersja i aktualizacje","Version & updates",nUpd2},{"s_heap","net","Pamięć","Memory",nHeap},{"c_kid","clk","Dzień i noc dla dziecka","Day & night for kids",cKid},
   {"x_custom","dash","Własny dashboard 1","Custom dashboard 1",xCustom},{"x_custom2","dash","Własny dashboard 2","Custom dashboard 2",xCustom2},{"x_custom3","dash","Własny dashboard 3","Custom dashboard 3",xCustom3},{"x_main","dash","Czas i strefy","Time & zones",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sky","dash","Niebo i powietrze","Sky & air",xSky},{"x_sens","dash","Czujniki w pokoju","Room sensors",xSens},{"x_home","dash","Dom","Home",xHome},
   {"x_family","dash","Wydarzenia","Events",xEvt},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet","Internet",xNet},{"x_unifi","dash","UniFi","UniFi",xUni},{"x_commute","dash","Odjazdy i dojazdy","Departures & commute",xCom},
-  {"k_next","cal","Najbliższe wydarzenie (tylko gdy się zbliża)","Next event (only when it is near)",kNext},{"k_agenda","cal","Agenda – kolejne dni","Agenda – next days",kAgenda},{"k_today","cal","Plan dnia","Today",kToday},{"k_tom","cal","Jutro","Tomorrow",kTom},{"k_week","cal","Tydzień z ikonami","Week with icons",kWeek},{"k_month","cal","Miesiąc z wydarzeniami","Month with events",kMonth},{"k_who","cal","Kto co ma – osoby","Who has what – people",kWho},
+  {"k_next","cal","Najbliższe wydarzenie (tylko gdy się zbliża)","Next event (only when it is near)",kNext},{"k_agenda","cal","Agenda – kolejne dni","Agenda – next days",kAgenda},{"k_today","cal","Plan dnia","Today",kToday},{"k_tom","cal","Jutro","Tomorrow",kTom},{"k_week","cal","Tydzień","Week",kWeek},{"k_two","cal","Dziś i jutro","Today and tomorrow",kTwo},{"k_wknd","cal","Weekend","Weekend",kWknd},{"k_count","cal","Za ile dni","Days to go",kCnt},{"k_month","cal","Miesiąc z wydarzeniami","Month with events",kMonth},{"k_who","cal","Kto co ma – osoby","Who has what – people",kWho},
   {"d_day","date","Dzień i tydzień","Day and week",dDay},{"d_card","date","Kartka z kalendarza","Calendar page",dCard},{"d_month","date","Kalendarz miesiąca","Month calendar",dMonth},{"d_year","date","Tydzień i postęp roku","Week and year progress",dYear},{"d_trade","date","Niedziela handlowa","Shopping Sunday",dTrade},
   {"w_now","wx","Teraz + min/max","Now + min/max",wNow},{"w_big","wx","Duża temperatura","Large temperature",wBig},{"w_hour","wx","Wykres 12 h","12 h chart",wHour},
   {"w_alert","wx","Ostrzeżenia pogodowe (tylko gdy są)","Weather warnings (only when active)",wAlert},{"w_all","wx","Teraz ze szczegółami","Now in detail",wAll},{"w_24","wx","Wykres 24 godziny","24-hour chart",w24},{"w_5d","wx","5 dni z zakresem temperatur","5 days with ranges",w5d},{"w_next","wx","Opady w najbliższych 3 godzinach","Rain in the next 3 hours",wNext},{"w_part","wx","Rano, południe, wieczór, noc","Morning to night",wParts},{"w_fc","wx","Prognoza dni","Daily forecast",wFc},{"w_rain","wx","Szansa opadów","Rain chance",wRain},{"w_wind","wx","Wiatr","Wind",wWind},
@@ -984,6 +984,17 @@ static void testDraw() {
   else if (p == "check") { int f = (t / 1000) & 1; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (((x + y) & 1) == f) px(x, y, RGB{255,255,255}); }
   else if (p == "lines") { rect((t / 40) % W, 0, 1, H, RGB{255,255,255}); rect(0, (t / 80) % H, W, 1, RGB{255,255,255}); }
   else if (p == "panels") { static const RGB C[] = {{255,0,0},{0,255,0},{0,0,255}}; for (int k = 0; k < cfg.panels; k++) { int x = k * 64; rect(x, 0, 64, 1, C[k]); rect(x, 63, 64, 1, C[k]); rect(x, 0, 1, 64, C[k]); rect(x + 63, 0, 1, 64, C[k]); text(String(k + 1), x + 20, 14, 5, C[k]); } } }
+// żądanie podglądu przychodzi z zadania serwera WWW – zapisujemy je, a stosuje je pętla główna (inaczej na chwilę migał zwykły ekran z pełną jasnością)
+static char pvId[24], pvBoot[12], pvTheme[12]; static volatile bool pvNew = false;
+void previewSet(const char* id, const char* boot, const char* theme) { pvNew = false; strlcpy(pvId, id, sizeof pvId); strlcpy(pvBoot, boot, sizeof pvBoot); strlcpy(pvTheme, theme, sizeof pvTheme); pvNew = true; }
+void previewTick() { if (!pvNew) return; pvNew = false; previewUntil = millis() + 30000; previewId = pvId; strlcpy(previewBoot, pvBoot, 12); strlcpy(previewTheme, pvTheme, 12); }
+String onList() { String o = "," + cfg.on + ","; if (previewId.length() && millis() < previewUntil) o += previewId + ","; return o; }
+// godziny ekranu: scrT = "c_big=10:00-11:00,c_dots=11:00-10:00"; koniec wcześniejszy niż początek = przez północ
+static bool scrHours(const char* id) {
+  const char* s = X()["scrT"] | ""; if (!*s || !timeOk) return true; size_t l = strlen(id);
+  while (*s) { if (!strncmp(s, id, l) && s[l] == '=') { int a, b, c, d; if (sscanf(s + l + 1, "%d:%d-%d:%d", &a, &b, &c, &d) != 4) return true; int f = a * 60 + b, e = c * 60 + d, m = now.tm_hour * 60 + now.tm_min; return f == e || (f < e ? m >= f && m < e : m >= f || m < e); }
+    s = strchr(s, ','); if (!s) break; s++; }
+  return true; }
 void screensLoop() {
   t = millis(); timeOk = ts.synced && nowTm(&now); struct timeval tv; gettimeofday(&tv, nullptr); msec = tv.tv_usec / 1000;
   gClear();
@@ -1008,22 +1019,26 @@ void screensLoop() {
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   if (!s) {
-    static const Screen* rot[260]; int n = 0; bool skip = false;
+    static const Screen* rot[260]; static uint8_t rotP[260]; int n = 0; bool skip = false;
     for (int a = 0; a <= (int)cfg.on.length() && n < 260; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
       int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); a = b + 1;
       const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
       bool dup = false; for (int k = 0; k < n; k++) if (rot[k] == q) dup = true; if (dup) continue;
+      if (!scrHours(q->id)) { skip = true; continue; }   // godziny ustawione w „Kolejności ekranów”
       if (!strcmp(q->grp, "spot") && !spot.playing && (X()["spOnly"] | true)) { skip = true; continue; }   // Spotify tylko gdy coś gra
       if (!strcmp(q->id, "w_alert") && !wxAlN) { skip = true; continue; }   // tylko gdy jest ostrzeżenie
       if (q->id[0] == 'k' && q->id[1] == '_' && calSkip(q->id)) { skip = true; continue; }   // kalendarz: gdy nie ma czego pokazać
       if (!strcmp(q->id, "h_commute") && comN && !comAny()) { skip = true; continue; }   // poza godzinami pomiń
+      if (!strcmp(q->id, "o_xmas") || !strcmp(q->id, "o_easter") || !strcmp(q->id, "o_ny")) { int yy = now.tm_year + 1900; long td = today(); bool x = q->id[2] == 'x', ea = q->id[2] == 'e'; int lim = X()[x ? "cdXmas" : ea ? "cdEaster" : "cdNy"] | (x ? 30 : ea ? 14 : 7); auto at = [&](int y) { return x ? dayNum(y, 12, 24) : ea ? easterDn(y) : dayNum(y, 12, 31); }; long dn = at(yy); if (dn < td) dn = at(yy + 1); if (lim && dn - td > lim) { skip = true; continue; } }   // odliczania świąteczne: tyle dni przed
       if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) { skip = true; continue; } }
-      rot[n++] = q; }
-    if (!n && skip) rot[n++] = findScreen("c_big");   // wszystkie wybrane ekrany czekają na swoją porę – zegar zamiast „Brak ekranów”
+      int pp = q->id[0] == 'k' && q->id[1] == '_' ? calPages(q->id) : 1, mu = pp > 1 ? calMul() : 1; for (int k = 0; k < pp * mu && n < 260; k++) { rotP[n] = k / mu; rot[n++] = q; } }   // kilka stron = kilka miejsc w pętli
+    if (!n && skip) { rotP[0] = 0; rot[n++] = findScreen("c_big"); }   // wszystkie wybrane ekrany czekają na swoją porę – zegar zamiast „Brak ekranów”
     if (!n) { textC(T("BRAK EKRANÓW","NO SCREENS"), W / 2, 22, 1, GRY); text3C("HTTP://" + WiFi.localIP().toString(), W / 2, 36, AMB); currentId = ""; return; }
-    uint32_t slot = rBase + (rPaused ? 0 : (millis() - rT0) / (cfg.dur * 1000UL)); rCur = slot; rN = n; s = rot[slot % n];
+    uint32_t slot = rBase + (rPaused ? 0 : (millis() - rT0) / (cfg.dur * 1000UL)); 
+    static const Screen* lS = nullptr; static uint8_t lP = 0; if (n != rN && lS && rN > 0) for (int i = 0; i < n; i++) if (rot[i] == lS && rotP[i] == lP) { uint32_t el = rPaused ? 0 : (millis() - rT0) % (cfg.dur * 1000UL); rBase = slot / rN * n + i; rT0 = millis() - el; slot = rBase; break; }   // zmiana liczby ekranów nie przerywa bieżącego
+    rCur = slot; rN = n; s = rot[slot % n]; lS = s; lP = rotP[slot % n]; kPgNow = lP;
     wxi = cfg.wxCycle && locN > 1 ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody
-  } else wxi = 0;
+  } else { wxi = 0; kPgNow = -1; }
   if (!strcmp(s->id, "w_air")) wxi = 0;
   const Thm* th = thmNow(); xmasOn = th == &THM[0];
   currentId = s->id; s->fn(); vCenter(s->id);

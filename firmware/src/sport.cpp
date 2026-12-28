@@ -4,7 +4,7 @@
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 SportT sport[3]; int sportN = 0;
-static bool sget(const String& u, JsonDocument& d, JsonDocument& f) { HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, u); http.setTimeout(8000);
+static bool sget(const String& u, JsonDocument& d, JsonDocument& f) { HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); http.begin(sc, u); http.setTimeout(8000);
   bool ok = hGET(http, "Sport") == 200 && !hJson(http, d, &f); http.end(); return ok; }
 static String up(const char* s) { String x = s ? s : ""; x.toUpperCase(); return x; }
 static time_t isoT(const char* s) {   // "2027-02-06T16:00:00" (UTC)
@@ -21,7 +21,7 @@ static void liveCheck() { static uint32_t gap = 0; if (millis() - gap < 60000UL)
     return; } }
 void sportLoop() {
   static uint32_t last = 0; static int step = 0; uint32_t m = millis(); if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
-  String on = "," + cfg.on; if (on.indexOf(",p_") < 0) return; liveCheck();
+  String on = onList(); if (on.indexOf(",p_") < 0) return; liveCheck();
   if (step == 0 && last && m - last < 30 * 60000UL) return; static uint32_t gap = 0; if (m - gap < 3000) return; gap = m;
   if (step == 0) { JsonDocument x; deserializeJson(x, cfg.extra); JsonDocument t; deserializeJson(t, String(x["sport"] | "[]")); sportN = 0;
     for (JsonObject o : t.as<JsonArray>()) { if (sportN >= 3) break; SportT& s = sport[sportN]; String id = o["id"] | ""; if (s.id != id) { s = SportT(); s.id = id; } s.name = up(o["n"] | ""); sportN++; }

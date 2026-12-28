@@ -36,9 +36,9 @@ bool metParse(JsonDocument& d, Weather& w, float lat, float lon, time_t t0) {
 
 void metFilter(JsonDocument& f) { f["geometry"]["coordinates"] = true; JsonObject d = f["properties"]["timeseries"][0].to<JsonObject>(); d["time"] = true; d["data"]["instant"]["details"] = true; for (const char* k : {"next_1_hours","next_6_hours"}) { d["data"][k]["summary"]["symbol_code"] = true; for (const char* q : {"probability_of_precipitation","precipitation_amount","air_temperature_max","air_temperature_min"}) d["data"][k]["details"][q] = true; } }
 static void job(void*) {
-  { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.setUserAgent("DeskDots/1.0 github.com/dulmateusz/DeskDots"); h.begin(sc, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=" + String(la, 4) + "&lon=" + String(lo, 4)); h.setTimeout(12000);
+  { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setUserAgent("DeskDots/1.0 github.com/dulmateusz/DeskDots"); h.begin(sc, "https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=" + String(la, 4) + "&lon=" + String(lo, 4)); h.setTimeout(12000);
     int c = hGET(h, "MET Norway"); if (c == 200 || c == 203) { JsonDocument f; metFilter(f); JsonDocument d(&psM); good = !hJson(h, d, &f) && metParse(d, *R, la, lo, time(nullptr)); } h.end(); }
-  rdy = true; run = false; vTaskDelete(nullptr); }
+  rdy = true; run = false; }
 // wywoływane, gdy Open-Meteo zawiodło: pobiera tylko, gdy nie ma danych albo są starsze niż 20 min
-void metStart(int i) { Weather& w = WX[i]; if (run || rdy || !ts.synced || (w.ok && millis() - w.at < 1200000UL)) return; li = i; la = LOCS[i].lat; lo = LOCS[i].lon; good = false; delete R; R = new Weather(); run = true; if (xTaskCreatePinnedToCore(job, "met", 12288, nullptr, 1, nullptr, 0) != pdPASS) run = false; }
+void metStart(int i) { Weather& w = WX[i]; if (run || rdy || !ts.synced || (w.ok && millis() - w.at < 1200000UL)) return; li = i; la = LOCS[i].lat; lo = LOCS[i].lon; good = false; delete R; R = new Weather(); run = true; if (!netRun(job, "met")) run = false; }
 void metLoop() { if (!rdy || run) return; rdy = false; if (good && li < locN && fabsf(LOCS[li].lat - la) < .001f && fabsf(LOCS[li].lon - lo) < .001f && !(WX[li].ok && !WX[li].met && millis() - WX[li].at < 1200000UL)) { WX[li] = *R; WX[li].at = millis(); devLog(1, "Pogoda", "Open-Meteo nie odpowiada – prognoza z MET Norway"); } delete R; R = nullptr; }

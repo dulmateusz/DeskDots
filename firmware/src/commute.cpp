@@ -18,7 +18,7 @@ static int lastCode = 0; static volatile bool cForce = false, cBusy = false; sta
 void commuteForce() { cBusy = true; cForce = true; }
 String commuteStatus() { String s; xSemaphoreTake(cM, portMAX_DELAY); s = cSnap; xSemaphoreGive(cM); return String("{\"busy\":") + (cBusy ? "true" : "false") + ",\"key\":" + (commuteHasKey() ? "true" : "false") + (s.length() ? ",\"r\":" + s : String("")) + "}"; }
 static bool getJ(const String& url, JsonDocument& d, JsonDocument* f = nullptr) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, url); h.setTimeout(10000); bool ok = false;
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, url); h.setTimeout(10000); bool ok = false;
   lastCode = hGET(h, "Dojazd"); if (lastCode == 200) ok = !(f ? hJson(h, d, f) : hJson(h, d)); h.end(); return ok; }
 // adres → "lat,lon" (pamięć podręczna w NVS, klucz = skrót adresu)
 static String geo(const String& addr, const String& key) {
@@ -53,7 +53,7 @@ void commuteLoop() {
   static uint32_t last = 0; if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
   if (cForce) { cForce = false; fetchCommute(true); cBusy = false; return; }
   static uint32_t pvAt = 0; if (previewId == "h_commute" && (!pvAt || millis() - pvAt > 60000UL)) { pvAt = millis(); fetchCommute(true); return; }
-  String on = "," + cfg.on + ","; if (on.indexOf(",h_commute,") < 0 && on.indexOf(",x_commute,") < 0 && on.indexOf(",x_custom,") < 0) return;
+  String on = onList(); if (on.indexOf(",h_commute,") < 0 && on.indexOf(",x_commute,") < 0 && on.indexOf(",x_custom,") < 0) return;
   if (last && millis() - last < 300000UL && cfgRev == 0) return; static uint32_t rev = 0; if (last && millis() - last < 300000UL && rev == cfgRev) return;
   last = millis(); rev = cfgRev; fetchCommute(false); }
 bool commuteHasKey() { return ttKey().length() > 0; }

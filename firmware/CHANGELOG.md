@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1758.001
+- Stabilność: dane z sieci (kalendarz, UniFi, śmieci, ostrzeżenia, zapasowa pogoda, pociągi) pobiera jedna stała kolejka zamiast osobnych zadań. Przy braku pamięci pobranie po cichu nie ruszało; teraz pamięć jest zarezerwowana od startu, a ewentualny brak widać w dzienniku. Połączenia, które wiszą, są przerywane po 12 s.
+- Samoloty: podgląd pobiera dane także wtedy, gdy ekran nie jest w rotacji; źródło adsb.fi, zapasowo adsb.lol. To samo dotyczy podglądu innych ekranów z danymi z sieci.
+- Kolejność ekranów: przy każdym ekranie można ustawić godziny, w których się pokazuje (także przez północ).
+- Kalendarz: niedziele handlowe, liczba dni w agendzie i czas jednej strony zależny od czasu ekranu, nowe wyglądy „Najbliższe wydarzenie” i „Tydzień”, trzy nowe ekrany: Dziś i jutro, Weekend, Za ile dni. Wydarzenia wpisane ręcznie widać też w kalendarzu.
+- Panel: ustawienia wydarzeń i odliczania przeniesione do Kalendarza; godziny wybiera się z list 00–23 i 00–59 (bez AM/PM).
+- Jasność: podgląd nie rozświetla już ekranu na chwilę.
+
 ## 26.002812.1726.001
 - Czuwanie: koniec z pojedynczymi jasnymi mignięciami (odczyt godziny czasem się nie udawał i na jedną klatkę wracał zwykły ekran).
 - UniFi: 10 nowych ekranów – Centrum sieci i Sprzęt w skrócie (kilka informacji naraz), Internet teraz, Łącze z 7 dni, Porty switcha, Jakość WiFi, Stan sprzętu, Skąd są urządzenia, Czujniki Protect, Rejestrator. Szczegóły pobierane tylko dla włączonych ekranów.

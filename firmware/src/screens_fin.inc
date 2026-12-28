@@ -135,13 +135,13 @@ static void fFuel() { const char* K[3] = {"PB95","ON","LPG"}; const char* KK[3] 
 
 // ---------- samoloty ----------
 static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; static const char* P[] = {"PN","PN-WSCH","WSCH","PD-WSCH","PD","PD-ZACH","ZACH","PN-ZACH"}; int i = ((int)lroundf(b / 45)) % 8; return en() ? N[i] : P[i]; }
-static void tPlane() { if (!planes.ok) { noMkt("ADS-B · ADSB.LOL","ADS-B · ADSB.LOL"); return; }
+static void tPlane() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; }
   int r = X()["plR"] | 15; if (!planes.n) { info(T("NIEBO","THE SKY"), GRY, icPlane, T("PUSTO","EMPTY"), GRY, String(T("BRAK SAMOLOTÓW DO ","NO PLANES WITHIN ")) + r + " KM", WHT, "", GRY); return; }
   Plane& p = planes.p[0]; String rt = p.route, iata, city; if (rt.length()) { int a = rt.indexOf('|'), b = rt.indexOf('|', a + 1); iata = rt.substring(0, a); city = rt.substring(a + 1, b); }
   String title = p.cs + (p.type.length() ? " · " + p.type : ""), big = iata.length() ? iata : p.cs;
   String l1 = nf(p.alt, 0) + " M" + (cfg.panels < 3 ? String("") : " · " + String(p.spd) + " KM/H"), l2 = nf(p.dist, 1) + " KM " + cdir(p.brg) + (city.length() && cfg.panels > 2 ? " · " + city : "");
   info(title, AMB, icPlane, big, WHT, l1, CY, l2, GRY); }
-static void tPlanes() { if (!planes.ok) { noMkt("ADS-B · ADSB.LOL","ADS-B · ADSB.LOL"); return; } text3C(String(T("SAMOLOTY · ","PLANES · ")) + planes.n, W / 2, 2, GRY);
+static void tPlanes() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; } text3C(String(T("SAMOLOTY · ","PLANES · ")) + planes.n, W / 2, 2, GRY);
   if (!planes.n) { textC(T("NIEBO PUSTE","SKY IS EMPTY"), W / 2, 28, 1, GRY); return; } int rows = min(planes.n, 5);
   for (int i = 0; i < rows; i++) { Plane& p = planes.p[i]; int y = 11 + i * 10; plane(5, y + 2, p.trk, 1, i ? GRY : AMB); text3(p.cs, 13, y, i ? WHT : AMB);
     if (one()) { String d = nf(p.dist, 0) + "KM"; text3(d, 62 - tw3(d), y, GRY); continue; }

@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1726.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1758.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -57,6 +57,7 @@ struct Settings {
 };
 extern Settings cfg;
 class HTTPClient;
+void netWorker(); bool netRun(void (*f)(void*), const char* name, bool fast = false);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
@@ -111,6 +112,7 @@ extern Mkt mkt; void finLoop(); float portfolioValue(float* dayChg);
 struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
 struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; };
 extern Planes planes; void planesLoop();
+String onList();   // ",ekrany w rotacji,ekran z podglądu,"
 struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk
 struct Deps { bool ok = false; int n = 0; Dep d[12]; String stop, note; uint32_t updated = 0; };
 extern Deps deps, deps2;               // najbliższe odjazdy z pierwszego przystanku (ZTM Gdańsk / ZKM Gdynia)
@@ -166,7 +168,7 @@ extern uint8_t forceDim;       // 0 normalnie, 1 wygaszony (off), 2 nocny
 extern bool upsideDown;
 void inputBegin();
 void inputLoop();
-extern String previewId; extern char previewBoot[12], previewTheme[12]; extern uint32_t previewUntil;
+void previewSet(const char* id, const char* boot, const char* theme); void previewTick(); extern String previewId; extern char previewBoot[12], previewTheme[12]; extern uint32_t previewUntil;
 extern String currentId;
 void notifyShow(const String& title, const String& text);
 void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
@@ -217,7 +219,7 @@ extern Social soc; void socialLoop();
 struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa z kalendarza, hid = ukryte w panelu
 extern CalEv calEv[24]; extern int calN; void calLoop();
 constexpr int CAL_MAX = 6;
-struct CalItem { char t[72], p[40]; time_t s, e; long d0, d1; bool all; uint8_t who, ic, cal; };   // jedno wystąpienie: tytuł, miejsce, pierwszy i ostatni dzień, osoby (bity), ikona
+struct CalItem { char t[72], p[40]; time_t s, e; long d0, d1; bool all, han; uint8_t who, ic, cal; };   // jedno wystąpienie: tytuł, miejsce, pierwszy i ostatni dzień, osoby (bity), ikona
 struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t at = 0; }; struct CalWho { String l, n; uint8_t r = 60, g = 190, b = 255; };
 extern CalItem* calIt; extern int calItN; extern CalSrc calSrc[CAL_MAX]; extern int calSrcN; extern CalWho calWho[6]; extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
 void calForce(); void kIcon(int i, int cx, int cy, int k); const char* calIconId(int i); uint8_t calIcon(const String& title); String calJson();

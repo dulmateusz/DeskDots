@@ -21,7 +21,7 @@ static uint32_t U32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (
 static uint16_t U16(const uint8_t* p) { return p[0] | p[1] << 8; }
 
 static bool zipDir() {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); const int TL = 65536;
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); const int TL = 65536;
   int c = rangeGet(h, sc, "-" + String(TL)); if (c != 206) { h.end(); return false; }
   int len = h.getSize(); if (len <= 0 || len > TL) len = TL; uint8_t* b = (uint8_t*)ps_malloc(len); bool ok = readN(h.getStreamPtr(), b, len);
   String cr = h.header("Content-Range"); h.end(); uint32_t total = cr.substring(cr.indexOf('/') + 1).toInt(); if (!ok || !total) { free(b); return false; }
@@ -36,7 +36,7 @@ static bool zipDir() {
 // strumieniowe rozpakowanie jednego pliku z ZIP-a, linia po linii
 typedef void (*LineFn)(char** f, int nf, bool header);
 static bool zipLines(const ZE& z, LineFn fn) {
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure();
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12);
   if (rangeGet(h, sc, String(z.off) + "-" + String(z.off + 30 + 600 + z.comp)) != 206) { h.end(); return false; }
   WiFiClient* s = h.getStreamPtr(); uint8_t lh[30]; if (!readN(s, lh, 30) || U32(lh) != 0x04034b50) { h.end(); return false; }
   { int skip = U16(lh + 26) + U16(lh + 28); uint8_t tmp[64]; while (skip > 0) { int k = min(skip, 64); if (!readN(s, tmp, k)) { h.end(); return false; } skip -= k; } }
@@ -116,14 +116,14 @@ static void railJob(void*) {
         RailDep* old = RD; RD = out; rdN = n; rdStation = rWant; rdDay = mid0 / 86400; if (old) free(old); }
       free(SV); SV = nullptr; free(RT); RT = nullptr; } }
   if (err.length()) Serial.println("[rail] " + err); else Serial.printf("[rail] %s: %d odjazdów\n", rWant.c_str(), rdN);
-  rState = err.length() ? 3 : 2; vTaskDelete(nullptr); }
+  rState = err.length() ? 3 : 2; }
 
 // wywoływane z fetchDeps(): station = id stacji PLK (bez „R”)
 bool railDeps(const String& station, Deps& out) {
   time_t now = time(nullptr); long day = 0; { struct tm lt; localtime_r(&now, &lt); lt.tm_hour = 0; lt.tm_min = 0; lt.tm_sec = 0; lt.tm_isdst = -1; day = mktime(&lt) / 86400; }
   static uint32_t lastTry = 0;
   if ((rdStation != station || rdDay != day) && rState != 1 && (!lastTry || millis() - lastTry > (rState == 3 ? 600000UL : 60000UL))) {
-    lastTry = millis(); rWant = station; rState = 1; xTaskCreatePinnedToCore(railJob, "rail", 12288, nullptr, 1, nullptr, 0); }
+    lastTry = millis(); rWant = station; rState = 1; if (!netRun(railJob, "rail")) rState = 3; }
   if (rdStation != station || !RD) return false;
   out.n = 0; for (int i = 0; i < rdN && out.n < 12; i++) { if (RD[i].t < now - 30 || RD[i].t > now + 3 * 3600) continue;
     Dep& d = out.d[out.n++]; d.line = RD[i].line; d.dest = RD[i].dest; d.dest.toUpperCase(); d.at = RD[i].t; d.rt = false; }

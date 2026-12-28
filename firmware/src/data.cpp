@@ -16,7 +16,7 @@ static uint32_t lastWx = 0, lastAir = 0, lastFx = 0; static bool fWx = false, fA
 void dataRefreshNow() { fWx = fAir = fFx = true; parseLocs(); wxNext = 0; }
 
 static bool getJson(const String& url, JsonDocument& doc, JsonDocument* filter = nullptr) {
-  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); bool https = url.startsWith("https");
+  HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); bool https = url.startsWith("https");
   if (https) http.begin(sc, url); else http.begin(url);
   http.setTimeout(8000); int code = hGET(http, url.indexOf("air-quality") >= 0 ? "Powietrze" : url.indexOf("nbp") >= 0 ? "Kursy NBP" : url.indexOf("open-meteo") >= 0 ? "Pogoda" : "Odjazdy"); bool ok = false;
   if (code == 200) { DeserializationError e = filter ? hJson(http, doc, filter) : hJson(http, doc); ok = !e; if (e) devLog(2, "Dane", String("Nieczytelna odpowiedź serwera (") + e.c_str() + "): " + url.substring(0, 45)); }
@@ -107,7 +107,7 @@ Deps deps2;
 static void fetchDeps() {
   JsonDocument x; deserializeJson(x, cfg.extra); String st = x["depStops"] | ""; if (!st.length()) { deps.ok = false; deps2.ok = false; return; }
   int p = st.indexOf('|'); fetchStop(p < 0 ? st : st.substring(0, p), deps);
-  if (p > 0 && ("," + cfg.on).indexOf(",t_two") >= 0) { String r = st.substring(p + 1); int q = r.indexOf('|'); fetchStop(q < 0 ? r : r.substring(0, q), deps2); } else deps2.ok = false;
+  if (p > 0 && (onList()).indexOf(",t_two") >= 0) { String r = st.substring(p + 1); int q = r.indexOf('|'); fetchStop(q < 0 ? r : r.substring(0, q), deps2); } else deps2.ok = false;
 }
 static uint32_t lastDepOk = 0;
 void dataAges(JsonDocument& d) { uint32_t m = millis(); auto ag = [&](uint32_t t) { return t ? (long)((m - t) / 1000) : -1L; };

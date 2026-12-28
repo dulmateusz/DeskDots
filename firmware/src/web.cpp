@@ -23,7 +23,7 @@ static bool authed(AsyncWebServerRequest* r) {
 static String statusJson() {
   JsonDocument d; d["name"] = FW_NAME; d["ver"] = FW_VERSION; d["mode"] = netState == NS_AP ? "ap" : netState == NS_OK ? "sta" : "connecting";
   d["ssid"] = WiFi.SSID(); d["ip"] = WiFi.localIP().toString(); d["ap"] = apSsid; d["rssi"] = WiFi.RSSI(); d["host"] = cfg.host;
-  d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["screen"] = currentId; d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
+  d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["heapMin"] = ESP.getMinFreeHeap(); d["heapInt"] = heap_caps_get_free_size(MALLOC_CAP_INTERNAL); d["heapBlk"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL); d["psram"] = ESP.getFreePsram(); d["screen"] = currentId; d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
   struct tm t; if (ts.synced && nowTm(&t)) { char b[20]; strftime(b, 20, "%Y-%m-%d %H:%M:%S", &t); d["time"] = b; }
   d["sync"] = ts.synced; d["syncAgo"] = ts.synced ? (long)(time(nullptr) - ts.last) : -1; d["ntp"] = cfg.ntp; d["tzName"] = cfg.tzName;
   d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; }
@@ -117,7 +117,7 @@ void webBegin() {
     bool rs = false; bool ok = applySettingsJson(body(r), rs); briLive = -1; dataRefreshNow();
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    strlcpy(previewBoot, r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", 12); strlcpy(previewTheme, r->hasParam("theme") ? r->getParam("theme")->value().c_str() : "", 12); previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
+    previewSet(r->hasParam("id") ? r->getParam("id")->value().c_str() : "", r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", r->hasParam("theme") ? r->getParam("theme")->value().c_str() : ""); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     if (r->hasParam("z")) {                                                                // skompresowany; bez zmian od „s” = 204
       uint32_t sq = frameSeq; if (strtoul(r->getParam("z")->value().c_str(), nullptr, 10) == sq) { r->send(204); return; }
