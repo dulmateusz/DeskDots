@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0012.001
+- Pulpit: kafelek Pogoda znowu pokazuje temperaturę i miasto.
+
 ## 26.002912.0004.001
 - Naprawiony wyciek pamięci na ekranach ze strefami czasowymi („Strefy czasowe”, „Tylko wybrane strefy”, dashboard „Czas i strefy”), który po kilku minutach powodował restart.
 - Dziennik zapisuje ostrzeżenie z nazwą ekranu, gdy zaczyna brakować pamięci.
