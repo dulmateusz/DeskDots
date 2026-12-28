@@ -8,11 +8,11 @@ static JsonDocument& XS() { static JsonDocument d; static uint32_t rev = 0xFFFFF
 static String up(String s) { s.toUpperCase(); return s; }
 static String twTok; static uint32_t twTokAt = 0;
 static bool twGet(const String& path, JsonDocument& d, JsonDocument& f) { String id = XS()["twId"] | ""; HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.twitch.tv/helix/" + path);
-  h.addHeader("Client-Id", id); h.addHeader("Authorization", "Bearer " + twTok); h.setTimeout(8000); int c = hGET(h, "Twitch"); bool ok = c == 200 && !deserializeJson(d, h.getStream(), DeserializationOption::Filter(f)); if (c == 401) twTok = ""; if (!ok) soc.twErr = "HTTP " + String(c); h.end(); return ok; }
+  h.addHeader("Client-Id", id); h.addHeader("Authorization", "Bearer " + twTok); h.setTimeout(8000); int c = hGET(h, "Twitch"); bool ok = c == 200 && !hJson(h, d, &f); if (c == 401) twTok = ""; if (!ok) soc.twErr = "HTTP " + String(c); h.end(); return ok; }
 static void twitch() {
   String id = XS()["twId"] | "", sec = XS()["twSec"] | "", login = XS()["twUser"] | ""; login.toLowerCase(); if (!id.length() || !sec.length() || !login.length()) return;
   if (!twTok.length() || millis() - twTokAt > 40UL * 86400000UL) { HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://id.twitch.tv/oauth2/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded");
-    h.useHTTP10(true); int c = h.POST("client_id=" + id + "&client_secret=" + sec + "&grant_type=client_credentials"); if (c == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { twTok = d["access_token"] | ""; twTokAt = millis(); } } else soc.twErr = "TOKEN " + String(c); h.end(); if (!twTok.length()) return; }
+    h.useHTTP10(true); int c = h.POST("client_id=" + id + "&client_secret=" + sec + "&grant_type=client_credentials"); if (c == 200) { JsonDocument d; if (!hJson(h, d)) { twTok = d["access_token"] | ""; twTokAt = millis(); } } else soc.twErr = "TOKEN " + String(c); h.end(); if (!twTok.length()) return; }
   static String uid, uidFor; if (uidFor != login) { JsonDocument f; f["data"][0]["id"] = true; JsonDocument d; if (!twGet("users?login=" + login, d, f)) return; uid = d["data"][0]["id"] | ""; uidFor = login; if (!uid.length()) { soc.twErr = "NO USER"; return; } }
   { JsonDocument f; JsonObject a = f["data"].add<JsonObject>(); a["game_name"] = true; a["title"] = true; a["viewer_count"] = true; JsonDocument d; if (!twGet("streams?user_id=" + uid, d, f)) return;
     JsonObject s = d["data"][0]; soc.twLive = !s.isNull(); soc.twView = s["viewer_count"] | 0; soc.twGame = up(s["game_name"] | ""); soc.twTitle = up(s["title"] | ""); }
@@ -22,7 +22,7 @@ static void steam() {
   String key = XS()["steamKey"] | "", sid = XS()["steamId"] | ""; if (!key.length() || !sid.length()) return;
   HTTPClient h; h.begin("http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=" + key + "&steamids=" + sid); h.setTimeout(8000); int c = hGET(h, "Steam");
   if (c == 200) { JsonDocument f; JsonObject a = f["response"]["players"].add<JsonObject>(); a["personaname"] = true; a["gameextrainfo"] = true; a["personastate"] = true; JsonDocument d;
-    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { JsonObject p = d["response"]["players"][0]; String g = up(p["gameextrainfo"] | "");
+    if (!hJson(h, d, &f)) { JsonObject p = d["response"]["players"][0]; String g = up(p["gameextrainfo"] | "");
       if (g.length() && g != soc.stGame) soc.stSince = millis(); if (!g.length()) soc.stSince = 0; soc.stGame = g; soc.stName = up(p["personaname"] | ""); soc.stState = p["personastate"] | 0; soc.stOk = true; soc.stErr = ""; } }
   else soc.stErr = "HTTP " + String(c); h.end(); }
 static String tag(const String& x, const char* t, int from = 0) { String o = String("<") + t, c = String("</") + t + ">"; int a = x.indexOf(o, from); if (a < 0) return ""; a = x.indexOf('>', a) + 1; int b = x.indexOf(c, a); if (b < 0) return "";

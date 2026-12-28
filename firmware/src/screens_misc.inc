@@ -20,7 +20,7 @@ static void evIcon(char k, int cx, int cy, int s) { if (k == 'b') giftI(cx, cy, 
 static String inDays(int d) { if (d == 0) return T("DZIŚ","TODAY"); if (d == 1) return T("JUTRO","TOMORROW"); return String(T("ZA ","IN ")) + d + T(" DNI"," DAYS"); }
 static void noEv(const char* pl, const char* e) { textC(T(pl, e), W / 2, 28, 1, GRY); }
 static void evBig(const Ev& e, const String& head) { if (one()) { evIcon(e.k, 32, 10, 1); text3C(fit3(e.n, 62), 32, 21, WHT); textC(String(e.days), 32, 30, 2, evCol(e.k)); text3C(e.days == 1 ? T("DZIEŃ","DAY") : T("DNI","DAYS"), 32, 50, GRY); return; }
-  evIcon(e.k, 24, 30, 2); int c = RF(), w = rwF(); if (head.length()) text3C(head, c, 3, GRY); textC(e.n, c, 12, fitK(e.n, 2, w), WHT); textC(inDays(e.days), c, 32, fitK(inDays(e.days), 2, w), evCol(e.k));
+  evIcon(e.k, 32, 30, 2); int c = RF(), w = rwF(); if (head.length()) text3C(head, c, 3, GRY); textC(e.n, c, 12, fitK(e.n, 2, w), WHT); textC(inDays(e.days), c, 32, fitK(inDays(e.days), 2, w), evCol(e.k));
   int y, m, d, wd; dateOf(e.dn, y, m, d, wd); text3C(DN(wd) + " " + pad2(d) + "." + pad2(m) + "." + y + (e.age ? " · " + String(e.age) + T(" LAT"," Y") : ""), c, 54, GRY); }
 static void oNext() { Ev E[1]; if (!evAll(E, 1)) { noEv("BRAK WYDARZEŃ","NO EVENTS"); return; } evBig(E[0], T("NAJBLIŻSZE","NEXT UP")); }
 static void oList() { Ev E[12]; int n = evAll(E, 12), lim = X()["listDays"] | 60; int m = 0; for (int i = 0; i < n; i++) if (!lim || E[i].days <= lim) E[m++] = E[i];
@@ -48,7 +48,7 @@ static long easterDn(int y) { int a = y % 19, b = y / 100, c = y % 100, d = b / 
 static void egg(int cx, int cy, int r) { for (int y = -r; y <= r; y++) { int w = lroundf(sqrtf(1 - (float)(y * y) / (r * r)) * r * (y < 0 ? 0.72f : 0.85f)); rect(cx - w, cy + y, 2 * w + 1, 1, abs(y - 2) < 2 ? RGB{255,120,180} : abs(y + 5) < 2 ? CY : RGB{250,230,140}); } }
 static void oEaster() { int y = now.tm_year + 1900; long e = easterDn(y); if (e < today()) e = easterDn(y + 1); int days = e - today(); int yy, m, d, wd; dateOf(e, yy, m, d, wd);
   if (one()) { egg(32, 18, 9); textC(T("WIELKANOC","EASTER"), 32, 32, 1, WHT); textC(String(days), 32, 44, 1, AMB); return; }
-  egg(24, 32, 14); int c = RF(), w = rwF(); String h = T("WIELKANOC","EASTER"); textC(h, c, 6, fitK(h, 2, w), WHT); textC(inDays(days), c, 30, 1, AMB); text3C(pad2(d) + "." + pad2(m) + "." + yy, c, 48, GRY); }
+  egg(32, 32, 14); int c = RF(), w = rwF(); String h = T("WIELKANOC","EASTER"); textC(h, c, 6, fitK(h, 2, w), WHT); textC(inDays(days), c, 30, 1, AMB); text3C(pad2(d) + "." + pad2(m) + "." + yy, c, 48, GRY); }
 // ---------- data ----------
 struct Hol { long dn; const char* pl; const char* en; };
 static int hols(int y, Hol* H_) { long E = easterDn(y); int n = 0; auto add = [&](long dn, const char* p, const char* e) { H_[n++] = {dn, p, e}; };
@@ -60,7 +60,7 @@ static void flagPL(int x, int y) { rect(x, y, 30, 10, WHT); rect(x, y + 10, 30, 
 static void dHol() { Hol A[30]; int n = hols(now.tm_year + 1900, A); n += hols(now.tm_year + 1901, A + n); long td = today(); int i = 0; while (i < n && A[i].dn < td) i++; if (i >= n) return; Hol& h = A[i];
   int days = h.dn - td, y, m, d, wd; dateOf(h.dn, y, m, d, wd); String nm = T(h.pl, h.en), ds = pad2(d) + "." + pad2(m), head = days == 0 ? String(T("DZIŚ","TODAY")) : inDays(days);
   if (one()) { text3C(T("ŚWIĘTO","HOLIDAY"), 32, 3, GRY); if (tw(nm, 1) <= 62) textC(nm, 32, 14, 1, AMB); else text3C(nm, 32, 16, AMB); textC(String(days), 32, 28, 2, WHT); text3C(ds, 32, 52, GRY); return; }
-  if (m == 12 && d >= 24) tree(24, 54, 42); else if (h.dn == easterDn(y) || h.dn == easterDn(y) + 1) egg(24, 32, 14); else if ((m == 5 && (d == 1 || d == 3)) || (m == 11 && d == 11)) flagPL(10, 22); else starI(24, 30, 14);
+  if (m == 12 && d >= 24) tree(32, 54, 42); else if (h.dn == easterDn(y) || h.dn == easterDn(y) + 1) egg(32, 32, 14); else if ((m == 5 && (d == 1 || d == 3)) || (m == 11 && d == 11)) flagPL(18, 22); else starI(32, 30, 14);
   int c = RF(), w = rwF(); textC(T("NAJBLIŻSZE ŚWIĘTO","NEXT HOLIDAY"), c, 3, 1, GRY); textC(nm, c, 18, fitK(nm, 2, w), AMB); textC(head, c, 40, 1, WHT); textC(ds + " · " + DS(wd), c, 52, 1, GRY); }
 static void dBig() { int k = 1; String dd = pad2(now.tm_mday), mm = pad2(now.tm_mon + 1); for (int q = 8; q >= 1; q--) if (tw(dd, q) * 2 + 4 * q <= W - 6 && 7 * q <= 44) { k = q; break; }
   int y = (H - 7 * k - 11) / 2, cx = W / 2; text(dd, cx - 2 * k - tw(dd, k), y, k, WHT); rect(cx - k, y + 5 * k, 2 * k, 2 * k, WHT); text(mm, cx + 2 * k, y, k, WHT);
@@ -72,7 +72,7 @@ static void dMoon() { float a = moonAge(); int pct = lroundf((1 - cosf(2 * PI * 
   const char* nm = a < 1.8f ? T("NÓW","NEW MOON") : a < 7.4f ? T("PRZYBYWA","WAXING") : a < 9.2f ? T("PIERWSZA KWADRA","FIRST QTR") : a < 14.8f ? T("PRZYBYWA","WAXING") : a < 16.6f ? T("PEŁNIA","FULL MOON") : a < 22.1f ? T("UBYWA","WANING") : a < 23.9f ? T("OSTATNIA KWADRA","LAST QTR") : T("UBYWA","WANING");
   int toFull = lroundf(fmodf(fmodf(14.77f - a, 29.53f) + 29.53f, 29.53f));
   if (one()) { drawMoon(32, 22, 16); textC(String(pct) + "%", 32, 42, 1, WHT); text3C(nm, 32, 54, GRY); return; }
-  drawMoon(24, 32, 22); int c = RF(), w = rwF(); textC(nm, c, 6, fitK(nm, 2, w), WHT); textC(String(pct) + "%", c, 28, 2, AMB); textC(String(T("PEŁNIA ZA ","FULL IN ")) + toFull + T(" DNI"," D"), c, 50, 1, GRY); }
+  drawMoon(32, 32, 22); int c = RF(), w = rwF(); textC(nm, c, 6, fitK(nm, 2, w), WHT); textC(String(pct) + "%", c, 28, 2, AMB); textC(String(T("PEŁNIA ZA ","FULL IN ")) + toFull + T(" DNI"," D"), c, 50, 1, GRY); }
 // ---------- sieć ----------
 static int8_t rssiH[48]; static int rssiN = 0; static uint32_t rssiAt = 0;
 static void rssiSample() { if (millis() - rssiAt < 30000 && rssiN) return; rssiAt = millis(); int r = WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : -100;
@@ -80,7 +80,7 @@ static void rssiSample() { if (millis() - rssiAt < 30000 && rssiN) return; rssiA
 static RGB rssiCol(int r) { return r > -67 ? GRN : r > -75 ? YEL : RED; }
 static void sIp() { String ip = WiFi.localIP().toString(), host = cfg.host + ".LOCAL"; host.toUpperCase();
   if (one()) { text3C("IP", 32, 6, GRY); text3C(ip, 32, 20, CY); text3C(fit3(host, 62), 32, 36, WHT); return; }
-  icWifi(24, 30); int c = RF(), w = rwF(); text3C(T("ADRES PANELU","PANEL ADDRESS"), c, 6, GRY); textC(ip, c, 18, fitK(ip, 2, w), CY); textC(host, c, 40, fitK(host, 1, w), WHT); }
+  icWifi(32, 30); int c = RF(), w = rwF(); text3C(T("ADRES PANELU","PANEL ADDRESS"), c, 6, GRY); textC(ip, c, 18, fitK(ip, 2, w), CY); textC(host, c, 40, fitK(host, 1, w), WHT); }
 static void sQr() { String u = "http://" + WiFi.localIP().toString(); qrDraw(u, 7, 7, 2); if (one()) return; int c = RF(), w = rwF(); String host = cfg.host + ".LOCAL"; host.toUpperCase();
   textC(host, c, 10, fitK(host, cfg.panels == 3 ? 2 : 1, w), AMB); text3C(T("ZESKANUJ TELEFONEM","SCAN WITH PHONE"), c, 32, GRY); textC(WiFi.localIP().toString(), c, 48, 1, CY); }
 static void sSig() { rssiSample(); int last = rssiN ? rssiH[rssiN - 1] : WiFi.RSSI(); String s = String(last) + " dBm";

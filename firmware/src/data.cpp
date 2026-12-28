@@ -19,7 +19,7 @@ static bool getJson(const String& url, JsonDocument& doc, JsonDocument* filter =
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); bool https = url.startsWith("https");
   if (https) http.begin(sc, url); else http.begin(url);
   http.setTimeout(8000); int code = hGET(http, url.indexOf("air-quality") >= 0 ? "Powietrze" : url.indexOf("nbp") >= 0 ? "Kursy NBP" : url.indexOf("open-meteo") >= 0 ? "Pogoda" : "Odjazdy"); bool ok = false;
-  if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; if (e) devLog(2, "Dane", String("Nieczytelna odpowiedź serwera (") + e.c_str() + "): " + url.substring(0, 45)); }
+  if (code == 200) { DeserializationError e = filter ? hJson(http, doc, filter) : hJson(http, doc); ok = !e; if (e) devLog(2, "Dane", String("Nieczytelna odpowiedź serwera (") + e.c_str() + "): " + url.substring(0, 45)); }
   http.end(); return ok;
 }
 static String hhmm(const char* iso) { String s = iso ? iso : ""; int p = s.indexOf('T'); return p >= 0 ? s.substring(p + 1, p + 6) : "--:--"; }

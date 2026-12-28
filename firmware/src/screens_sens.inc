@@ -39,7 +39,7 @@ static void hGraph(int m, bool has, float cur, const char* nm, const String& big
   RGB cc = col(cur); auto fm = [&](float v) { return m ? String(v, 1) + "°" : String((int)lroundf(v)); };
   if (one()) { text3C(nm, 32, 3, GRY); textC(big, 32, 11, fitK(big, 2, 62), cc); }
   else { text3C(nm, 32, 7, GRY); textC(big, 32, 17, fitK(big, 3, 60), cc); if (g.ok) { text3C("MIN " + fm(g.lo), 32, 46, SOFT); text3C(String(T("MAKS ","MAX ")) + fm(g.hi), 32, 54, SOFT); } }
-  if (!g.ok) { int c = one() ? 32 : (64 + W) / 2; text3C(T("ZBIERAM DANE","COLLECTING"), c, one() ? 38 : 26, GRY); text3C(T("WRÓĆ ZA 15 MIN","BACK IN 15 MIN"), c, one() ? 48 : 36, SOFT); return; }
+  if (!g.ok) { int c = one() ? 32 : (64 + W) / 2; text3C(T("ZBIERAM DANE","COLLECTING"), c, one() ? 38 : 26, GRY); text3C(T("ZA CHWILĘ WYKRES","CHART IN A MOMENT"), c, one() ? 48 : 36, SOFT); return; }
   float mid = (g.lo + g.hi) / 2, r = max(g.hi - g.lo, minR) * 1.1f, a = mid - r / 2; auto Y = [&](float v) { return y1 - (v - a) / r * (y1 - y0); };
   for (int k = 0; k < nl; k++) { float y = Y(lim[k]); if (y > y0 && y < y1) for (int x = x0; x <= x1; x += 4) rect(x, lroundf(y), 2, 1, mixc(k ? RED : AMB, BLK, .5f)); }
   int pi = -1; for (int i = 0; i < g.n; i++) { if (isnan(g.v[i])) continue; float x = x0 + (float)(x1 - x0) * i / (g.n - 1), y = Y(g.v[i]); RGB c = col(g.v[i]);

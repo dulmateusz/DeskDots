@@ -13,7 +13,7 @@ static bool wants(const char* pre) { String on = "," + cfg.on; return on.indexOf
 static bool getDoc(const String& url, JsonDocument& doc, JsonDocument* filter) {
   HTTPClient http; WiFiClientSecure sc; sc.setInsecure(); http.begin(sc, url); http.setUserAgent("Mozilla/5.0 (DeskDots)"); http.setTimeout(9000);
   int code = hGET(http, "Finanse"); bool ok = false;
-  if (code == 200) { DeserializationError e = filter ? deserializeJson(doc, http.getStream(), DeserializationOption::Filter(*filter)) : deserializeJson(doc, http.getStream()); ok = !e; }
+  if (code == 200) { DeserializationError e = filter ? hJson(http, doc, filter) : hJson(http, doc); ok = !e; }
   http.end(); return ok;
 }
 // Yahoo: cena, poprzednie zamknięcie i przebieg (do 40 punktów)
@@ -113,7 +113,7 @@ void planesLoop() {
   JsonDocument& X = XF(); int r = X["plR"] | 15; r = constrain(r, 3, 100); String url = X["plUrl"] | ""; bool local = url.length() > 0;
   JsonDocument f; JsonObject a = f[local ? "aircraft" : "ac"].add<JsonObject>(); for (const char* k : {"flight","t","r","alt_baro","gs","track","lat","lon"}) a[k] = true;
   JsonDocument d; bool ok;
-  if (local) { HTTPClient http; http.begin(url); http.setTimeout(5000); ok = hGET(http, "Samoloty") == 200 && !deserializeJson(d, http.getStream(), DeserializationOption::Filter(f)); http.end(); }
+  if (local) { HTTPClient http; http.begin(url); http.setTimeout(5000); ok = hGET(http, "Samoloty") == 200 && !hJson(http, d, &f); http.end(); }
   else ok = getDoc("https://api.adsb.lol/v2/point/" + String(cfg.lat, 4) + "/" + String(cfg.lon, 4) + "/" + String((int)ceilf(r / 1.852f)), d, &f);
   if (!ok) { if (m - planes.at > 120000UL) planes.ok = false; return; }
   Plane best[8]; int n = 0; float bla = 0, blo = 0;

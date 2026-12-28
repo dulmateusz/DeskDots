@@ -1,7 +1,7 @@
 // ======================= imieniny, dni wolne, rowery, komunikaty, dwa przystanki, UniFi łącze i kamery, social z HA =======================
 static void dNames() { if (!ext.names.length()) { noMkt("IMIENINY","NAME DAYS"); return; } String n = ext.names; n.replace(", ", " · ");
   if (one()) { text3C(T("IMIENINY","NAME DAY"), 32, 3, GRY); String s = ext.names + ","; int y = 14, k = 0; while (s.length() && k < 5) { int p = s.indexOf(','); String w = s.substring(0, p); w.trim(); s = s.substring(p + 1); if (w.length()) { textC(w.substring(0, 10), 32, y, 1, k ? WHT : AMB); y += 10; k++; } } return; }
-  giftI(24, 34, 2); int c = RF(), w = rwF(); text3C(String(T("IMIENINY · ","NAME DAY · ")) + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1), c, 3, GRY);
+  giftI(32, 34, 2); int c = RF(), w = rwF(); text3C(String(T("IMIENINY · ","NAME DAY · ")) + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1), c, 3, GRY);
   String s = ext.names + ","; int y = 14, k = 0; String line; while (s.length() && y < 60) { int p = s.indexOf(','); String nm = s.substring(0, p); nm.trim(); s = s.substring(p + 1); if (!nm.length()) continue;
     String t2 = line.length() ? line + " " + nm : nm; if (tw(t2, 1) > w && line.length()) { textC(line, c, y, 1, k ? WHT : AMB); y += 11; k++; line = nm; } else line = t2; }
   if (line.length() && y < 60) textC(line, c, y, 1, k ? WHT : AMB); }

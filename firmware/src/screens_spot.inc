@@ -6,7 +6,7 @@ static bool spotWait() {
 static int spPos() { int p = spot.pos + (spot.playing ? (millis() - spot.at) / 1000 : 0); return spot.len && p > spot.len ? spot.len : p; }
 static float spF() { return spot.len ? (float)spPos() / spot.len : 0; }
 static String spTm(int s) { return String(s / 60) + ":" + pad2(s % 60); }
-static RGB spCol() { return spot.art && spot.artOk ? RGB{spot.cr, spot.cg, spot.cb} : GRN; }
+static RGB spCol() { return GRN; }   // jeden kolor na wszystkich ekranach Spotify
 static RGB artAt(float u, float v) { int x = constrain((int)(u * 64), 0, 63), y = constrain((int)(v * 64), 0, 63); if (!spot.art || !spot.artOk) { float d = hypotf(u - .5f, v - .5f); return d < .12f ? BLK : d < .33f ? GRN : RGB{30,30,34}; } uint8_t* p = spot.art + (y * 64 + x) * 3; return RGB{p[0], p[1], p[2]}; }
 static void spCover(int x0, int y0, int sz) { for (int y = 0; y < sz; y++) for (int x = 0; x < sz; x++) px(x0 + x, y0 + y, artAt((x + .5f) / sz, (y + .5f) / sz)); }
 // długi tekst przewija się w lewo; to, co wyjdzie na lewo od x, wołający zakrywa tłem (rysuj przed okładką)

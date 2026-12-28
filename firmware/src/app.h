@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1214.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1302.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -59,7 +59,7 @@ struct Settings {
 extern Settings cfg;
 class HTTPClient;
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
-int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
+DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
 extern bool sleepNow; bool standbyActive(); bool standbyDark(); void standbyDraw(); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
 extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
@@ -189,7 +189,7 @@ bool trashFetchStart(int only); String trashStatusJson(); bool railDeps(const St
 inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ? en : pl; }
 // UniFi Network – oficjalne Integration API (klucz z panelu, zostaje w urządzeniu)
 struct UniAp { String name, model, id; bool on = false; int cl = 0; };
-struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
+struct Uni { bool ok = false; volatile bool busy = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[6]; String who[6]; bool home[6]; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
 extern Uni uni; void uniLoop(); void uniForce();
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn

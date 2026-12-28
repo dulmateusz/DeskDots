@@ -1,4 +1,5 @@
 #include "app.h"
+#include <LittleFS.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
 Settings cfg;
@@ -44,7 +45,7 @@ void loadSettings() {
   cfg.autoBri = pr.getBool("abri", cfg.autoBri);
   cfg.wxCycle = pr.getBool("wxc", cfg.wxCycle);
   cfg.autoLoc = pr.getBool("aloc", cfg.autoLoc);
-  cfg.extra = pr.getString("x", cfg.extra);
+  cfg.extra = pr.getString("x", cfg.extra); { String e; if (LittleFS.begin(true)) { File q = LittleFS.open("/x.json", "r"); if (q) { e = q.readString(); q.close(); } } JsonDocument t; if (e.length() > 2 && !deserializeJson(t, e) && t.is<JsonObject>()) cfg.extra = e; }   // pełne ustawienia dodatkowe są w pliku
   cfg.ntpEvery = pr.getUShort("ntpe", cfg.ntpEvery); cfg.tOff = pr.getFloat("toff", cfg.tOff);
   pr.end();
   cfg.panels = constrain(cfg.panels, 1, 3);
@@ -83,7 +84,8 @@ void saveSettings() {
   pr.putBool("abri", cfg.autoBri);
   pr.putBool("wxc", cfg.wxCycle);
   pr.putBool("aloc", cfg.autoLoc);
-  pr.putString("x", cfg.extra);
+  if (cfg.extra.length() < 3500) pr.putString("x", cfg.extra);
+  { static String was; if (was != cfg.extra && LittleFS.begin(true)) { File q = LittleFS.open("/x.tmp", "w"); if (q) { size_t n = q.print(cfg.extra); q.close(); if (n == cfg.extra.length()) { LittleFS.remove("/x.json"); if (LittleFS.rename("/x.tmp", "/x.json")) was = cfg.extra; } } } }
   pr.putUShort("ntpe", cfg.ntpEvery); pr.putFloat("toff", cfg.tOff);
   pr.end();
 }
@@ -189,7 +191,7 @@ bool applySettingsJson(const String& body, bool& needRestart) {
     static const char* skip[] = {"pass","newPin","haToken","ssid","pin","extra","trashDates","ttKey","ytKey","ntCfg"}; x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }
-    String o; serializeJson(x, o); if (o.length() < 3500) cfg.extra = o; }
+    String o; serializeJson(x, o); if (o.length() < 16000) cfg.extra = o; else devLog(2, "Ustawienia", "Za dużo danych – nie zapisano"); }
   saveSettings();
   return true;
 }

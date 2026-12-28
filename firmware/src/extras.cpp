@@ -10,7 +10,7 @@ static JsonDocument& XE() { static JsonDocument d; static uint32_t rev = 0xFFFFF
 static bool onScr(const char* id) { return ("," + cfg.on).indexOf(String(",") + id) >= 0; }
 static void names() {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://nameday.abalin.net/api/V2/today?country=pl&timezone=Europe%2FWarsaw"); h.setTimeout(8000);
-  if (hGET(h, "Imieniny") == 200) { JsonDocument f; f["data"]["pl"] = true; JsonDocument d; if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { ext.names = d["data"]["pl"] | ""; ext.names.toUpperCase();
+  if (hGET(h, "Imieniny") == 200) { JsonDocument f; f["data"]["pl"] = true; JsonDocument d; if (!hJson(h, d, &f)) { ext.names = d["data"]["pl"] | ""; ext.names.toUpperCase();
       time_t s = time(nullptr); struct tm a; localtime_r(&s, &a); ext.namesDay = a.tm_yday; } } h.end(); }
 static void bikes() {   // station_status.json ma ~270 KB – czytamy strumieniem i wyciągamy tylko nasze stacje
   JsonDocument t; deserializeJson(t, String(XE()["mevo"] | "[]")); ext.bikeN = 0; for (JsonObject o : t.as<JsonArray>()) { if (ext.bikeN >= 3) break; auto& b = ext.bike[ext.bikeN++]; b.id = o["id"] | ""; b.n = o["n"] | ""; b.n.toUpperCase(); b.bikes = -1; }
@@ -27,7 +27,7 @@ static void bikes() {   // station_status.json ma ~270 KB – czytamy strumienie
 static void alerts() {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://ckan2.multimediagdansk.pl/displayMessages"); h.setTimeout(8000); if (hGET(h, "ZTM komunik.") != 200) { h.end(); return; }
   JsonDocument f; JsonObject a = f["displaysMsg"].add<JsonObject>(); a["displayName"] = true; a["messagePart1"] = true; a["messagePart2"] = true; JsonDocument d;
-  if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { ext.alertN = 0; String stop = deps.stop; stop.toUpperCase();
+  if (!hJson(h, d, &f)) { ext.alertN = 0; String stop = deps.stop; stop.toUpperCase();
     for (JsonObject m : d["displaysMsg"].as<JsonArray>()) { if (ext.alertN >= 4) break; String nm = m["displayName"] | ""; nm.toUpperCase(); String msg = String((const char*)(m["messagePart1"] | "")) + " " + String((const char*)(m["messagePart2"] | "")); msg.trim(); msg.toUpperCase();
       bool dup = false; for (int i = 0; i < ext.alertN; i++) if (ext.alert[i].endsWith(msg)) dup = true; if (dup || !msg.length()) continue;
       bool mine = stop.length() && (nm.indexOf(stop.substring(0, min(8, (int)stop.length()))) >= 0); if (mine || ext.alertN < 4) ext.alert[ext.alertN++] = nm + ": " + msg; } }
@@ -38,7 +38,7 @@ static uint64_t verKey(const String& v) { if (v.length() < 18) return 0; int rr 
 void updCheckNow(bool install) {
   String url = XE()["updUrl"] | ""; if (!url.length()) url = DEF_UPD; if (url == "off") { ext.updErr = "OFF"; return; } if (!url.length()) { ext.updErr = "NO URL"; return; } HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
   h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(8000); int c = hGET(h, "Aktualizacje"); if (c != 200) { ext.updErr = "HTTP " + String(c); h.end(); return; }
-  JsonDocument d; if (deserializeJson(d, h.getStream())) { ext.updErr = "JSON"; h.end(); return; } h.end();
+  JsonDocument d; if (hJson(h, d)) { ext.updErr = "JSON"; h.end(); return; } h.end();
   ext.updVer = d["version"] | ""; ext.updUrl = d["url"] | ""; ext.updNew = verKey(ext.updVer) > verKey(FW_VERSION) && ext.updUrl.length(); ext.updErr = ""; ext.updAt = millis();
   if (!install || !ext.updNew) return;
   httpUpdate.onProgress([](int cur, int tot) { otaPct = tot ? cur * 100 / tot : 0; static uint32_t f = 0; if (millis() - f > 60) { f = millis(); screensLoop(); displayFlush(); } });   // ekran aktualizacji też w trakcie httpUpdate.rebootOnUpdate(true);

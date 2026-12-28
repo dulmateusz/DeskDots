@@ -20,6 +20,12 @@ void devNetResult(const char* src, int code) {
   else if (i >= 0 && failOn[i]) { failOn[i] = 0; devLog(0, src, "Działa ponownie"); }
 }
 int hGET(HTTPClient& h, const char* src) { h.useHTTP10(true); int c = h.GET(); devNetResult(src, c); return c; }
+// odpowiedź JSON: najpierw całość do PSRAM, potem analiza. Czytanie wprost z sieci urywało się przy wolnych serwerach (IncompleteInput)
+DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f) {
+  WiFiClient* s = h.getStreamPtr(); int len = h.getSize(); size_t cap = len > 0 ? len + 1 : 16384, n = 0; if (cap > 1500000) return DeserializationError::NoMemory; char* b = (char*)ps_malloc(cap); if (!b || !s) { free(b); return DeserializationError::NoMemory; } uint32_t t0 = millis();
+  while (len < 0 || (int)n < len) { int a = s->available(); if (a > 0) { if (n + a + 1 > cap) { size_t c2 = max(cap * 2, n + a + 1); char* q = c2 > 1500000 ? nullptr : (char*)ps_realloc(b, c2); if (!q) { free(b); return DeserializationError::NoMemory; } b = q; cap = c2; } int r = s->read((uint8_t*)b + n, a); if (r > 0) { n += r; t0 = millis(); } }
+    else { if (!s->connected() && !s->available()) break; if (millis() - t0 > 8000) break; delay(2); } }
+  DeserializationError e = f ? deserializeJson(d, (const char*)b, n, DeserializationOption::Filter(*f)) : deserializeJson(d, (const char*)b, n); free(b); return e; }
 int devErrCount() { int n = 0; for (int i = 0; i < failN; i++) n += failOn[i]; return n; }
 String devLogJson() {
   JsonDocument d; d["seq"] = Lseq; d["now"] = nowT(); d["synced"] = time(nullptr) > 1600000000; d["err"] = devErrCount();

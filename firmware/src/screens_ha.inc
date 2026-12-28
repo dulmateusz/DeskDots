@@ -26,18 +26,18 @@ static void hAlarm() { HaE& e = home.alarm; if (!haReady("ALARM", e.id.length())
   String mode = e.st == "armed_night" ? T("NOC","NIGHT") : e.st == "armed_away" ? T("POZA DOMEM","AWAY") : e.st == "armed_home" ? T("W DOMU","HOME") : e.st == "armed_vacation" ? T("URLOP","VACATION") : "";
   if (trig && (t / 300) % 2) rect(0, 0, W, H, RGB{90,0,0});
   if (one()) { shieldI(32, 4, c); textC(s, 32, 26, 1, c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, 32, 38, GRY); text3C(nm8(e.name, 62), 32, 50, SOFT); return; }
-  shieldI(24, 14, c); int cx = RF(), w = rwF(); text3C(nm8(e.name, w), cx, 2, GRY); textC(s, cx, 12, fitK(s, 2, w), c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, cx, 34, WHT);
+  shieldI(32, 14, c); int cx = RF(), w = rwF(); text3C(nm8(e.name, w), cx, 2, GRY); textC(s, cx, 12, fitK(s, 2, w), c); if (mode.length()) text3C(String(T("TRYB ","MODE ")) + mode, cx, 34, WHT);
   int open = 0; for (int i = 0; i < home.doorN; i++) open += isOpen(home.door[i].st); if (home.doorN) text3C(open ? String(open) + T(" OTWARTE"," OPEN") : String(T("DRZWI I OKNA OK","DOORS & WINDOWS OK")), cx, 46, open ? AMB : GRN); }
 static void hVac() { HaE& e = home.vac; if (!haReady(T("ODKURZACZ","VACUUM"), e.id.length())) return; String st = e.st;
   const char* s = st == "cleaning" ? T("SPRZĄTA","CLEANING") : st == "docked" ? T("W STACJI","DOCKED") : st == "returning" ? T("WRACA","RETURNING") : st == "paused" ? T("PAUZA","PAUSED") : st == "error" ? T("BŁĄD","ERROR") : T("CZEKA","IDLE");
   RGB c = st == "cleaning" ? CY : st == "error" ? RED : st == "docked" ? GRN : AMB; float bat = e.a;
   if (one()) { disc(32, 16, 10, RGB{190,190,200}); disc(32, 16, 4, RGB{60,60,66}); textC(s, 32, 32, 1, c); if (!isnan(bat)) { text3C(String(T("BATERIA ","BATTERY ")) + (int)bat + "%", 32, 44, WHT); rect(4, 55, 56, 3, DIM); rect(4, 55, lroundf(56 * bat / 100), 3, c); } return; }
-  disc(24, 24, 13, RGB{190,190,200}); disc(24, 24, 5, RGB{60,60,66}); if (st == "cleaning") { float a = t / 400.0f; px(24 + lroundf(cosf(a) * 10), 24 + lroundf(sinf(a) * 10), CY); }
+  disc(32, 24, 13, RGB{190,190,200}); disc(32, 24, 5, RGB{60,60,66}); if (st == "cleaning") { float a = t / 400.0f; px(32 + lroundf(cosf(a) * 10), 24 + lroundf(sinf(a) * 10), CY); }
   int cx = RF(), w = rwF(); text3C(nm8(e.name, w), cx, 2, GRY); textC(s, cx, 12, fitK(s, 2, w), c); if (!isnan(bat)) { rect(cx - w / 2, 40, w, 3, DIM); rect(cx - w / 2, 40, lroundf(w * bat / 100), 3, c); text3C(String(T("BATERIA ","BATTERY ")) + (int)bat + "%", cx, 48, GRY); } }
 static String kw(const HaE& e) { float v = e.st.toFloat(); if (v > 50) v /= 1000; return nf(v, v < 10 ? 1 : 0) + " KW"; }   // W albo kW → kW
 static void hSolar() { if (!haReady(T("FOTOWOLTAIKA","SOLAR"), home.pv[0].id.length())) return; String p = kw(home.pv[0]), d = home.pv[1].id.length() ? nf(home.pv[1].st.toFloat(), 1) + " KWH" : String("");
   if (one()) { sunI(32, 14, 5); textC(p, 32, 28, 1, YEL); if (d.length()) text3C(String(T("DZIŚ ","TODAY ")) + d, 32, 42, WHT); return; }
-  sunI(24, 20, 7); for (int i = 0; i < 5; i++) rect(9 + i * 6, 38, 5, 10, RGB{40,80,160}); int c = RF(), w = rwF(); text3C(T("FOTOWOLTAIKA","SOLAR"), c, 2, GRY); textC(p, c, 12, fitK(p, 2, w), YEL);
+  sunI(32, 20, 7); for (int i = 0; i < 5; i++) rect(17 + i * 6, 38, 5, 10, RGB{40,80,160}); int c = RF(), w = rwF(); text3C(T("FOTOWOLTAIKA","SOLAR"), c, 2, GRY); textC(p, c, 12, fitK(p, 2, w), YEL);
   if (d.length()) text3C(String(T("DZIŚ ","TODAY ")) + d, c, 38, WHT); }
 static void hPower() { if (!haReady(T("PRĄD W DOMU","POWER"), home.pow[0].id.length())) return; float v = home.pow[0].st.toFloat(); String p = kw(home.pow[0]), d = home.pow[1].id.length() ? nf(home.pow[1].st.toFloat(), 1) + " KWH" : String("");
   float k = v > 50 ? v / 1000 : v; RGB c = k > 5 ? RED : k > 2 ? AMB : GRN;

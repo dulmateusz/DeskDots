@@ -1,5 +1,15 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1302.001
+- Naprawione: Start nie otwierał się, gdy była nowa wersja do pobrania; podgląd powiadomień pokazuje się od razu.
+- Układ wszystkich ekranów wyrównany do granic paneli. Za długie napisy zmniejszają się albo przewijają.
+- Wywóz śmieci: 4 wyglądy (kosz, duży napis, lista, tydzień). Spotify: jeden zielony kolor na wszystkich ekranach.
+- Brak WiFi: ekran „Rozłączono” po 5 s i czerwony punkt w rogu, aż połączenie wróci.
+- UniFi: „Sprawdź połączenie” czeka na wynik i mówi, co jest nie tak. Odpowiedzi serwerów nie urywają się przy wolnym łączu.
+- Ustawienia dodatkowe zapisywane w pliku – bez limitu, po którym nowe zmiany nie zapisywały się.
+- Historia czujników: widok „Godzina” z wykresem już po chwili.
+- Panel: nowe menu, ustawienia ekranów jedne pod drugimi, przełącznik hasła, ekran startowy przy aktualizacji.
+
 ## 26.002812.1214.001
 - Spotify: nowy układ ekranu „Teraz gra” i 6 dodatkowych ekranów (duży tytuł, płyta winylowa, korektor, okładka w tle, następny utwór, urządzenie i głośność). Długie tytuły się przewijają, a pobieranie danych nie zacina obrazu.
 - Panel: karta Spotify z okładką i postępem utworu, podgrupa „Aplikacje” (Spotify, UniFi), ikony przy grupach, koło zębate przy ekranach prowadzące do ich ustawień.

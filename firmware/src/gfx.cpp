@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include <functional>
 // czcionka 5x7 (bity od lewej), ta sama co w symulatorze
 static const uint8_t F5[][7] = {
  {14,17,19,21,25,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12},
@@ -17,7 +18,8 @@ static const uint8_t F3S[][5] = { {0,2,0,2,0},{0,0,0,0,2},{0,0,7,0,0},{5,1,2,4,5
 static const char F3SC[] = ":.-% /\x01,+\x0B()!?='><";   // \x0B = kropka środkowa
 
 void gClear() { memset(fb, 0, FB_SIZE); }
-void px(int x, int y, RGB c) { if (x < 0 || y < 0 || x >= W || y >= H) return; int i = (y * W + x) * 3; fb[i] = c.r; fb[i + 1] = c.g; fb[i + 2] = c.b; }
+static int cl0 = 0, cl1 = 9999;   // przycinanie w poziomie (przewijane napisy)
+void px(int x, int y, RGB c) { if (x < cl0 || x >= cl1) return; if (x < 0 || y < 0 || x >= W || y >= H) return; int i = (y * W + x) * 3; fb[i] = c.r; fb[i + 1] = c.g; fb[i + 2] = c.b; }
 void rect(int x, int y, int w, int h, RGB c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) px(x + i, y + j, c); }
 void disc(int cx, int cy, int r, RGB c) { for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) px(cx + x, cy + y, c); }
 void ring(int cx, int cy, float r, RGB c) { for (int a = 0; a < 360; a += 2) { float q = a * PI / 180; px(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), c); } }
@@ -61,11 +63,18 @@ void text(const String& s0, int x, int y, int k, RGB c) {
   for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; bool pl = ch >= 2 && ch <= 10; const uint8_t* g = pl ? FPL[ch - 2] : glyph5(s[n]);
     for (int j = 0; j < (pl ? 8 : 7); j++) for (int i = 0; i < 5; i++) if (g[j] & (16 >> i)) rect(x + n * 6 * k + i * k, y + j * k, k, k, c); }
 }
-void textC(const String& s, int cx, int y, int k, RGB c) { text(s, lroundf(cx - tw(s, k) / 2.0f), y, k, c); }
+// napis wyśrodkowany w cx: gdy się nie mieści, mniejsza czcionka, potem 3×5, a na końcu przewijanie
+static int avail(int cx) { return 2 * min(cx, W - cx); }
+static void roll(int n, int cx, int w, const std::function<void(int)>& dr) { int a = cl0, b = cl1, x0 = cx - w / 2, L = n + 16, off = max(0, (int)(millis() % (uint32_t)(L * 45 + 1500)) - 1500) / 45; cl0 = x0; cl1 = x0 + w; dr(x0 - off); dr(x0 - off + L); cl0 = a; cl1 = b; }
+void textC(const String& s, int cx, int y, int k, RGB c) {
+  int av = avail(cx); if (tw(s, k) <= av || av < 40) { text(s, cx - tw(s, k) / 2, y, k, c); return; }
+  for (int q = k - 1; q >= 1; q--) if (tw(s, q) <= av) { text(s, cx - tw(s, q) / 2, y + (7 * k - 7 * q) / 2, q, c); return; }
+  int y2 = y + (7 * k - 7) / 2; if (tw3(s) <= av) { text3(s, cx - tw3(s) / 2, y2 + 1, c); return; }
+  roll(tw(s, 1), cx, av - 2, [&](int x) { text(s, x, y2, 1, c); }); }
 int fitK(const String& s, int maxk, int w) { for (int k = maxk; k > 1; k--) if (tw(s, k) <= w) return k; return 1; }
 int tw3(const String& s0) { String s = norm(s0); return s.length() * 4 - 1; }
 void text3(const String& s0, int x, int y, RGB c) { String s = norm(s0);
   for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; const uint8_t* g = glyph3(ch >= 2 && ch <= 10 ? PLBASE[ch - 2] : s[n]); for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g[j] & (4 >> i)) px(x + n * 4 + i, y + j, c); } }
-void text3C(const String& s, int cx, int y, RGB c) { text3(s, lroundf(cx - tw3(s) / 2.0f), y, c); }
+void text3C(const String& s, int cx, int y, RGB c) { int av = avail(cx), n = tw3(s); if (n <= av || av < 40) { text3(s, cx - n / 2, y, c); return; } roll(n, cx, av - 2, [&](int x) { text3(s, x, y, c); }); }
 void arrow(int x, int y, bool up, int n, RGB c) { for (int j = 0; j < n; j++) { int w = up ? j : n - 1 - j; rect(x - w, y + j, 2 * w + 1, 1, c); } }
 String pad2(int v) { return v < 10 ? "0" + String(v) : String(v); }

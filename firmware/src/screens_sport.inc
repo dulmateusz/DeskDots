@@ -16,7 +16,7 @@ static void pNext() { int ok[3], n = 0; for (int i = 0; i < sportN; i++) if (spo
   String when = dd == 0 ? String(T("DZIŚ ","TODAY ")) + pad2(lt.tm_hour) + ":" + pad2(lt.tm_min) : dd == 1 ? String(T("JUTRO ","TOMORROW ")) + pad2(lt.tm_hour) + ":" + pad2(lt.tm_min) : inDays(dd);
   String dt = DS(lt.tm_wday) + " " + pad2(lt.tm_mday) + "." + pad2(lt.tm_mon + 1) + " " + pad2(lt.tm_hour) + ":" + pad2(lt.tm_min);
   if (one()) { text3C(T("NASTĘPNY MECZ","NEXT MATCH"), 32, 2, GRY); text3C(fit3(s.nh, 62), 32, 14, WHT); text3C("VS", 32, 22, GRY); text3C(fit3(s.na, 62), 32, 30, WHT); textC(dd < 2 ? when.substring(when.length() - 5) : String(dd), 32, 40, 1, AMB); text3C(dt.substring(0, 8), 32, 54, GRY); pgDots(pages, pg, 62); return; }
-  ballI(24, 30, 12); int c = RF(), w = rwF(); text3C(T("NASTĘPNY MECZ","NEXT MATCH"), c, 2, GRY); String vs = s.nh + " - " + s.na;
+  ballI(32, 30, 12); int c = RF(), w = rwF(); text3C(T("NASTĘPNY MECZ","NEXT MATCH"), c, 2, GRY); String vs = s.nh + " - " + s.na;
   if (tw(vs, 1) <= w) textC(vs, c, 14, 1, WHT); else { text3C(fit3(s.nh, w), c, 12, WHT); text3C(fit3("- " + s.na, w), c, 20, WHT); }
   textC(when, c, 30, fitK(when, 2, w), dd <= 1 ? AMB : CY); text3C(dt, c, 54, GRY); pgDots(pages, pg, 62); }
 static void pLive() { int li = -1; for (int i = 0; i < sportN; i++) if (sport[i].live) { li = i; break; }

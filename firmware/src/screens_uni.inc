@@ -20,7 +20,7 @@ static void uAps() { if (!uni.ok) { uniWait(); return; } if (!uni.apN) { textC(T
     if (tw(a.name, 1) <= W - 90) text(a.name, 12, y, 1, WHT); else text3(fit3(a.name, W - 90), 12, y + 1, WHT); if (r) for (int x = 4; x < W - 4; x += 3) px(x, y - 3, DIM); } }
 static void uWho() { if (!uni.ok) { uniWait(); return; } if (!uni.whoN) { textC(T("DODAJ OSOBY W PANELU","ADD PEOPLE IN PANEL"), W / 2, 28, 1, GRY); return; } int n = 0; for (int i = 0; i < uni.whoN; i++) n += uni.home[i];
   if (one()) { text3C(T("W DOMU","AT HOME"), 32, 3, GRY); for (int i = 0; i < min(3, uni.whoN); i++) { disc(6, 17 + i * 14, 2, uni.home[i] ? GRN : RGB{60,60,66}); text(uni.who[i].substring(0, 8), 12, 14 + i * 14, 1, uni.home[i] ? WHT : RGB{90,90,96}); } return; }
-  houseB(24, 46); textC(String(n) + "/" + String(uni.whoN), 24, 50, 1, GRN); int c = RF(), w = rwF(); textC(T("KTO JEST W DOMU","WHO IS HOME"), c, 3, 1, GRY);
+  houseB(32, 46); textC(String(n) + "/" + String(uni.whoN), 32, 50, 1, GRN); int c = RF(), w = rwF(); textC(T("KTO JEST W DOMU","WHO IS HOME"), c, 3, 1, GRY);
   for (int i = 0; i < min(3, uni.whoN); i++) { int y = 16 + i * 15, x0 = c - w / 2 + 6; disc(x0 + 2, y + 3, 3, uni.home[i] ? GRN : RGB{60,60,66}); text(uni.who[i], x0 + 10, y, 1, uni.home[i] ? WHT : RGB{90,90,96});
     if (cfg.panels > 2) text3(uni.home[i] ? T("JEST","HOME") : T("POZA","OUT"), c + w / 2 - 20, y + 1, uni.home[i] ? GRN : RGB{90,90,96}); } }
 static void uNew() { if (!uni.ok) { uniWait(); return; } bool any = uni.newAt && millis() - uni.newAt < 86400000UL;

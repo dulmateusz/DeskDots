@@ -8,11 +8,11 @@
 static uint32_t t = 0;                 // millis() bieżącej klatki
 String previewId; uint32_t previewUntil = 0; String currentId;
 static bool one() { return cfg.panels == 1; }
-static const int SPL = 48;
+static const int SPL = 64;
 static int R2() { return (SPL + min(W, 128)) / 2; }
 static int RF() { return (SPL + W) / 2; }
 static int rwF() { return W - SPL - 4; }
-static const int rw2 = 76;
+static const int rw2 = 60;
 static bool blink() { return (t / 280) % 2 == 0; }
 
 static const char* DN_PL[] = {"NIEDZIELA","PONIEDZIAŁEK","WTOREK","ŚRODA","CZWARTEK","PIĄTEK","SOBOTA"};
@@ -189,7 +189,7 @@ static void wBig() {
   if (!wx.ok) { noData(); return; } String s = deg(wx.t); int k = 1; for (int q = 7; q >= 1; q--) if (tw(s, q) <= W - (one() ? 4 : 52) && 7 * q <= 48) { k = q; break; }
   String city = cityU();
   if (one()) { textC(s, 32, 8, k, tcol(wx.t)); textC(city.substring(0, 10), 32, 54, 1, GRY); return; }
-  wxIcon(wxKind(wx.code, wx.day), 24, 24, 2); textC(s, RF(), (H - 7 * k) / 2 - 4, k, tcol(wx.t)); textC(city.substring(0, 12), RF(), 56, 1, GRY);
+  wxIcon(wxKind(wx.code, wx.day), 32, 24, 2); textC(s, RF(), (H - 7 * k) / 2 - 4, k, tcol(wx.t)); textC(city.substring(0, 12), RF(), 56, 1, GRY);
 }
 static void wHour() {
   if (!wx.ok) { noData(); return; }
@@ -226,7 +226,7 @@ static void drop(int cx, int cy, int r, RGB c) { for (int j = 0; j < r * 2; j++)
 static void wHum() {
   if (!wx.ok) { noData(); return; } String hu = String(wx.hum) + "%", pr = String(T("CIŚN ","PRESS ")) + (int)lroundf(wx.press);
   if (one()) { drop(14, 20, 7, CY); text(hu, 26, 10, 2, WHT); textC(pr, 32, 40, 1, GRY); textC("HPA", 32, 51, 1, GRY); return; }
-  drop(24, 30, 10, CY); int c = R2(); textC(T("WILG","HUM"), c, 4, 1, GRY); textC(hu, c, 14, 3, WHT); textC(pr, c, 44, 1, AMB); textC("HPA", c, 54, 1, GRY);
+  drop(32, 30, 10, CY); int c = R2(); textC(T("WILG","HUM"), c, 4, 1, GRY); textC(hu, c, 14, 3, WHT); textC(pr, c, 44, 1, AMB); textC("HPA", c, 54, 1, GRY);
   if (cfg.panels == 3) { textC(T("PUNKT ROSY","DEW POINT"), 160, 4, 1, GRY); textC(deg(wx.dew), 160, 16, 3, BLU); }
 }
 static void wAir() {
@@ -234,7 +234,7 @@ static void wAir() {
   int lv = air.aqi < 20 ? 0 : air.aqi < 40 ? 1 : air.aqi < 60 ? 2 : air.aqi < 80 ? 3 : air.aqi < 100 ? 4 : 5; RGB c = AQC[lv];
   const char* wpl[] = {"BDB","DOBRA","ŚREDNIA","ZŁA","B.ZŁA","FATAL"}, *wen[] = {"GOOD","FAIR","MODERATE","POOR","V.POOR","EXTREME"}; String word = en() ? wen[lv] : wpl[lv];
   if (one()) { textC("AQI", 32, 3, 1, GRY); textC(String(air.aqi), 32, 13, 3, c); textC(word, 32, 38, 1, c); }
-  else { textC("AQI", 24, 4, 1, GRY); textC(String(air.aqi), 24, 16, 3, c); int cx = RF();
+  else { textC("AQI", 32, 4, 1, GRY); textC(String(air.aqi), 32, 16, 3, c); int cx = RF();
     textC("PM2.5  " + String((int)lroundf(air.pm25)), cx, 5, 1, WHT); textC("PM10  " + String((int)lroundf(air.pm10)), cx, 16, 1, WHT); textC(word, cx, 29, fitK(word, 2, rwF()), c); }
   int sw = (W - 8) / 6; for (int i = 0; i < 6; i++) rect(4 + i * sw, 55, sw - 2, 4, AQC[i]); arrow(4 + lv * sw + (sw - 2) / 2, 50, false, 4, WHT);
 }
@@ -372,7 +372,7 @@ static void hTemp() {
   if (isnan(sens.t)) { noSensor("SHT45 / SCD40 / HA","SHT45 / SCD40 / HA"); return; }
   String v = String(sens.t, 1) + "\xC2\xB0";
   if (one()) { text3C(T("W DOMU","INDOOR"), 32, 3, GRY); textC(v, 32, 16, 2, WARM); if (!isnan(sens.h)) text3C(String((int)sens.h) + " %", 32, 44, CY); return; }
-  houseI(24, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
+  houseI(32, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
   if (wx.ok && W > 128) text3C(T("NA ZEWNĄTRZ ","OUTSIDE ") + deg(WX[0].t), RF(), 56, SOFT);
 }
 static void hHum() {
@@ -420,7 +420,8 @@ void notifyShow(const String& title, const String& text, const String& kind0, co
   if (!important && mu.is<bool>() && mu.as<bool>()) return;
   if (!important && !mu.is<bool>() && (X()["uniQuiet"] | true) && nightNow()) return;                      // cisza w nocy: tylko ważne
   Ntf n{title, text, kind, src, important}; n.title.toUpperCase(); n.text.toUpperCase(); n.src.toUpperCase();
-  if (millis() >= nUntil || (important && !nCur.imp)) { ntStart(n); return; }            // ważne przerywa zwykłe
+  if (force) { nQn = 0; previewId = ""; }                                                  // podgląd z panelu – od razu
+  if (force || millis() >= nUntil || (important && !nCur.imp)) { ntStart(n); return; }            // ważne przerywa zwykłe
   if (nQn < 4) nQ[nQn++] = n;
 }
 void notifyShow(const String& title, const String& text) { notifyShow(title, text, "", "", false); }
@@ -540,19 +541,38 @@ static int trashUpcoming(Pick* P, int maxN, int loc = -1) {   // loc -1 = wszyst
 }
 static String trWhen(long dn) { long n = dn - today(); if (n == 0) return T("DZIŚ","TODAY"); if (n == 1) return T("JUTRO","TOMORROW"); int y, m, d, wd; dateOf(dn, y, m, d, wd); return DS(wd) + " " + pad2(d) + "." + pad2(m); }
 static void binI(int x, int y, int w, int h, RGB c) { rect(x - 1, y, w + 2, 2, c); rect(x + w / 2 - 2, y - 2, 5, 2, c); rect(x + 1, y + 3, w - 2, h - 3, c); for (int i = x + 4; i < x + w - 3; i += 4) rect(i, y + 6, 1, h - 9, mixc(c, BLK, .45f)); }
-static void hTrash() {
-  static int NL = 1; static uint32_t nlAt = 0; if (!nlAt || t - nlAt > 10000) { NL = max(1, trashLocCount()); nlAt = t; }
-  int loc = (t / 8000) % NL; String LN = NL > 1 ? trashLocName(loc) : String("");
-  Pick P[16]; int n = trashUpcoming(P, 3, NL > 1 ? loc : -1); if (!n) { textC(T("USTAW ODBIORY","SET COLLECTIONS"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
-  Pick& u = P[0]; int fi = (t / 2000) % u.n; const Frac& F = frac(u.f[fi]); bool soon = u.dn - today() <= 1; RGB c0 = soon && !blink() ? mixc(F.c, BLK, .3f) : F.c; String nm = en() ? F.en : F.pl;
-  if (one()) { if (NL > 1) { text3C(LN, 32, 0, SOFT); binI(23, 8, 18, 24, c0); } else binI(22, 6, 20, 26, c0); textC(trWhen(u.dn), 32, 37, 1, GRY); textC(nm, 32, 48, fitK(nm, 1, 62), F.c);
+// wspólne dla 4 wyglądów: adres (kilka adresów po kolei) i najbliższe odbiory
+struct TrV { Pick P[16]; int n = 0, NL = 1, loc = 0; String LN; };
+static bool trView(TrV& v, int maxN) { static int nl = 1; static uint32_t at = 0; if (!at || t - at > 10000) { nl = max(1, trashLocCount()); at = t; } v.NL = nl; v.loc = (t / 8000) % nl; if (nl > 1) v.LN = trashLocName(v.loc);
+  v.n = trashUpcoming(v.P, maxN, nl > 1 ? v.loc : -1); if (!v.n) { textC(T("USTAW ODBIORY","SET COLLECTIONS"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return false; } return true; }
+static String trNm(const char* id) { return en() ? frac(id).en : frac(id).pl; }
+static void trPages(const TrV& v, int cx, int y) { if (v.NL > 1) for (int k = 0; k < v.NL; k++) rect(cx - v.NL * 3 + k * 6, y, 3, 2, k == v.loc ? WHT : DIM); }
+static void hTrash() {   // kosz w kolorze frakcji + dwa następne odbiory
+  TrV v; if (!trView(v, 3)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c, c0 = u.dn - today() <= 1 && !blink() ? mixc(c, BLK, .3f) : c; String nm = trNm(u.f[fi]);
+  if (one()) { if (v.NL > 1) { text3C(v.LN, 32, 0, SOFT); binI(23, 8, 18, 24, c0); } else binI(22, 6, 20, 26, c0); textC(trWhen(u.dn), 32, 37, 1, GRY); textC(nm, 32, 48, fitK(nm, 1, 62), c);
     for (int i = 0; i < u.n && u.n > 1; i++) rect(32 - u.n * 3 + i * 6, 59, 4, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); return; }
-  binI(21, 14, 22, 36, c0); if (NL > 1) { text3C(LN.substring(0, 11), 32, 4, GRY); for (int k = 0; k < NL; k++) px(32 - NL * 2 + k * 4, 57, k == loc ? WHT : DIM); } int c = RF(), w = rwF(); textC(trWhen(u.dn), c, 4, 1, GRY); { int k = fitK(nm, 2, w); textC(nm, c, k == 2 ? 19 : 22, k, F.c); }
-  for (int i = 0; i < u.n && u.n > 1; i++) rect(c - u.n * 4 + i * 8, 35, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f));
-  for (int k = 1; k < n; k++) { int y = 28 + k * 12, x0 = SPL + 6; String s2 = trWhen(P[k].dn);
-    for (int j = 0; j < P[k].n; j++) { rect(x0 + j * 4, y, 3, 7, frac(P[k].f[j]).c); } for (int j = 0; j < P[k].n && j < 2; j++) s2 += String(j ? "+" : " ") + (en() ? frac(P[k].f[j]).en : frac(P[k].f[j]).pl);
-    text3(s2, x0 + P[k].n * 4 + 4, y + 1, WHT); }
-}
+  binI(21, v.NL > 1 ? 16 : 14, 22, 36, c0); if (v.NL > 1) { text3C(v.LN.substring(0, 15), 32, 4, GRY); trPages(v, 32, 58); }
+  int x = 70, w = W - x - 4, k = fitK(nm, 2, w); text(trWhen(u.dn), x, 4, 1, u.dn - today() <= 1 ? WHT : GRY); text(nm, x, k == 2 ? 15 : 18, k, c);
+  for (int i = 0; i < u.n && u.n > 1; i++) rect(x + i * 8, 32, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f));
+  for (int q = 1; q < v.n; q++) { int y = 27 + q * 12, xx = x; for (int j = 0; j < v.P[q].n; j++, xx += 5) rect(xx, y, 4, 7, frac(v.P[q].f[j]).c); String s2 = trWhen(v.P[q].dn), full = s2; for (int j = 0; j < v.P[q].n; j++) full += (j ? "+" : " ") + trNm(v.P[q].f[j]);
+    xx += 3; if (tw(full, 1) <= W - xx - 2) text(full, xx, y, 1, WHT); else if (tw3(full) <= W - xx - 2) text3(full, xx, y + 1, WHT); else text3(s2, xx, y + 1, WHT); } }
+static void hTrash2() {   // duży napis w kolorowej ramce
+  TrV v; if (!trView(v, 1)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c; String nm = trNm(u.f[fi]); bool soon = u.dn - today() <= 1; RGB b = soon && !blink() ? mixc(c, BLK, .6f) : c;
+  rect(0, 0, W, 2, b); rect(0, 62, W, 2, b); rect(0, 0, 2, 64, b); rect(W - 2, 0, 2, 64, b); textC((soon ? String(T("WYSTAW ","PUT OUT ")) : String("")) + trWhen(u.dn), W / 2, 7, 1, soon ? WHT : GRY); int k = fitK(nm, 4, W - 12); textC(nm, W / 2, 32 - 7 * k / 2 + 2, k, c);
+  if (v.NL > 1) text3C(v.LN, W / 2, 54, SOFT); else for (int i = 0; i < u.n && u.n > 1; i++) rect(W / 2 - u.n * 5 + i * 10, 55, 8, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); }
+static void hTrash3() {   // lista najbliższych odbiorów
+  TrV v; if (!trView(v, 4)) return; int y0 = v.NL > 1 ? 10 : 3, rh = (64 - y0) / 4; if (v.NL > 1) { text3C(v.LN, W / 2, 1, GRY); }
+  for (int q = 0; q < v.n; q++) { Pick& u = v.P[q]; int y = y0 + q * rh + (rh - 7) / 2, fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c; long d = u.dn - today(); String nm = trNm(u.f[fi]), dd = d == 0 ? String(T("DZIŚ","TODAY")) : d == 1 ? String(T("JUTRO","TOMOR.")) : String((int)d) + T(" DNI"," DAYS");
+    if (one()) { rect(1, y, 3, 7, c); text3(nm.substring(0, 9), 6, y + 1, WHT); String s = d < 2 ? dd.substring(0, 4) : String((int)d) + "D"; text3(s, 63 - tw3(s), y + 1, d < 2 ? AMB : GRY); continue; }
+    rect(4, y, 6, 7, c); if (W > 128) { text(nm, 15, y, 1, c); String w = trWhen(u.dn); if (d > 1) text3(w, W - 50 - tw3(w), y + 1, GRY); text(dd, W - 4 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT); } else { if (tw(nm, 1) <= 68) text(nm, 14, y, 1, c); else text3(nm, 14, y + 1, c); text(dd, W - 3 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT); }
+    if (q) for (int x = 4; x < W - 4; x += 3) px(x, y0 + q * rh - 1, DIM); } }
+static void hTrash4() {   // tydzień: kolorowe kosze przy dniach
+  TrV v; if (!trView(v, 8)) return; int cw = W / 7, x0 = (W - cw * 7) / 2; long td = today(); if (v.NL > 1 && !one()) text3C(v.LN, W / 2, 58, SOFT);
+  for (int i = 0; i < 7; i++) { int y, m, d, wd; dateOf(td + i, y, m, d, wd); int cx = x0 + i * cw + cw / 2; Pick* p = nullptr; for (int q = 0; q < v.n; q++) if (v.P[q].dn == td + i) p = &v.P[q];
+    text3C(DS(wd), cx, 3, i == 0 ? AMB : wd == 0 ? RED : GRY); if (one()) text3C(String(d), cx, 11, p ? WHT : SOFT); else textC(String(d), cx, 11, 1, p ? WHT : SOFT);
+    if (p) { RGB c = frac(p->f[(t / 1500) % p->n]).c; if (one()) { rect(cx - 3, 24, 7, 2, c); rect(cx - 2, 27, 5, 12, c); } else { int bw = min(16, cw - 4); binI(cx - bw / 2, 25, bw, 24, c); } for (int q = 0; q < p->n && p->n > 1; q++) rect(cx - p->n * 2 + q * 4, 53, 3, 2, frac(p->f[q]).c); }
+    else rect(cx - 2, one() ? 32 : 37, 4, 1, DIM); if (i) for (int yy = 2; yy < 56; yy += 3) px(x0 + i * cw, yy, DIM); }
+  if (one()) { Pick& u = v.P[0]; String nm = trNm(u.f[(t / 2000) % u.n]); text3C(trWhen(u.dn), 32, 47, GRY); text3C(nm, 32, 56, frac(u.f[(t / 2000) % u.n]).c); } }
 
 
 // ---------- odjazdy ----------
@@ -807,7 +827,7 @@ const Screen SCREENS[] = {
   {"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_dress","wx","Jak się ubrać","What to wear",wDress},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_snow","wx","Śnieg","Snow",wSnow},
   {"h_temp","sens","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","sens","Wilgotność w domu","Indoor humidity",hHum},
   {"h_co2","sens","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","sens","Światło","Light",hLight},
-  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Wywóz śmieci","Waste collection",hTrash},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
+  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
   {"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
   {"a_srv","car","Serwis auta","Car service",aSrv},{"a_ins","car","Ubezpieczenie","Insurance",aIns},{"a_insp","car","Przegląd techniczny","Inspection",aInsp},{"a_oil","car","Wymiana oleju","Oil change",aOil},
   {"a_km","car","Przebieg","Mileage",aKm},{"a_swap","car","Zmiana opon","Tyre change",aSwap},{"a_wash","car","Pogoda na myjnię","Car wash weather",aWash},{"a_frost","car","Szron na szybach","Frost on windows",aFrost},{"a_vign","car","Winiety","Vignettes",aVign},
@@ -914,7 +934,7 @@ static void ntCal() {
   ntCar(); ntFrostCar();
 }
 // ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
-static const char* VC_S = ",d_season,h_hum,h_press,h_window,h_power,h_trash,h_parcel,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,h_alarm,h_vac,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
+static const char* VC_S = ",d_season,h_hum,h_press,h_window,h_power,h_parcel,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,h_alarm,h_vac,m_game,m_pod,m_ytn,u_cams,s_lost,o_today,h_desk,m_goal,";
 static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,h_chores,h_heat,h_doors,h_lights,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
 static void vShiftCol(int x0, int x1, int sh) { if (!sh) return; for (int x = x0; x < x1; x++) {
     if (sh > 0) for (int y = H - 1; y >= 0; y--) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src < 0) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } }
@@ -924,8 +944,11 @@ static int vMeasure(int x0, int x1) { int a = H, b = -1; for (int y = 0; y < H; 
 static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu na ekran i co 5 s – bez drgania przy zmianie treści
   static String last; static int shL = 0, shR = 0; static uint32_t at = 0; String key = String(",") + id + ","; bool sMode = String(VC_S).indexOf(key) >= 0;
   if (!sMode && String(VC_A).indexOf(key) < 0) return; bool split = sMode && !one();
+  static bool wide = false; if (last != id || millis() - at > 5000) { wide = false; if (split) for (int y = 0; y < H && !wide; y++) for (int x = 62; x < 66; x++) { uint8_t* q = fb + (y * W + x) * 3; if (q[0] | q[1] | q[2]) { wide = true; break; } } }   // treść przechodzi przez styk paneli – przesuwaj całość razem
+  if (wide) split = false;
   if (last != id || millis() - at > 5000) { last = id; at = millis(); if (split) { shL = vMeasure(0, 64); shR = vMeasure(64, W); } else { shL = vMeasure(0, W); shR = 0; } }
   if (split) { vShiftCol(0, 64, shL); vShiftCol(64, W, shR); } else vShiftCol(0, W, shL); }
+static bool wifiDot = false;
 // ---------- test wyświetlacza (Ustawienia → Test wyświetlacza): sam kończy się po 5 minutach ----------
 char testPat[10] = ""; int testBri = 40; uint32_t testUntil = 0;
 bool testOn() { return testPat[0] && !introOn && (int32_t)(testUntil - millis()) > 0; }
@@ -947,6 +970,9 @@ void screensLoop() {
     if (m - t0 < 3000) st = "s_boot"; else if (netState == NS_AP) st = "s_ap";
     else { if (!tW) tW = m; if (netState != NS_OK || (!tOk && m - tW < 2000)) st = "s_wait"; else { if (!tOk) tOk = m; if (m - tOk < 4000) st = "s_ok"; } }
     introOn = st && strcmp(st, "s_ap"); if (st) s = findScreen(st); }
+  // utrata WiFi: po 5 s ekran „Rozłączono” na 8 s (potem co 5 min), a cały czas czerwony punkt w prawym górnym rogu
+  static uint32_t lostT = 0; static bool wasL = false; bool lostN = netState == NS_OK && WiFi.status() != WL_CONNECTED; if (lostN && !wasL) lostT = millis(); static uint32_t backT = 0; if (!lostN && wasL && millis() - lostT > 5000) backT = millis(); wasL = lostN; wifiDot = lostN;
+  if (!s && lostN) { uint32_t a = millis() - lostT; if (a > 5000 && (a - 5000) % 300000UL < 8000) s = findScreen("s_lost"); } else if (!s && backT && millis() - backT < 4000) s = findScreen("s_ok");
   if (otaPct >= 0) { updScreen(otaPct); currentId = "s_upd"; return; }
   if (testOn()) { testDraw(); currentId = "s_test"; return; }
   if (!s && garSimStep()) { gPark(); currentId = "g_park"; return; }
@@ -975,7 +1001,7 @@ void screensLoop() {
   currentId = s->id; s->fn(); vCenter(s->id);
   if (th && inList(SNOWY, s->id)) snow(*th);
   transition(s->id[0] == 'w' && s->id[1] == '_' ? currentId + "|" + wxi : currentId);   // zmiana miejsca dotyczy tylko ekranów pogody
-  overlay();
+  overlay(); if (wifiDot && (millis() / 700) % 2) rect(W - 3, 1, 2, 2, RGB{255,0,0});
 }
 
 // ======================= harmonogram powiadomień (wpisane w panelu) =======================

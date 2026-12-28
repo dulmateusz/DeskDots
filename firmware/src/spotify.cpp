@@ -50,9 +50,9 @@ static void poll(); static String pend; static volatile bool pendB = false;   //
 static bool tokenReq(const String& body) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://accounts.spotify.com/api/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded"); h.setTimeout(10000);
   h.useHTTP10(true); int c = h.POST(body); bool ok = false;
-  if (c == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { accTok = d["access_token"] | ""; String r = d["refresh_token"] | ""; if (r.length()) refresh = r;
+  if (c == 200) { JsonDocument d; if (!hJson(h, d)) { accTok = d["access_token"] | ""; String r = d["refresh_token"] | ""; if (r.length()) refresh = r;
       accUntil = millis() + ((int)(d["expires_in"] | 3600) - 60) * 1000UL; ok = accTok.length() > 0; if (ok) saveCreds(); } }
-  else { JsonDocument e; String m; if (c > 0 && !deserializeJson(e, h.getStream())) m = e["error_description"] | (const char*)(e["error"] | "");
+  else { JsonDocument e; String m; if (c > 0 && !hJson(h, e)) m = e["error_description"] | (const char*)(e["error"] | "");
     nx.err = c < 0 ? String("CONN") : m.length() ? m : "HTTP " + String(c); devLog(2, "Spotify", "Logowanie: " + nx.err); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie
   h.end(); return ok; }
 bool spotCode(String urlOrCode) {            // adres z paska przeglądarki albo sam kod
@@ -81,7 +81,7 @@ static void fetchArt(const String& url) {
 static void fetchNext() {   // następny utwór z kolejki
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.spotify.com/v1/me/player/queue"); h.addHeader("Authorization", "Bearer " + accTok); h.setTimeout(8000); nx.next = ""; nx.nextA = "";
   if (hGET(h, "Spotify") == 200) { JsonDocument f; f["queue"][0]["name"] = true; f["queue"][0]["artists"][0]["name"] = true; f["queue"][0]["show"]["name"] = true; JsonDocument d;
-    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { nx.next = d["queue"][0]["name"] | ""; nx.nextA = d["queue"][0]["artists"][0]["name"] | (const char*)(d["queue"][0]["show"]["name"] | ""); } }
+    if (!hJson(h, d, &f)) { nx.next = d["queue"][0]["name"] | ""; nx.nextA = d["queue"][0]["artists"][0]["name"] | (const char*)(d["queue"][0]["show"]["name"] | ""); } }
   h.end(); }
 static void poll() {
   if (!accTok.length() || millis() > accUntil) { if (!tokenReq("grant_type=refresh_token&refresh_token=" + urlE(refresh) + "&client_id=" + urlE(cid))) return; }
@@ -90,7 +90,7 @@ static void poll() {
   if (c == 204) { nx.playing = false; nx.has = false; nx.err = ""; }
   else if (c == 200) { JsonDocument f; f["is_playing"] = true; f["progress_ms"] = true; f["shuffle_state"] = true; f["repeat_state"] = true; f["device"]["name"] = true; f["device"]["volume_percent"] = true; JsonObject it = f["item"].to<JsonObject>(); it["id"] = true; it["name"] = true; it["duration_ms"] = true; it["artists"][0]["name"] = true; it["show"]["name"] = true;
     it["album"]["images"] = true; it["images"] = true; JsonDocument d;
-    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { h.end(); nx.has = !d["item"].isNull(); nx.playing = d["is_playing"] | false; nx.pos = (d["progress_ms"] | 0) / 1000; nx.len = (d["item"]["duration_ms"] | 0) / 1000; nx.at = millis(); nx.err = "";
+    if (!hJson(h, d, &f)) { h.end(); nx.has = !d["item"].isNull(); nx.playing = d["is_playing"] | false; nx.pos = (d["progress_ms"] | 0) / 1000; nx.len = (d["item"]["duration_ms"] | 0) / 1000; nx.at = millis(); nx.err = "";
       nx.title = d["item"]["name"] | ""; nx.artist = d["item"]["artists"][0]["name"] | (const char*)(d["item"]["show"]["name"] | ""); nx.dev = d["device"]["name"] | ""; nx.vol = d["device"]["volume_percent"] | -1; nx.shuffle = d["shuffle_state"] | false; nx.repeat = strcmp(d["repeat_state"] | "off", "off") != 0;
       JsonArray im = d["item"]["album"]["images"]; if (im.isNull() || !im.size()) im = d["item"]["images"]; String url = im.size() ? String((const char*)(im[im.size() - 1]["url"] | "")) : "", id = d["item"]["id"] | "";
       if (url.length() && url != lastImg) { nxArt = true; nx.artOk = false; nx.art = nullptr; fetchArt(url); if (nx.artOk) lastImg = url; }

@@ -75,8 +75,8 @@ void webBegin() {
   server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
     for (int i = 0; i < calN; i++) { time_t s = (time_t)calEv[i].dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); String n = calEv[i].o; n.replace("\"", "'");
       o += String(i ? "," : "") + "{\"n\":\"" + n + "\",\"d\":\"" + b + "\",\"k\":\"" + calEv[i].k + "\"}"; } r->send(200, "application/json", o + "]"); });
-  server.on("/api/unifi/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uniForce();
-    r->send(200, "application/json", String("{\"ok\":") + (uni.ok ? "true" : "false") + ",\"err\":\"" + uni.err + "\",\"clients\":" + uni.clients + "}"); });
+  server.on("/api/unifi/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uniForce(); r->send(200, "application/json", "{\"busy\":true}"); });
+  server.on("/api/unifi/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", String("{\"ok\":") + (uni.ok ? "true" : "false") + ",\"busy\":" + (uni.busy ? "true" : "false") + ",\"err\":\"" + uni.err + "\",\"clients\":" + uni.clients + ",\"dev\":" + uni.dev + "}"); });
   server.on("/api/trash/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", trashStatusJson()); });
   server.on("/api/sensors/rescan", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sensorsBegin(); r->send(200, "application/json", sensorsJson()); });
   // powiadomienie z zewnątrz (UniFi Alarm Manager, HA, skrypt): POST /api/notify?k=TOKEN  {"title":"…","text":"…"}

@@ -8,7 +8,7 @@
 static const int16_t MISS = INT16_MIN; static const int NM = 6;   // 0 CO₂, 1 temp., 2 wilg., 3 światło, 4 obecność [% ×10], 5 pobór [W ×10]
 struct Tier { int16_t* v = nullptr; uint16_t cap = 0, n = 0, head = 0; uint32_t step = 0, last = 0; uint8_t ch = 1;
   double sum[5]; int32_t cnt[5]; float mn[5], mx[5]; uint32_t slot = 0; };
-static Tier TR[4];                       // 0 dzień, 1 tydzień, 2 rok, 3 lata (dziennie: min, śr., maks.)
+static Tier TR[5];                       // 0 dzień, 1 tydzień, 2 rok, 3 lata (dziennie: min, śr., maks.)
 static bool fsOk = false, ready = false; static uint8_t every = 5; static uint32_t savedAt = 0; static bool dirty = false;
 
 static int16_t enc(int m, float v) { if (isnan(v)) return MISS; float s = m == 1 || m == 2 || m == 4 || m == 5 ? v * 10 : v; return (int16_t)constrain(lroundf(s), -32000L, 32000L); }
@@ -32,7 +32,7 @@ static uint8_t cfgEvery() { JsonDocument x; deserializeJson(x, cfg.extra); retur
 static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)
 void histSave() {
   if (!fsOk || !ready) return; File f = LittleFS.open("/hist.tmp", "w"); if (!f) return; f.write((uint8_t*)&MAGIC, 4); f.write(&every, 1);
-  for (auto& t : TR) { f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
+  for (int q = 0; q < 4; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
   f.close(); LittleFS.remove("/hist.bin"); LittleFS.rename("/hist.tmp", "/hist.bin"); savedAt = millis(); dirty = false;
 }
 static void histLoad() {
@@ -44,8 +44,8 @@ static void histLoad() {
   f.close();
 }
 static bool alloc() {
-  every = cfgEvery(); const uint16_t caps[4] = {1440, 672, 8760, 1830}; const uint32_t steps[4] = {(uint32_t)every * 60, 900, 3600, 86400};
-  for (int i = 0; i < 4; i++) { Tier& t = TR[i]; t.cap = caps[i]; t.step = steps[i]; t.ch = i == 3 ? 3 : 1; size_t sz = (size_t)t.cap * NM * t.ch * 2;
+  every = cfgEvery(); const uint16_t caps[5] = {1440, 672, 8760, 1830, 180}; const uint32_t steps[5] = {(uint32_t)every * 60, 900, 3600, 86400, 20};   // 4 = ostatnia godzina co 20 s, tylko w pamięci
+  for (int i = 0; i < 5; i++) { Tier& t = TR[i]; t.cap = caps[i]; t.step = steps[i]; t.ch = i == 3 ? 3 : 1; size_t sz = (size_t)t.cap * NM * t.ch * 2;
     t.v = (int16_t*)ps_malloc(sz); if (!t.v) t.v = (int16_t*)malloc(sz); if (!t.v) return false; for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; clearTier(t); }
   return true;
 }
@@ -54,7 +54,7 @@ void histClear() { for (auto& t : TR) { clearTier(t); if (t.v) for (size_t k = 0
 void histFormat() { fsOk = false; LittleFS.end(); LittleFS.format(); }
 void histLoop() {
   if (!ready) { if (!alloc()) return; fsOk = LittleFS.begin(true); if (fsOk) histLoad(); ready = true; }
-  static uint32_t lastS = 0, rev = 0xFFFFFFFF; if (millis() - lastS < 20000) return; lastS = millis();
+  static uint32_t lastS = 0, rev = 0xFFFFFFFF; if (millis() - lastS < (rev == 0xFFFFFFFF ? 3000UL : 10000UL)) return; lastS = millis();
   if (rev != cfgRev) { rev = cfgRev; uint8_t e = cfgEvery(); if (e != every) { every = e; TR[0].step = (uint32_t)e * 60; clearTier(TR[0]); } }
   if (!ts.synced) return; uint32_t now = time(nullptr);
   for (auto& t : TR) { uint32_t s = now / t.step; if (!t.slot) t.slot = s; if (s != t.slot) { push(t, t.slot); resetAcc(t); t.slot = s; } }
@@ -63,7 +63,7 @@ void histLoop() {
 }
 
 // ---------- odpowiedzi dla panelu ----------
-static int tierFor(int hours) { return hours <= 24 ? 0 : hours <= 168 ? 1 : hours <= 744 ? 2 : 3; }
+static int tierFor(int hours) { return hours <= 1 ? 4 : hours <= 24 ? 0 : hours <= 168 ? 1 : hours <= 744 ? 2 : 3; }
 static int pointsFor(int ti, int hours) { const Tier& t = TR[ti]; int want = ti == 3 ? 365 : (int)((uint32_t)hours * 3600 / t.step); return constrain(want, 1, (int)t.cap); }
 // i = 0 najstarszy … N-1 najnowszy; zwraca indeks w buforze albo -1 (brak)
 static int at(const Tier& t, int N, int i) { int back = N - 1 - i; if (back >= t.n) return -1; return (t.head + t.cap - 1 - back) % t.cap; }
@@ -73,20 +73,20 @@ String histJson(const String& metricId, int hours) {
   int m = metricId == "co2" ? 0 : metricId == "t" ? 1 : metricId == "h" ? 2 : metricId == "mot" ? 4 : metricId == "pw" ? 5 : 3, ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours);
   uint32_t ls = lastSlot(t); String o; o.reserve(N * 7 * (t.ch == 3 ? 3 : 1) + 80);
   o = "{\"step\":" + String(t.step) + ",\"every\":" + String(every) + ",\"t0\":" + String((long)((int64_t)(ls - (N - 1)) * t.step)) + ",\"v\":[";
-  for (int i = 0; i < N; i++) { if (i) o += ','; int k = ready ? at(t, N, i) : -1; num(o, m, k < 0 ? MISS : *cell(t, k, m, t.ch == 3 ? 1 : 0)); }
+  for (int i = 0; i < N; i++) { if (i) o += ','; int k = ready ? at(t, N, i) : -1; int16_t vv = k < 0 ? MISS : *cell(t, k, m, t.ch == 3 ? 1 : 0); if (i == N - 1 && ti != 3 && vv == MISS && t.cnt[m]) vv = enc(m, t.sum[m] / t.cnt[m]); num(o, m, vv); }
   o += "]";
   if (t.ch == 3) for (int c : {0, 2}) { o += c ? ",\"hi\":[" : ",\"lo\":["; for (int i = 0; i < N; i++) { if (i) o += ','; int k = at(t, N, i); num(o, m, k < 0 ? MISS : *cell(t, k, m, c)); } o += "]"; }
   return o + "}";
 }
 // dane do wykresów na wyświetlaczu: m = 0 CO₂, 1 temperatura; ostatnie „hours” godzin w n słupkach (średnie, NAN = brak)
-int histPoints(int hours) { return ready ? pointsFor(0, hours) : 1; }
+int histPoints(int hours) { return ready ? pointsFor(tierFor(hours), hours) : 1; }
 static int nowGap(const Tier& t) { return t.n && ts.synced ? max(0, (int)((uint32_t)time(nullptr) / t.step - t.last) - 1) : 0; }   // przerwa od ostatniego zapisu
-int histSpan(int m) {   // ile godzin danych jest naprawdę: 3, 6, 12 albo 24
-  if (!ready) return 3; Tier& t = TR[0]; int N = pointsFor(0, 24), g = nowGap(t);
-  for (int i = 0; i < N; i++) { int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0 && *cell(t, k, m) != MISS) { float h = (N - i) * (float)t.step / 3600; return h <= 3 ? 3 : h <= 6 ? 6 : h <= 12 ? 12 : 24; } }
-  return 3; }
+int histSpan(int m) {   // ile godzin danych jest naprawdę: 1, 3, 6, 12 albo 24
+  if (!ready) return 1; Tier& t = TR[0]; int N = pointsFor(0, 24), g = nowGap(t);
+  for (int i = 0; i < N; i++) { int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0 && *cell(t, k, m) != MISS) { float h = (N - i) * (float)t.step / 3600; return h <= 0.6f ? 1 : h <= 3 ? 3 : h <= 6 ? 6 : h <= 12 ? 12 : 24; } }
+  return 1; }
 void histBins(int m, int hours, float* out, int n) {
-  for (int i = 0; i < n; i++) out[i] = NAN; if (!ready) return; Tier& t = TR[0]; int N = pointsFor(0, hours), g = nowGap(t), c = 0, b0 = -1; float sum = 0;
+  for (int i = 0; i < n; i++) out[i] = NAN; if (!ready) return; int ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours), g = nowGap(t), c = 0, b0 = -1; float sum = 0;
   for (int i = 0; i < N; i++) { int b = (int)((int64_t)i * n / N); if (b != b0) { if (c) out[b0] = sum / c; b0 = b; c = 0; sum = 0; }
     int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0) { int16_t v = *cell(t, k, m); if (v != MISS) { sum += m ? v / 10.0f : v; c++; } } }
   if (c) out[b0] = sum / c; }

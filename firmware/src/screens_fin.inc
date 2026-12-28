@@ -59,7 +59,7 @@ static void wPress() { if (!wx.ok) { noData(); return; } float d = wx.hpress[12]
   String now_ = String((int)lroundf(wx.press)); const char* hint = d <= -3 ? T("SZYBKO SPADA – MOŻE PADAĆ","FALLING FAST – RAIN LIKELY") : d < -1 ? T("SPADA – POGODA SIĘ PSUJE","FALLING – WORSENING") : d > 1 ? T("ROŚNIE – POPRAWA POGODY","RISING – IMPROVING") : T("STABILNE","STEADY");
   if (one()) { text3C(T("CIŚNIENIE","PRESSURE"), 32, 2, GRY); textC(now_, 32, 12, 2, WHT); text3C("HPA " + ar, 32, 30, c); chartF(wx.hpress, 13, 4, 40, 60, 58, c); return; }
   text3C(T("CIŚNIENIE · 12 H","PRESSURE · 12 H"), W / 2, 2, GRY); textC(now_ + " HPA", one() ? 32 : 40, 12, 1, WHT); text3(ar + " " + (d >= 0 ? "+" : "") + nf(d, 1), one() ? 4 : 72, 13, c);
-  if (cfg.panels > 2) text3C(hint, 150, 13, c); else text3C(hint, W / 2, 24, c);
+  if (cfg.panels > 2) { if (tw3(hint) <= 78) text3(hint, W - 4 - tw3(hint), 13, c); else { String h2 = hint; int p = h2.indexOf(" – "); if (p > 0) h2 = h2.substring(0, p); text3(h2, W - 4 - tw3(h2), 13, c); } } else text3C(hint, W / 2, 24, c);
   chartF(wx.hpress, 13, 8, cfg.panels > 2 ? 26 : 32, W - 8, 56, c); for (int i = 0; i < 13; i += 3) text3C(String((wx.hour0 + i) % 24), 8 + (W - 16) * i / 12, 59, RGB{90,90,96}); }
 static void wSnow() { if (!wx.ok) { noData(); return; } float h = 0; int first = -1; for (int i = 0; i < 13; i++) { h += wx.hsnow[i]; if (first < 0 && wx.hsnow[i] > 0.05f) first = i; }
   if (h >= 0.5f) { String big = nf(h, h < 10 ? 1 : 0) + " CM"; info(T("ŚNIEG","SNOW"), GRY, icSnow, big, RGB{200,230,255}, String(T("OD ","FROM ")) + pad2((wx.hour0 + first) % 24) + ":00 · 12 H", WHT,
@@ -73,7 +73,7 @@ static void wSnow() { if (!wx.ok) { noData(); return; } float h = 0; int first =
 static void fFx1() { if (!fx.ok) { noData(); return; } int n = min(fx.n, 3); int i = pageOf(n, 1); float v = fx.val[i], d = v - fx.prev[i]; bool up = d >= 0; RGB c = up ? GRN : RED;
   const float* h = mkt.fxH[i]; int hn = mkt.fxHN[i];
   if (one()) { textC(fx.code[i], 32, 3, 1, GRY); textC(nf(v, 2), 32, 14, 2, WHT); textC((up ? "+" : "") + nf(d, 3), 32, 34, 1, c); if (hn > 1) chartF(h, hn, 4, 44, 60, 60, c); return; }
-  textC(fx.code[i] + "/PLN", 24, 6, 1, GRY); textC(nf(v, 2), 24, 18, 2, WHT); textC((up ? "+" : "") + nf(d, 3), 24, 36, 1, c); pgDots(n, i, 60);
+  textC(fx.code[i] + "/PLN", 32, 6, 1, GRY); textC(nf(v, 2), 32, 18, 2, WHT); textC((up ? "+" : "") + nf(d, 3), 32, 36, 1, c); pgDots(n, i, 60);
   if (hn > 1) { chartF(h, hn, SPL + 6, 8, W - 6, 54, c); text3(T("30 DNI","30 DAYS"), W - 30, 1, GRY); } else text3C(T("WYKRES – CZEKAM","CHART – WAITING"), RF(), 30, SOFT); }
 static void fConv() { if (!fx.ok) { noData(); return; } String s = nf(100 * fx.val[0], 0) + T(" ZŁ"," PLN"); textC("100 " + fx.code[0], W / 2, 6, one() ? 1 : 2, GRY);
   textC(s, W / 2, one() ? 24 : 27, fitK(s, 3, W - 4), WHT); if (!one()) text3C(String("NBP · ") + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1) + "." + (now.tm_year + 1900), W / 2, 57, RGB{100,100,108}); }
@@ -89,7 +89,7 @@ static void fStk() {
 static void fStk1() { if (!mkt.stkN) { noMkt("DODAJ SPÓŁKI W PANELU","ADD STOCKS IN THE PANEL"); return; } int pages; int i = pageOf(mkt.stkN, 1, &pages); Quote& q = mkt.stk[i];
   if (!q.ok) { noMkt("NOTOWANIA · YAHOO","QUOTES · YAHOO"); return; } String nm = q.sym; nm.replace(".US", ""); float d = q.chg(); RGB c = d >= 0 ? GRN : RED; String p = nf(q.v, q.v > 999 ? 0 : 2);
   if (one()) { textC(nm, 32, 3, 1, GRY); textC(p, 32, 14, fitK(p, 2, 62), WHT); textC(pct(d), 32, 34, 1, c); chartF(q.h, q.hn, 4, 44, 60, 60, c); return; }
-  textC(nm, 24, 6, 1, GRY); textC(p, 24, 18, fitK(p, 2, 44), WHT); textC(pct(d), 24, 38, 1, c); pgDots(pages, i, 60); chartF(q.h, q.hn, SPL + 6, 8, W - 6, 56, c); text3(T("DZIŚ","TODAY"), W - 24, 1, GRY); }
+  textC(nm, 32, 6, 1, GRY); textC(p, 32, 18, fitK(p, 2, 60), WHT); textC(pct(d), 32, 38, 1, c); pgDots(pages, i, 60); chartF(q.h, q.hn, SPL + 6, 8, W - 6, 56, c); text3(T("DZIŚ","TODAY"), W - 24, 1, GRY); }
 static void fWig() { Quote& q = mkt.wig; if (!q.ok) { noMkt("WIG20 · YAHOO FINANCE","WIG20 · YAHOO FINANCE"); return; } float d = q.chg(); RGB c = d >= 0 ? GRN : RED; String s = nf(q.v, 1);
   if (one()) { text3("WIG20", 2, 2, GRY); text3(pct(d), 62 - tw3(pct(d)), 2, c); textC(s, 32, 9, 1, WHT); }
   else { text("WIG20", 2, 2, 1, WHT); text(s, W - tw(s, 1) - 2, 2, 1, WHT); text3(pct(d), 2, 12, c); }
