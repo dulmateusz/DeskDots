@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0021.001
+- UniFi: usunięte symulacje i podwójny wybór zdarzeń (wybiera się je w Powiadomieniach). Przełącznik „Cisza nocna” pokazuje faktyczny stan: domyślnie jest włączona.
+
 ## 26.002912.0017.001
 - Przycisk „Kopiuj” działa także w panelu otwartym przez adres w domowej sieci (http).
 - Pulpit: kafelek Powietrze pokazuje indeks AQI dla wszystkich miejsc z pogody.
