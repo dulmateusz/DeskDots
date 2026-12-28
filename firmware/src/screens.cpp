@@ -950,6 +950,7 @@ static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu n
   if (split) { vShiftCol(0, 64, shL); vShiftCol(64, W, shR); } else vShiftCol(0, W, shL); }
 static bool wifiDot = false;
 // ---------- test wyświetlacza (Ustawienia → Test wyświetlacza): sam kończy się po 5 minutach ----------
+char pinCode[8] = ""; uint32_t pinUntil = 0;
 char testPat[10] = ""; int testBri = 40; uint32_t testUntil = 0;
 bool testOn() { return testPat[0] && !introOn && (int32_t)(testUntil - millis()) > 0; }
 static void testDraw() {
@@ -974,6 +975,7 @@ void screensLoop() {
   static uint32_t lostT = 0; static bool wasL = false; bool lostN = netState == NS_OK && WiFi.status() != WL_CONNECTED; if (lostN && !wasL) lostT = millis(); static uint32_t backT = 0; if (!lostN && wasL && millis() - lostT > 5000) backT = millis(); wasL = lostN; wifiDot = lostN;
   if (!s && lostN) { uint32_t a = millis() - lostT; if (a > 5000 && (a - 5000) % 300000UL < 8000) s = findScreen("s_lost"); } else if (!s && backT && millis() - backT < 4000) s = findScreen("s_ok");
   if (otaPct >= 0) { updScreen(otaPct); currentId = "s_upd"; return; }
+  if (!introOn && pinCode[0] && (int32_t)(pinUntil - millis()) > 0) { text3C(T("KOD DO PANELU","PANEL CODE"), W / 2, 10, GRY); textC(pinCode, W / 2, 24, one() ? 1 : 3, AMB); currentId = "s_code"; return; }
   if (testOn()) { testDraw(); currentId = "s_test"; return; }
   if (!s && garSimStep()) { gPark(); currentId = "g_park"; return; }
   if (timeOk) ntAuto();

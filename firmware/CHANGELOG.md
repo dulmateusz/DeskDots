@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1338.001
+- Język na wyświetlaczu zapisuje się od razu po kliknięciu. „Ustawienia ekranów” otwierają się zawsze na pierwszej karcie.
+- Okno z hasłem pokazuje się tylko wtedy, gdy hasło jest naprawdę ustawione. Gdy urządzenie chwilowo nie odpowiada, panel czeka na połączenie.
+- Hasło: przycisk „Wyłącz hasło”, a przy logowaniu „Nie pamiętam hasła” z kodem pokazanym na wyświetlaczu.
+- Spotify: brak muzyki (HTTP 204) nie jest już zgłaszany jako błąd.
+
 ## 26.002812.1307.001
 - Menu: „Czujniki i integracje”.
 

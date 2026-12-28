@@ -58,6 +58,11 @@ void webBegin() {
     char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b;
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", "{\"ok\":true}");
     res->addHeader("Set-Cookie", "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict"); r->send(res); }, nullptr, onBody);
+  // zapomniane hasło: kod widać tylko na wyświetlaczu; bez c = pokaż kod, z c = sprawdź i wyłącz hasło
+  server.on("/api/pinreset", HTTP_POST, [](AsyncWebServerRequest* r) { static uint8_t tries = 0; bool act = pinCode[0] && (int32_t)(pinUntil - millis()) > 0;
+    if (!r->hasParam("c")) { if (cfg.pin.length()) { if (!act) { snprintf(pinCode, sizeof pinCode, "%06u", (unsigned)(esp_random() % 1000000)); tries = 0; pinUntil = millis() + 120000UL; } } r->send(200, "application/json", "{\"ok\":true}"); return; }
+    if (!act || ++tries > 5 || r->getParam("c")->value() != pinCode) { if (tries > 5) pinCode[0] = 0; r->send(403, "application/json", "{\"ok\":false}"); return; }
+    pinCode[0] = 0; cfg.pin = ""; saveSettings(); devLog(1, "System", "Hasło do panelu wyłączone kodem z ekranu"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/logout", HTTP_POST, [](AsyncWebServerRequest* r) { token = ""; r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/log", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", devLogJson()); });
   server.on("/api/log/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); devLogClear(); r->send(200, "application/json", "{\"ok\":true}"); });

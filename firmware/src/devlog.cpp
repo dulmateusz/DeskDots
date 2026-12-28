@@ -14,7 +14,7 @@ void devLog(uint8_t lv, const char* src, const String& msg) {
 }
 static int failIdx(const char* src) { for (int i = 0; i < failN; i++) if (!strcmp(failSrc[i], src)) return i; if (failN < 24) { strlcpy(failSrc[failN], src, 14); failOn[failN] = 0; return failN++; } return -1; }
 void devNetResult(const char* src, int code) {
-  int i = failIdx(src); bool ok = code == 200 || code == 206;
+  int i = failIdx(src); bool ok = code == 200 || code == 204 || code == 206;   // 204 = brak treści, np. w Spotify nic nie gra
   if (!ok) { String m = code < 0 ? String("Brak połączenia z serwerem (") + HTTPClient::errorToString(code) + ", wolna pamięć " + String(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024) + "/" + String(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB)" : code == 401 || code == 403 ? "Odmowa dostępu (HTTP " + String(code) + ") – sprawdź klucz" : "Serwer odpowiedział błędem HTTP " + String(code);
     devLog(2, src, m); if (i >= 0) failOn[i] = 1; }
   else if (i >= 0 && failOn[i]) { failOn[i] = 0; devLog(0, src, "Działa ponownie"); }
