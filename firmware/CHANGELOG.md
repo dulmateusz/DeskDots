@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0017.001
+- Przycisk „Kopiuj” działa także w panelu otwartym przez adres w domowej sieci (http).
+- Pulpit: kafelek Powietrze pokazuje indeks AQI dla wszystkich miejsc z pogody.
+
 ## 26.002912.0012.001
 - Pulpit: kafelek Pogoda znowu pokazuje temperaturę i miasto.
 
