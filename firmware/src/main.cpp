@@ -24,6 +24,7 @@ bool nightActive() {
   return byHours();                                                   // "time" albo brak danych (pogody / czujnika)
 }
 
+volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
   if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, 1000 lx → „Najjaśniej”, płynnie i bez migania
@@ -33,6 +34,7 @@ static void applyBrightness() {
     float k = constrain(log10f(lf + 1) / 3.0f, 0.0f, 1.0f), tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
     b = (int)lroundf(bs); }
+  if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) b = cfg.nightBri;
   if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
   if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu

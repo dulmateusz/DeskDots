@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1054.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1104.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -170,7 +170,7 @@ void notifyShow(const String& title, const String& text);
 void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
 String notifyGuessKind(String s);
 extern bool introOn;          // trwa animacja startu – bez zapytań do sieci, żeby się nie zacinała
-void factoryReset(); void garSimStart(); extern bool ntForce;
+void factoryReset(); extern volatile int briLive; extern uint32_t briLiveAt; void garSimStart(); extern bool ntForce;
 struct PingH { String host; int ms = 0; uint32_t at = 0; }; extern PingH PNG[4]; extern int pngN; void pingLoop();
  extern volatile bool updBusy; extern volatile int otaPct;    // postęp aktualizacji 0–100, -1 = brak
 // YouTube (media.cpp)

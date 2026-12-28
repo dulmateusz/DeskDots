@@ -44,7 +44,7 @@ static String screensJson() {
 static void onBody(AsyncWebServerRequest* r, uint8_t* data, size_t len, size_t idx, size_t total) {
   if (!idx) r->_tempObject = new String(); String* b = (String*)r->_tempObject; b->concat((const char*)data, len);
 }
-static String body(AsyncWebServerRequest* r) { return r->_tempObject ? *(String*)r->_tempObject : String(); }
+static String body(AsyncWebServerRequest* r) { String o; if (r->_tempObject) { String* b = (String*)r->_tempObject; o = std::move(*b); delete b; r->_tempObject = nullptr; } return o; }
 
 void webBegin() {
   auto index = [](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "text/html", WEB_INDEX_GZ, WEB_INDEX_GZ_LEN);
@@ -63,12 +63,12 @@ void webBegin() {
   server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
   server.on("/api/ld/calibrate", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); if (cfg.motion != "ld2410u") { r->send(400, "application/json", "{\"ok\":false}"); return; } ldCalibrate(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/spotify/start", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); String c = d["cid"] | "";
-    if (c.length() < 16) { r->send(400, "application/json", "{\"ok\":false}"); return; } JsonDocument o; o["url"] = spotStart(c); String s; serializeJson(o, s); r->send(200, "application/json", s); });
-  server.on("/api/spotify/code", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); bool ok = spotCode(d["url"] | ""); r->send(ok ? 200 : 400, "application/json", spotStatusJson()); });
+    if (c.length() < 16) { r->send(400, "application/json", "{\"ok\":false}"); return; } JsonDocument o; o["url"] = spotStart(c); String s; serializeJson(o, s); r->send(200, "application/json", s); }, nullptr, onBody);
+  server.on("/api/spotify/code", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); bool ok = spotCode(d["url"] | ""); r->send(ok ? 200 : 400, "application/json", spotStatusJson()); }, nullptr, onBody);
   server.on("/api/spotify/unlink", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); spotUnlink(); r->send(200, "application/json", spotStatusJson()); });
   server.on("/api/spotify/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", spotStatusJson()); });
   server.on("/api/trash/fetch", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
-    bool ok = trashFetchStart(d["loc"].isNull() ? -1 : (int)(d["loc"] | -1)); r->send(ok ? 200 : 409, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); });
+    bool ok = trashFetchStart(d["loc"].isNull() ? -1 : (int)(d["loc"] | -1)); r->send(ok ? 200 : 409, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); }, nullptr, onBody);
   server.on("/api/update/check", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); updBusy = true; ext.updErr = ""; updReq = r->hasParam("install") ? 2 : 1;
     r->send(200, "application/json", String("{\"cur\":\"") + FW_VERSION + "\",\"ver\":\"" + ext.updVer + "\",\"new\":" + (ext.updNew ? "true" : "false") + ",\"err\":\"" + ext.updErr + "\"}"); });
   server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
@@ -104,7 +104,7 @@ void webBegin() {
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
   server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", settingsJson()); });
   server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    bool rs = false; bool ok = applySettingsJson(body(r), rs); displaySetBrightness(cfg.bri); dataRefreshNow();
+    bool rs = false; bool ok = applySettingsJson(body(r), rs); briLive = -1; dataRefreshNow();
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     previewId = r->hasParam("id") ? r->getParam("id")->value() : ""; previewUntil = millis() + 30000; r->send(200, "application/json", "{\"ok\":true}"); });
@@ -124,6 +124,7 @@ void webBegin() {
   server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
+  server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 3, 100); r->send(204); });
   server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });

@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1104.001
+- Spotify: naprawione łączenie konta (urządzenie nie odbierało Client ID i kodu logowania). Ten sam błąd usunięty przy pobieraniu wywozu śmieci po adresie.
+- Jasność zmienia się na wyświetlaczu na żywo podczas przesuwania suwaka.
+- Mniejsze zużycie pamięci przy zapisie ustawień.
+
 ## 26.002812.1054.001
 - Moduł garażowy: „Symuluj wjazd” i podgląd komunikatów działają na wyświetlaczu (wcześniej tylko w demo).
 - Nowy ekran „Internet (ping)” – do 4 adresów z czasem odpowiedzi.
