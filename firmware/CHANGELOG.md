@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1026.001
+- Start: bez przypomnień „do ustawienia” (np. o haśle) – pasek stanu pokazuje tylko problemy urządzenia; wyczyszczenie dziennika kasuje też stary błąd z paska.
+- Spotify: łączenie konta nie blokuje już panelu i pokazuje przyczynę błędu; okno logowania nie jest blokowane przez przeglądarkę, wpisane dane nie znikają, krótsza instrukcja.
+- Ustawienia → Aktualizacja: jedna czytelna karta – stan wersji, przycisk „Zainstaluj”, gdy jest nowa, postęp instalacji i zrozumiały opis błędu. Instalacja z pliku i adres źródła są zwinięte. Informacja o nowej wersji także na Start.
+
 ## 26.002812.1004.001
 - Czujnik położenia i gestów nie wyłącza się już po zapisaniu ustawień albo ponownym szukaniu czujników.
 - Połączenia szyfrowane (NBP, giełda i inne) używają pamięci PSRAM – koniec losowych błędów „connection refused”; po błędzie pogoda, powietrze i kursy ponawiane są po minucie.

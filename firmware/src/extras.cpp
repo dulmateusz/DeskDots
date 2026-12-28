@@ -46,9 +46,9 @@ void updCheckNow(bool install) {
   histSave();
   t_httpUpdate_return r = ext.updUrl.startsWith("https") ? httpUpdate.update(s2, ext.updUrl) : httpUpdate.update(plain, ext.updUrl);
   otaPct = -1; if (r == HTTP_UPDATE_FAILED) ext.updErr = httpUpdate.getLastErrorString(); }
-volatile int updReq = 0;   // 1 = sprawdź, 2 = sprawdź i zainstaluj (z panelu)
+volatile bool updBusy = false; volatile int updReq = 0;   // 1 = sprawdź, 2 = sprawdź i zainstaluj (z panelu)
 void extrasLoop() {
-  if (updReq && WiFi.status() == WL_CONNECTED) { int r = updReq; updReq = 0; updCheckNow(r == 2); return; }
+  if (updReq && WiFi.status() == WL_CONNECTED) { int r = updReq; updReq = 0; updCheckNow(r == 2); updBusy = false; return; }
   static uint32_t tN = 0, tB = 0, tA = 0, tU = 0; uint32_t m = millis(); if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
   time_t s = time(nullptr); struct tm a; localtime_r(&s, &a);
   if ((onScr("d_names") || onScr("x_main") || onScr("x_family")) && ext.namesDay != a.tm_yday && (!tN || m - tN > 600000UL)) { tN = m; names(); return; }

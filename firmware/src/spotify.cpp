@@ -44,17 +44,19 @@ String spotStart(const String& clientId) {   // zwraca adres logowania do Spotif
   return "https://accounts.spotify.com/authorize?client_id=" + urlE(cid) + "&response_type=code&redirect_uri=" + urlE(REDIR) +
     "&code_challenge_method=S256&code_challenge=" + b64url(h, 32) + "&scope=" + urlE("user-read-currently-playing user-read-playback-state"); }
 
+static String pend; static volatile bool pendB = false;   // wymiana kodu na token – w pętli głównej, nie w serwerze WWW
 static bool tokenReq(const String& body) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://accounts.spotify.com/api/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded"); h.setTimeout(10000);
   h.useHTTP10(true); int c = h.POST(body); bool ok = false;
   if (c == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { accTok = d["access_token"] | ""; String r = d["refresh_token"] | ""; if (r.length()) refresh = r;
       accUntil = millis() + ((int)(d["expires_in"] | 3600) - 60) * 1000UL; ok = accTok.length() > 0; if (ok) saveCreds(); } }
-  else { spot.err = "SPOTIFY " + String(c); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie
+  else { JsonDocument e; String m; if (c > 0 && !deserializeJson(e, h.getStream())) m = e["error_description"] | (const char*)(e["error"] | "");
+    spot.err = c < 0 ? String("CONN") : m.length() ? m : "HTTP " + String(c); devLog(2, "Spotify", "Logowanie: " + spot.err); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie
   h.end(); return ok; }
 bool spotCode(String urlOrCode) {            // adres z paska przeglądarki albo sam kod
   int p = urlOrCode.indexOf("code="); String code = p >= 0 ? urlOrCode.substring(p + 5) : urlOrCode; int e = code.indexOf('&'); if (e >= 0) code = code.substring(0, e); code.trim();
   if (!code.length() || !cid.length()) loadCreds(); if (!code.length() || !cid.length()) return false;
-  return tokenReq("grant_type=authorization_code&code=" + urlE(code) + "&redirect_uri=" + urlE(REDIR) + "&client_id=" + urlE(cid) + "&code_verifier=" + verifier); }
+  spot.err = ""; pend = "grant_type=authorization_code&code=" + urlE(code) + "&redirect_uri=" + urlE(REDIR) + "&client_id=" + urlE(cid) + "&code_verifier=" + verifier; pendB = true; return true; }
 void spotUnlink() { refresh = ""; accTok = ""; saveCreds(); spot = Spot(); }
 
 // ---- okładka: JPEG 64×64 → spot.art (RGB888) ----
@@ -85,8 +87,10 @@ static void poll() {
   else if (c == 401) accUntil = 0; else spot.err = "SPOTIFY " + String(c);
   h.end(); }
 void spotLoop() {
-  static uint32_t last = 0; if (WiFi.status() != WL_CONNECTED || !spotLinked()) return;
+  static uint32_t last = 0; if (WiFi.status() != WL_CONNECTED) return;
+  if (pendB) { if (tokenReq(pend)) { devLog(0, "Spotify", "Połączono z kontem"); poll(); last = millis(); } pend = ""; pendB = false; return; }
+  if (!spotLinked()) return;
   JsonDocument x; deserializeJson(x, cfg.extra); bool want = ("," + cfg.on + ",").indexOf(",m_spot,") >= 0 || (x["spAuto"] | true);
   if (!want) return; uint32_t every = spot.playing ? 5000 : 20000; if (last && millis() - last < every) return; last = millis(); poll(); }
-String spotStatusJson() { JsonDocument d; d["linked"] = spotLinked(); d["cid"] = cid.length() ? cid.substring(0, 6) + "…" : ""; d["playing"] = spot.playing; d["title"] = spot.title; d["artist"] = spot.artist; d["err"] = spot.err;
+String spotStatusJson() { JsonDocument d; d["linked"] = spotLinked(); d["busy"] = (bool)pendB; d["cid"] = cid.length() ? cid.substring(0, 6) + "…" : ""; d["playing"] = spot.playing; d["title"] = spot.title; d["artist"] = spot.artist; d["err"] = spot.err;
   String s; serializeJson(d, s); return s; }

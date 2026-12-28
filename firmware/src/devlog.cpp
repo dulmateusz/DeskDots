@@ -28,4 +28,4 @@ String devLogJson() {
   JsonArray f = d["failing"].to<JsonArray>(); for (int i = 0; i < failN; i++) if (failOn[i]) f.add(failSrc[i]);
   String s; serializeJson(d, s); return s;
 }
-void devLogClear() { Ln = 0; Lh = 0; Lseq++; }
+void devLogClear() { for (int i = 0; i < failN; i++) failOn[i] = 0; Ln = 0; Lh = 0; Lseq++; }

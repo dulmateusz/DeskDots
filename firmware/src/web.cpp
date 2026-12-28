@@ -26,6 +26,7 @@ static String statusJson() {
   d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; }
   d["wx"] = wx.ok; d["temp"] = wx.t; d["air"] = air.ok; d["fx"] = fx.ok;
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
+  { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
   d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
   d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
   String s; serializeJson(d, s); return s;
@@ -66,7 +67,7 @@ void webBegin() {
   server.on("/api/spotify/status", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", spotStatusJson()); });
   server.on("/api/trash/fetch", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
     bool ok = trashFetchStart(d["loc"].isNull() ? -1 : (int)(d["loc"] | -1)); r->send(ok ? 200 : 409, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); });
-  server.on("/api/update/check", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); updReq = r->hasParam("install") ? 2 : 1;
+  server.on("/api/update/check", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); updBusy = true; ext.updErr = ""; updReq = r->hasParam("install") ? 2 : 1;
     r->send(200, "application/json", String("{\"cur\":\"") + FW_VERSION + "\",\"ver\":\"" + ext.updVer + "\",\"new\":" + (ext.updNew ? "true" : "false") + ",\"err\":\"" + ext.updErr + "\"}"); });
   server.on("/api/cal/list", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String o = "[";
     for (int i = 0; i < calN; i++) { time_t s = (time_t)calEv[i].dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); String n = calEv[i].o; n.replace("\"", "'");
