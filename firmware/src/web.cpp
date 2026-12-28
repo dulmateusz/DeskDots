@@ -24,7 +24,7 @@ static String statusJson() {
   JsonDocument d; d["name"] = FW_NAME; d["ver"] = FW_VERSION; d["mode"] = netState == NS_AP ? "ap" : netState == NS_OK ? "sta" : "connecting";
   d["ssid"] = WiFi.SSID(); d["ip"] = WiFi.localIP().toString(); d["ap"] = apSsid; d["rssi"] = WiFi.RSSI(); d["host"] = cfg.host;
   d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["screen"] = currentId; d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
-  struct tm t; if (ts.synced && getLocalTime(&t, 0)) { char b[20]; strftime(b, 20, "%Y-%m-%d %H:%M:%S", &t); d["time"] = b; }
+  struct tm t; if (ts.synced && nowTm(&t)) { char b[20]; strftime(b, 20, "%Y-%m-%d %H:%M:%S", &t); d["time"] = b; }
   d["sync"] = ts.synced; d["syncAgo"] = ts.synced ? (long)(time(nullptr) - ts.last) : -1; d["ntp"] = cfg.ntp; d["tzName"] = cfg.tzName;
   d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; }
   d["wx"] = wx.ok; d["temp"] = wx.t; d["air"] = air.ok; d["fx"] = fx.ok;

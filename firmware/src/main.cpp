@@ -10,7 +10,7 @@ void webLoop();
 bool nightActive() {
   if (!cfg.night) return false;
   if (cfg.autoBri && !isnan(sens.lux)) return false;                 // jasność z czujnika światła sama przyciemnia w nocy
-  struct tm t; bool tOk = ts.synced && getLocalTime(&t, 0);
+  struct tm t; bool tOk = ts.synced && nowTm(&t);
   static uint32_t rev = 0xFFFFFFFF; static String mode = "auto"; static float dark = 5;
   if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mode = x["nightMode"] | "auto"; dark = x["tslDark"] | 5.0f; }
   auto byHours = [&]() { if (!tOk) return false; int h = t.tm_hour; return cfg.nightFrom > cfg.nightTo ? (h >= cfg.nightFrom || h < cfg.nightTo) : (h >= cfg.nightFrom && h < cfg.nightTo); };

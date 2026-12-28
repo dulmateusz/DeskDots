@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1707.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1726.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -119,6 +119,8 @@ struct TimeState { bool synced = false; time_t last = 0; uint32_t count = 0; };
 extern TimeState ts;
 void timeBegin();              // NTP + strefa z ustawień
 void timeSyncNow();
+// getLocalTime(&t, 0) z rdzenia Arduino czasem zwraca false, gdy akurat przeskoczy milisekunda – stąd pojedyncze jasne klatki w czuwaniu
+inline bool nowTm(struct tm* t) { time_t n = time(nullptr); localtime_r(&n, t); return n > 1600000000; }
 // ---------- czujniki ----------
 struct Sensors {
   bool sht = false, bh = false, scd = false, mot = false;   // co wykryto / skonfigurowano
@@ -190,8 +192,14 @@ inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ?
 // UniFi Network – oficjalne Integration API (klucz z panelu, zostaje w urządzeniu)
 struct UniAp { String name, model, id; bool on = false; int cl = 0; };
 struct UniDev { String n, m, id; char t = 'o'; bool on = false; };   // t: g brama, s przełącznik, a punkt dostępowy, o inne
+// szczegóły pobierane co 5 min, tylko gdy włączony jest ekran, który ich potrzebuje
+struct UniRad { float f = 0; int ch = 0, w = 0; float rt = -1; };   // pasmo GHz, kanał, szerokość MHz, powtórzone transmisje %
+struct UniDet { String n; char t = 'o'; bool on = false, upd = false; int cpu = -1, mem = -1, cl = 0; long upt = 0; uint8_t pn = 0, pf[52] = {0}; uint16_t sp[52] = {0}; UniRad r[4]; int rn = 0; };   // pf: 1 = podłączony, 2 = zasila PoE
+struct UniSe { String n; char k = 'm'; bool on = false; float t = NAN; int h = -1, bat = -1; time_t at = 0; };   // k: d drzwi/okno, l zalanie, t temperatura, m ruch
+struct UniMore { UniDet d[8]; int n = 0; uint32_t at = 0; bool wk = false; uint16_t wl[7] = {0}, wd[7] = {0}; long wDay = 0; uint32_t wAt = 0; UniSe se[6]; int sn = 0, seCode = 0; String nvr; int nvrCode = 0; uint32_t pAt = 0; };   // wl opóźnienie, wd minuty przerw; ostatni = dziś (wDay)
+extern UniMore umore;
 struct UniCl { String n, via; bool wifi = false; time_t at = 0; };
-struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[8]; UniDev dl[40]; int dlN = 0; UniCl rec[5]; int recN = 0; String who[6]; bool home[6] = {false}; int whoN = 0;
+struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, guest = 0, vpn = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[8]; UniDev dl[40]; int dlN = 0; UniCl rec[5]; int recN = 0; String who[6]; bool home[6] = {false}; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
 extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn

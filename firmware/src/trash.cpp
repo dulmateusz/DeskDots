@@ -131,7 +131,7 @@ void trashLoop() {   // wyniki z zadania + odświeżanie raz w tygodniu (gmina p
   if (cfg.on.indexOf("h_trash") < 0 && cfg.on.indexOf("x_") < 0) return;
   JsonDocument x; deserializeJson(x, cfg.extra); if (!(x["trashAuto"] | true)) return;
   // co poniedziałek po 3:00; gdy brak terminów – 2 min po starcie. Zapisujemy tylko terminy Twoich adresów, nie cały plik.
-  struct tm lt; if (!getLocalTime(&lt, 0)) return; long day = time(nullptr) / 86400; static long doneDay = -1; uint32_t m = millis();
+  struct tm lt; if (!nowTm(&lt)) return; long day = time(nullptr) / 86400; static long doneDay = -1; uint32_t m = millis();
   bool monday = lt.tm_wday == 1 && lt.tm_hour >= 3 && doneDay != day && (!lastTry || m - lastTry > 3600000UL);
   bool empty = !trN && m > 120000UL && (!lastTry || m - lastTry > 6UL * 3600000UL);
   if (!monday && !empty) return; lastTry = m; if (monday) doneDay = day; trashFetchStart(-1); }

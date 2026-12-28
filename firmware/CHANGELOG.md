@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1726.001
+- Czuwanie: koniec z pojedynczymi jasnymi mignięciami (odczyt godziny czasem się nie udawał i na jedną klatkę wracał zwykły ekran).
+- UniFi: 10 nowych ekranów – Centrum sieci i Sprzęt w skrócie (kilka informacji naraz), Internet teraz, Łącze z 7 dni, Porty switcha, Jakość WiFi, Stan sprzętu, Skąd są urządzenia, Czujniki Protect, Rejestrator. Szczegóły pobierane tylko dla włączonych ekranów.
+- Aktualizacja: 4 nowe wyglądy – Logo, Fala, Rakieta, Wąż.
+- Panel: napis DESKDOTS z kropek, taki sam jak na wyświetlaczu przy starcie.
+
 ## 26.002812.1707.001
 - Czuwanie: godziny z dokładnością do minuty i dwa nowe ekrany – Księżyc (prawdziwa faza) i Świeczka. Razem 10.
 - Ekran aktualizacji „Pasek”: numer instalowanej wersji pod napisem. Wszystkie wyglądy pokazują teraz numer nowej wersji, a nie obecnej.

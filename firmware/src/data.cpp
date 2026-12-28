@@ -87,7 +87,7 @@ static void fetchStop(const String& first, Deps& deps) {
     if (railDeps(stn, deps)) { deps.ok = true; deps.note = ""; deps.updated = millis(); } else { deps.ok = false; deps.n = 0; deps.note = "rozklad"; } return; }
   JsonDocument f; JsonObject fd = f["departures"].add<JsonObject>(); fd["routeShortName"] = true; fd["headsign"] = true; fd["estimatedTime"] = true; fd["status"] = true; fd["delayInSeconds"] = true;
   bool gdy = first.indexOf("ZKM Gdynia") >= 0; deps.n = 0;
-  if (gdy) { struct tm lt; getLocalTime(&lt, 0); int nowM = lt.tm_hour * 60 + lt.tm_min; JsonDocument g; JsonObject gd = g["delay"].add<JsonObject>(); gd["routeId"] = true; gd["headsign"] = true; gd["estimatedTime"] = true; gd["status"] = true;
+  if (gdy) { struct tm lt; nowTm(&lt); int nowM = lt.tm_hour * 60 + lt.tm_min; JsonDocument g; JsonObject gd = g["delay"].add<JsonObject>(); gd["routeId"] = true; gd["headsign"] = true; gd["estimatedTime"] = true; gd["status"] = true;
     int c2 = 0; while (ids.length() && c2 < 6) { int c = ids.indexOf(','); String id = ids.substring(0, c); ids = ids.substring(c + 1); if (!id.length()) continue; c2++;
       JsonDocument doc; if (!getJson("https://api.zdiz.gdynia.pl/pt/delays?stopId=" + id, doc, &g)) continue;
       for (JsonObject o : doc["delay"].as<JsonArray>()) { if (deps.n >= 12) break; const char* et = o["estimatedTime"] | ""; if (strlen(et) < 5) continue;

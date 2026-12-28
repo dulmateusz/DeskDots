@@ -157,7 +157,7 @@ void sensorsLoop() {
       if (ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); } } }
   if (sens.ina) { static uint32_t tI = 0, low = 0, lowMsg = 0; if (m - tI >= 1000) { float dt = tI ? (m - tI) / 3600000.0f : 0; tI = m;
       sens.cur = ina.readCurrent() / 1000.0f; sens.vbus = ina.readBusVoltage() / 1000.0f; sens.pw = ina.readPower() / 1000.0f;
-      struct tm t; if (ts.synced && getLocalTime(&t, 0)) { if (sens.whYday != t.tm_yday) { sens.whYday = t.tm_yday; sens.whDay = 0; } }
+      struct tm t; if (ts.synced && nowTm(&t)) { if (sens.whYday != t.tm_yday) { sens.whYday = t.tm_yday; sens.whDay = 0; } }
       if (!isnan(sens.pw)) sens.whDay += sens.pw * dt;
       if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
           notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", "INA260", true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
