@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1944.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.2003.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -114,7 +114,7 @@ extern Mkt* mktP;
  void finLoop(); float portfolioValue(float* dayChg);
 // samoloty nad domem: adsb.lol (bez klucza)
 struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
-struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; };
+struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie
 extern Planes planes; void planesLoop();
 String onList();   // ",ekrany w rotacji,ekran z podglądu,"
 struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk

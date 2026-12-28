@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.2003.001
+- Ekrany: grupa „Odjazdy” nazywa się „Komunikacja”, a samoloty mają własną grupę z 8 nowymi ekranami: Powiadomienia (tylko gdy leci samolot), Gdzie patrzeć, Trasa lotu, Jaki to samolot, Przelot z banerem, Przekrój nieba, Najbliżej/najwyżej/najszybciej, Ile samolotów dziś.
+- Dojazd do pracy: przełącznik „Tylko w wybranych godzinach” – wyłączony pokazuje ekran cały dzień.
+- Przejścia: 6 spokojnych (powolne przenikanie, przez czerń, delikatny wjazd, miękka kurtyna, mgła, miękkie koło), losowe spokojne i tempo przejścia.
+- Ustawienia: „Kondycja urządzenia” w osobnej zakładce, ustawienia montażu paneli pod liczbą paneli.
+- Panel: TomTom ma własną kartę w Czujnikach i integracjach; w Pogodzie najpierw Miejsca, potem Powiadomienia.
+
 ## 26.002812.1944.001
 - Ekran „Wersja”: cały numer w jednej linii tą samą czcionką. „Stan połączenia”: ikona WiFi wyśrodkowana w pionie.
 

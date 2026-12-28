@@ -35,7 +35,7 @@ static void fetchCommute(bool all) {   // all = sprawdzenie z panelu albo podglÄ
   String home = x["comHome"] | ""; if (!home.length()) home = String((const char*)(x["trashStreet"] | "")) + " " + String((const char*)(x["trashNo"] | "")) + ", " + (String((const char*)(x["trashCity"] | "gdansk")) == "gdynia" ? "Gdynia" : "GdaÅ„sk");
   String key = ttKey(); struct tm lt; nowTm(&lt); comN = 0;
   for (JsonObject p : c.as<JsonArray>()) { if (comN >= 4) break; Commute& m = COM[comN]; String nm = p["n"] | ""; if (!nm.length()) continue;
-    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; m.from = p["from"] | 6; m.till = p["till"] | 9; m.wd = p["wd"] | false; comN++;
+    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; m.from = p["from"] | 6; m.till = p["till"] | 9; if (p["ad"] | false) m.from = m.till = 0; m.wd = p["wd"] | false; comN++;
     bool inWin = comActive(m);
     if (oldN != nm) m.ok = false; m.active = inWin;
     if (!key.length() || (!inWin && !all)) continue; String to = p["to"] | ""; JsonObject o = ra.add<JsonObject>(); o["n"] = nm; lastCode = 0;

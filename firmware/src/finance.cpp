@@ -98,18 +98,18 @@ static float brg(float la1, float lo1, float la2, float lo2) { float r = PI / 18
   float b = atan2f(y, x) / r; return b < 0 ? b + 360 : b; }
 // trasa lotu z adsbdb.com – tylko gdy pasuje do położenia samolotu (baza bywa nieaktualna)
 static void route(Plane& p, float la, float lo) {
-  static String lastCs, lastRt; if (p.cs == lastCs) { p.route = lastRt; return; } lastCs = p.cs; lastRt = "";
+  static String lastCs, lastRt; static float o1 = 0, o2 = 0, t1 = 0, t2 = 0; auto prog = [&]() { float a = hav(o1, o2, la, lo), b = hav(la, lo, t1, t2); planes.prog = a + b > 1 ? a / (a + b) : -1; }; if (p.cs == lastCs) { p.route = lastRt; if (lastRt.length()) prog(); return; } lastCs = p.cs; lastRt = ""; planes.prog = -1;
   JsonDocument f; JsonObject fr = f["response"]["flightroute"].to<JsonObject>(); for (const char* e : {"origin","destination"}) { fr[e]["iata_code"] = true; fr[e]["municipality"] = true; fr[e]["latitude"] = true; fr[e]["longitude"] = true; }
   fr["airline"]["name"] = true; JsonDocument d; if (!getDoc("https://api.adsbdb.com/v0/callsign/" + p.cs, d, &f)) return;
   JsonObject o = d["response"]["flightroute"]["origin"], t = d["response"]["flightroute"]["destination"]; if (o.isNull() || t.isNull()) return;
   float od = hav(o["latitude"], o["longitude"], t["latitude"], t["longitude"]), a = hav(o["latitude"], o["longitude"], la, lo), b = hav(la, lo, t["latitude"], t["longitude"]);
   if (a + b > od * 1.15f + 150) return;   // samolot nie leży po drodze – trasa w bazie jest nieaktualna
   String c1 = o["municipality"] | "", c2 = t["municipality"] | ""; lastRt = String((const char*)(o["iata_code"] | "")) + "-" + String((const char*)(t["iata_code"] | "")) + "|" + c1 + " - " + c2 + "|" + String((const char*)(d["response"]["flightroute"]["airline"]["name"] | ""));
-  lastRt.toUpperCase(); p.route = lastRt;
+  lastRt.toUpperCase(); p.route = lastRt; o1 = o["latitude"]; o2 = o["longitude"]; t1 = t["latitude"]; t2 = t["longitude"]; prog();
 }
 void planesLoop() {
   static uint32_t last = 0; uint32_t m = millis(); String on = onList();
-  if (on.indexOf(",t_pla") < 0 && on.indexOf(",t_plr") < 0) return; if (last && m - last < (standbyActive() ? 600000UL : 30000UL)) return; last = m;
+  if (on.indexOf(",t_pl") < 0) return; if (last && m - last < (standbyActive() ? 600000UL : 30000UL)) return; last = m;
   JsonDocument& X = XF(); int r = X["plR"] | 15; r = constrain(r, 3, 100); String url = X["plUrl"] | ""; bool local = url.length() > 0;
   JsonDocument f; JsonObject a = f[local ? "aircraft" : "ac"].add<JsonObject>(); for (const char* k : {"flight","t","r","alt_baro","gs","track","lat","lon"}) a[k] = true;
   JsonDocument d; bool ok;
@@ -122,6 +122,8 @@ void planesLoop() {
     int alt = o["alt_baro"]; if (alt < 300) continue; float la = o["lat"], lo = o["lon"]; Plane p; p.dist = hav(cfg.lat, cfg.lon, la, lo); if (p.dist > r) continue;
     p.cs = o["flight"] | ""; p.cs.trim(); p.type = o["t"] | ""; p.reg = o["r"] | ""; if (!p.cs.length()) p.cs = p.reg.length() ? p.reg : String("?");
     p.alt = lroundf(alt * 0.3048f); p.spd = lroundf((o["gs"] | 0.0f) * 1.852f); p.trk = lroundf(o["track"] | 0.0f); p.brg = brg(cfg.lat, cfg.lon, la, lo);
+    { static uint32_t* seen = nullptr; if (!seen) seen = psArr<uint32_t>(600); struct tm z; if (nowTm(&z)) { if (planes.day != z.tm_yday) { planes.day = z.tm_yday; planes.today = 0; memset(planes.hr, 0, sizeof planes.hr); }
+        uint32_t h = 5381; for (char c : p.cs) h = h * 33 + c; bool k = false; for (int i = 0; i < min(planes.today, 600) && !k; i++) k = seen[i] == h; if (!k) { if (planes.today < 600) seen[planes.today] = h; planes.today++; planes.hr[z.tm_hour]++; } } }
     if (n == 8 && p.dist >= best[7].dist) continue; int k = n < 8 ? n++ : 7; best[k] = p; if (k == 0 || p.dist < best[0].dist) { bla = la; blo = lo; }
     for (int i = k; i > 0 && best[i].dist < best[i - 1].dist; i--) { Plane tmp = best[i]; best[i] = best[i - 1]; best[i - 1] = tmp; } }
   if (n && best[0].cs != "?") route(best[0], bla, blo);
