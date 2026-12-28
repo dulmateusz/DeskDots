@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1120.001
+- Ekrany: osobne grupy „Czujniki” i „Dom”.
+- Jasność automatyczna reaguje od razu: czujnik światła odczytywany co 0,2 s zamiast co 5 s i bez zatrzymywania obrazu.
+- Czujnik światła TSL2591 nie jest już podpisany jako BH1750; jedna karta światła zamiast dwóch.
+- Karta SHT40 / SHT45 pokazuje własny odczyt (wcześniej z BME688). Główna temperatura domyślnie z SHT; wybór czujnika działa poprawnie.
+
 ## 26.002812.1104.001
 - Spotify: naprawione łączenie konta (urządzenie nie odbierało Client ID i kodu logowania). Ten sam błąd usunięty przy pobieraniu wywozu śmieci po adresie.
 - Jasność zmienia się na wyświetlaczu na żywo podczas przesuwania suwaka.

@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1104.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1120.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -127,7 +127,7 @@ struct Sensors {
   bool present = false; uint32_t lastMove = 0;
   int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false;
   int ldCal = -1; uint32_t ldCalStart = 0; uint8_t ldMaxM[9] = {0}, ldMaxS[9] = {0};   // kalibracja: -1 brak, 0–99 w toku (%), 100 gotowe   // LD2410C przez UART: cm, energia 0–100, 0=pusto 1=ruch 2=bezruch 3=oba
-  float scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
+  float shtT = NAN, shtH = NAN, scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
   int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła
   float ax = NAN, ay = NAN, az = NAN; int prox = -1; String gest; uint32_t gestAt = 0, tapAt = 0;   // LIS3DH [m/s²], APDS9960
   bool ina = false; float pw = NAN, vbus = NAN, cur = NAN; double whDay = 0; int whYday = -1;   // INA260 – pobór prądu (włączany w panelu)

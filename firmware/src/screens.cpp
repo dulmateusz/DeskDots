@@ -358,14 +358,14 @@ static void wFeel() {
 static void noSensor(const char* pl, const char* en) { textC(T("BRAK CZUJNIKA","NO SENSOR"), W / 2, 18, 1, GRY); text3C(T(pl, en), W / 2, 32, SOFT); text3C(T("PANEL > CZUJNIKI","PANEL > SENSORS"), W / 2, 44, SOFT); }
 static void houseI(int cx, int cy, RGB c) { for (int i = 0; i < 9; i++) rect(cx - i, cy - 9 + i, 2 * i + 1, 1, c); rect(cx - 7, cy, 15, 9, c); rect(cx - 2, cy + 3, 4, 6, BLK); }
 static void hTemp() {
-  if (isnan(sens.t)) { noSensor("SHT40 / SCD40 / HA","SHT40 / SCD40 / HA"); return; }
+  if (isnan(sens.t)) { noSensor("SHT45 / SCD40 / HA","SHT45 / SCD40 / HA"); return; }
   String v = String(sens.t, 1) + "\xC2\xB0";
   if (one()) { text3C(T("W DOMU","INDOOR"), 32, 3, GRY); textC(v, 32, 16, 2, WARM); if (!isnan(sens.h)) text3C(String((int)sens.h) + " %", 32, 44, CY); return; }
   houseI(24, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
   if (wx.ok && W > 128) text3C(T("NA ZEWNĄTRZ ","OUTSIDE ") + deg(WX[0].t), RF(), 56, SOFT);
 }
 static void hHum() {
-  if (isnan(sens.h)) { noSensor("SHT40 / SCD40","SHT40 / SCD40"); return; } int h = lroundf(sens.h);
+  if (isnan(sens.h)) { noSensor("SHT45 / SCD40","SHT45 / SCD40"); return; } int h = lroundf(sens.h);
   RGB c = h < 35 ? YEL : h > 60 ? BLU : GRN; String st = h < 35 ? T("SUCHO","DRY") : h > 60 ? T("WILGOTNO","HUMID") : "OK";
   textC(String(h) + "%", W / 2, 10, one() ? 2 : 3, c); text3C(T("WILGOTNOŚĆ ","HUMIDITY ") + st, W / 2, 42, GRY);
   int bw = W - 16; rect(8, 54, bw, 3, DIM); rect(8, 54, bw * h / 100, 3, c);
@@ -376,7 +376,7 @@ static void hCo2() {
   textC(String(v), W / 2, 8, one() ? 2 : 3, c); text3C("CO2 PPM", W / 2, 36, GRY); textC(st, W / 2, 48, 1, c);
 }
 static void hLight() {
-  if (isnan(sens.lux)) { noSensor("BH1750","BH1750"); return; }
+  if (isnan(sens.lux)) { noSensor("TSL2591","TSL2591"); return; }
   textC(String((int)sens.lux), W / 2, 8, one() ? 2 : 3, YEL); text3C("LUX", W / 2, 36, GRY);
   text3C(cfg.autoBri ? T("AUTO JASNOŚĆ WŁ.","AUTO BRIGHTNESS ON") : T("AUTO JASNOŚĆ WYŁ.","AUTO BRIGHTNESS OFF"), W / 2, 50, cfg.autoBri ? GRN : DIM);
 }
@@ -790,7 +790,7 @@ static void hRadar() {
 #include "screens_tz.inc"
 #include "screens_extra.inc"
 #include "screens_gar.inc"
-const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"home","Dom i czujniki","Home & sensors"},{"gar","Garaż","Garage"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"car","Motoryzacja","Car"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Odjazdy","Departures"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
+const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"sens","Czujniki","Sensors"},{"home","Dom","Home"},{"gar","Garaż","Garage"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"car","Motoryzacja","Car"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Odjazdy","Departures"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
 const int GROUP_COUNT = sizeof(GROUPS) / sizeof(GROUPS[0]);
 const Screen SCREENS[] = {
   {"c_big","clk","Duże cyfry","Large digits",cBig},{"c_bar","clk","Z paskiem sekund","Seconds bar",cBar},{"c_sec","clk","Z sekundami","With seconds",cSec},
@@ -804,9 +804,9 @@ const Screen SCREENS[] = {
   {"w_hum","wx","Wilgotność i ciśnienie","Humidity & pressure",wHum},{"w_air","wx","Jakość powietrza","Air quality",wAir},{"w_sun","wx","Wschód i zachód","Sunrise & sunset",wSun},
   {"w_feel","wx","Odczuwalna i UV","Feels like & UV",wFeel},{"w_multi","wx","Kilka miejsc naraz","Several places",wMulti},
   {"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_dress","wx","Jak się ubrać","What to wear",wDress},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_snow","wx","Śnieg","Snow",wSnow},
-  {"h_temp","home","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","home","Wilgotność w domu","Indoor humidity",hHum},
-  {"h_co2","home","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","home","Światło","Light",hLight},
-  {"h_desk","home","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","home","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","home","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_radar","home","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Wywóz śmieci","Waste collection",hTrash},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","media","Spotify – teraz gra","Spotify – now playing",mSpot},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
+  {"h_temp","sens","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","sens","Wilgotność w domu","Indoor humidity",hHum},
+  {"h_co2","sens","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","sens","Światło","Light",hLight},
+  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_ha","home","Home Assistant","Home Assistant",hHa},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_heat","home","Ogrzewanie","Heating",hHeat},{"h_lights","home","Światła","Lights",hLights},{"h_doors","home","Drzwi i okna","Doors & windows",hDoors},{"h_alarm","home","Alarm","Alarm",hAlarm},{"h_vac","home","Odkurzacz","Vacuum",hVac},{"h_solar","home","Fotowoltaika","Solar",hSolar},{"h_power","home","Prąd w domu","Power now",hPower},{"h_trash","home","Wywóz śmieci","Waste collection",hTrash},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"h_shop","home","Lista zakupów","Shopping list",hShop},{"h_chores","home","Obowiązki domowe","Chores",hChores},{"m_spot","media","Spotify – teraz gra","Spotify – now playing",mSpot},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tt","media","TikTok – obserwujący","TikTok – followers",mTt},{"m_ig","media","Instagram – obserwujący","Instagram – followers",mIg},{"m_x","media","X – obserwujący","X – followers",mX},{"m_li","media","LinkedIn","LinkedIn",mLi},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
   {"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
   {"a_srv","car","Serwis auta","Car service",aSrv},{"a_ins","car","Ubezpieczenie","Insurance",aIns},{"a_insp","car","Przegląd techniczny","Inspection",aInsp},{"a_oil","car","Wymiana oleju","Oil change",aOil},
   {"a_km","car","Przebieg","Mileage",aKm},{"a_swap","car","Zmiana opon","Tyre change",aSwap},{"a_wash","car","Pogoda na myjnię","Car wash weather",aWash},{"a_frost","car","Szron na szybach","Frost on windows",aFrost},{"a_vign","car","Winiety","Vignettes",aVign},

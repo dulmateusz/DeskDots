@@ -35,27 +35,34 @@ void sensorsBegin() {
   else if (sens.mot) pinMode(cfg.motionPin, INPUT_PULLDOWN);
   sens.lastMove = millis(); sens.present = true;
 }
+// TSL2591 mierzy bez przerwy, a tu tylko odczytujemy gotowy wynik – biblioteka czekałaby ok. 0,25 s przy każdym pomiarze i zacinała obraz
+static struct { bool autoGain = true, use = true; int ms = 200, mul = 100; uint32_t rev = 0xFFFFFFFF, skip = 0; } tc;
 static void tslSetup() {
   JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto"; int ms = x["tslTime"] | 200;
   tsl.setGain(!strcmp(gn, "low") ? TSL2591_GAIN_LOW : !strcmp(gn, "high") ? TSL2591_GAIN_HIGH : !strcmp(gn, "max") ? TSL2591_GAIN_MAX : TSL2591_GAIN_MED);
-  tsl.setTiming(ms <= 100 ? TSL2591_INTEGRATIONTIME_100MS : ms <= 200 ? TSL2591_INTEGRATIONTIME_200MS : ms <= 300 ? TSL2591_INTEGRATIONTIME_300MS : ms <= 400 ? TSL2591_INTEGRATIONTIME_400MS : TSL2591_INTEGRATIONTIME_500MS);
+  tsl.setTiming(ms <= 100 ? TSL2591_INTEGRATIONTIME_100MS : ms <= 200 ? TSL2591_INTEGRATIONTIME_200MS : ms <= 300 ? TSL2591_INTEGRATIONTIME_300MS : ms <= 400 ? TSL2591_INTEGRATIONTIME_400MS : ms <= 500 ? TSL2591_INTEGRATIONTIME_500MS : TSL2591_INTEGRATIONTIME_600MS);
+  tc.autoGain = !strcmp(gn, "auto"); tc.use = x["tslAuto"] | true; tc.ms = constrain(ms, 100, 600); tc.mul = x["tslMul"] | 100; tc.rev = cfgRev;
+  tsl.enable(); tc.skip = millis() + tc.ms * 5 / 2;
 }
+static bool tslReg(uint8_t reg, uint16_t& v) { Wire.beginTransmission(0x29); Wire.write(0xA0 | reg); if (Wire.endTransmission()) return false; if (Wire.requestFrom(0x29, 2) != 2) return false; v = Wire.read(); v |= Wire.read() << 8; return true; }
 static void readTsl() {
-  uint32_t lum = tsl.getFullLuminosity(); uint16_t ir = lum >> 16, full = lum & 0xFFFF; float lux = tsl.calculateLux(full, ir); sens.ir = ir; sens.full = full;
-  JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto";
-  if (!strcmp(gn, "auto")) { tsl2591Gain_t g = tsl.getGain();                                            // auto: dobierz wzmocnienie do jasności
-    if (full > 60000 && g != TSL2591_GAIN_LOW) tsl.setGain(g == TSL2591_GAIN_MAX ? TSL2591_GAIN_HIGH : g == TSL2591_GAIN_HIGH ? TSL2591_GAIN_MED : TSL2591_GAIN_LOW);
-    else if (full < 200 && g != TSL2591_GAIN_MAX) tsl.setGain(g == TSL2591_GAIN_LOW ? TSL2591_GAIN_MED : g == TSL2591_GAIN_MED ? TSL2591_GAIN_HIGH : TSL2591_GAIN_MAX); }
-  if (lux >= 0 && (x["tslAuto"] | true || !sens.bh)) sens.lux = lux * (int)(x["tslMul"] | 100) / 100.0f;
+  if (tc.rev != cfgRev) { tslSetup(); return; }                                                          // zmienione ustawienia
+  if ((int32_t)(millis() - tc.skip) < 0) return;                                                          // po zmianie wzmocnienia poczekaj na pełny pomiar
+  uint16_t full, ir; if (!tslReg(0x14, full) || !tslReg(0x16, ir)) return; sens.ir = ir; sens.full = full;
+  const uint16_t top = tc.ms <= 100 ? 33000 : 60000; bool chg = false;
+  if (tc.autoGain) { tsl2591Gain_t g = tsl.getGain(), n = g;                                              // auto: dobierz wzmocnienie do jasności
+    if (full > top) n = g == TSL2591_GAIN_MAX ? TSL2591_GAIN_HIGH : g == TSL2591_GAIN_HIGH ? TSL2591_GAIN_MED : TSL2591_GAIN_LOW;
+    else if (full < 200) n = g == TSL2591_GAIN_LOW ? TSL2591_GAIN_MED : g == TSL2591_GAIN_MED ? TSL2591_GAIN_HIGH : TSL2591_GAIN_MAX;
+    chg = n != g; if (chg) { tsl.setGain(n); tsl.enable(); tc.skip = millis() + tc.ms * 5 / 2; } }
+  if (chg && full > top) return;                                                                           // prześwietlony pomiar pomiń
+  float lux = full ? tsl.calculateLux(full, ir) : 0;                                                      // 0 = zupełnie ciemno
+  if (lux >= 0 && (tc.use || !sens.bh)) sens.lux = lux * tc.mul / 100.0f;
 }
 static void readBme() {
   static uint32_t started = 0; JsonDocument x; deserializeJson(x, cfg.extra); bool gasOn = x["bmeGas"] | true;
   if (!started) { bme.setGasHeater(gasOn ? 320 : 0, gasOn ? 150 : 0); started = bme.beginReading() ? millis() : 0; return; }
   if (millis() - started < 200) return; started = 0; if (!bme.endReading()) return;
   float tOff = (int)(x["bmeOff"] | -15) / 10.0f; sens.press = bme.pressure / 100.0f; sens.bmeT = bme.temperature + tOff; sens.bmeH = bme.humidity;
-  const char* src = x["tSrc"] | "bme";
-  if (!strcmp(src, "bme") || (!sens.sht && !sens.scd)) { sens.t = bme.temperature + tOff; sens.h = bme.humidity; }
-  else if (!strcmp(src, "avg") && !isnan(sens.t)) { sens.t = (sens.t + bme.temperature + tOff) / 2; }
   if (gasOn && bme.gas_resistance > 0) { float g = bme.gas_resistance / 1000.0f; sens.gas = g;
     gasBase = max(gasBase * 0.9995f, g);                                                       // powoli zapominaj stary maks
     float hs = 100 - min(100.0f, fabsf(bme.humidity - 40) * 2.5f), gs = min(100.0f, 100 * g / max(1.0f, gasBase));
@@ -64,7 +71,7 @@ static void readBme() {
 static void readSht() {
   Wire.beginTransmission(0x44); Wire.write(0xFD); if (Wire.endTransmission()) return; delay(10);
   if (Wire.requestFrom(0x44, 6) != 6) return; uint8_t b[6]; for (auto& x : b) x = Wire.read();
-  sens.t = -45 + 175.0f * ((b[0] << 8) | b[1]) / 65535.0f + cfg.tOff; sens.h = constrain(-6 + 125.0f * ((b[3] << 8) | b[4]) / 65535.0f, 0.0f, 100.0f);
+  sens.shtT = -45 + 175.0f * ((b[0] << 8) | b[1]) / 65535.0f + cfg.tOff; sens.shtH = constrain(-6 + 125.0f * ((b[3] << 8) | b[4]) / 65535.0f, 0.0f, 100.0f);
 }
 static void readBh() { if (Wire.requestFrom(0x23, 2) != 2) return; uint16_t v = (Wire.read() << 8) | Wire.read(); sens.lux = v / 1.2f; }
 static void readScd() {
@@ -72,7 +79,15 @@ static void readScd() {
   uint16_t rdy = (Wire.read() << 8) | Wire.read(); Wire.read(); if (!(rdy & 0x07FF)) return;
   if (!cmd16(0x62, 0xEC05)) return; delay(1); if (Wire.requestFrom(0x62, 9) != 9) return;
   uint16_t w[3]; for (int i = 0; i < 3; i++) { w[i] = (Wire.read() << 8) | Wire.read(); Wire.read(); }
-  sens.co2 = w[0]; sens.scdT = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.scdH = 100.0f * w[2] / 65535.0f; if (!sens.sht) { sens.t = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.h = 100.0f * w[2] / 65535.0f; }
+  sens.co2 = w[0]; sens.scdT = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.scdH = 100.0f * w[2] / 65535.0f;
+}
+// główna temperatura i wilgotność: wybrany czujnik, a gdy go nie ma – najdokładniejszy z podłączonych (SHT → SCD → BME)
+static void pickRoom() {
+  JsonDocument x; deserializeJson(x, cfg.extra); const char* src = x["tSrc"] | "sht";
+  const float T3[3] = {sens.shtT, sens.scdT, sens.bmeT}, H3[3] = {sens.shtH, sens.scdH, sens.bmeH};
+  if (!strcmp(src, "avg")) { float a = 0, b = 0; int n = 0; for (int i = 0; i < 3; i++) if (!isnan(T3[i])) { a += T3[i]; b += H3[i]; n++; } if (n) { sens.t = a / n; sens.h = b / n; } return; }
+  int k = !strcmp(src, "scd") ? 1 : !strcmp(src, "bme") ? 2 : 0; if (isnan(T3[k])) for (k = 0; k < 3 && isnan(T3[k]); k++) {}
+  if (k < 3) { sens.t = T3[k]; sens.h = H3[k]; }
 }
 static void readHa() {
   if (!cfg.haUrl.length() || !cfg.haToken.length() || WiFi.status() != WL_CONNECTED) { sens.ha = false; return; }
@@ -81,7 +96,7 @@ static void readHa() {
     HTTPClient h; h.begin(cfg.haUrl + "/api/states/" + e); h.addHeader("Authorization", "Bearer " + cfg.haToken); h.setTimeout(4000);
     if (hGET(h, "Home Assist.") == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { any = true;
         sens.haName[n] = d["attributes"]["friendly_name"] | e.c_str(); sens.haVal[n] = String((const char*)(d["state"] | "?")) + String((const char*)(d["attributes"]["unit_of_measurement"] | ""));
-        if (!sens.sht && !sens.scd && e.indexOf("temperature") >= 0) sens.t = String((const char*)(d["state"] | "")).toFloat(); n++; } }
+        if (!sens.sht && !sens.scd && !sens.bme && e.indexOf("temperature") >= 0) sens.t = String((const char*)(d["state"] | "")).toFloat(); n++; } }
     h.end(); }
   sens.ha = any; sens.haN = n;
 }
@@ -146,7 +161,8 @@ void sensorsLoop() {
     if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
   else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
   if (sens.mot && cfg.offAfter && m - sens.lastMove > cfg.offAfter * 60000UL) sens.present = false;
-  if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh) readBh(); if (sens.scd) readScd(); if (sens.tsl) readTsl(); }
+  if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh && !(sens.tsl && tc.use)) readBh(); if (sens.scd) readScd(); pickRoom(); }
+  if (sens.tsl) { static uint32_t tL = 0; if (m - tL >= 200) { tL = m; readTsl(); } }
   if (sens.bme) readBme();
   { static uint32_t tTry = 0; if (cfg.i2cOn && !sens.ina && m - tTry > 30000) { tTry = m;            // INA260 podłączony później – wykryj bez restartu
       if (ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); } } }
@@ -167,6 +183,7 @@ String sensorsJson() {
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)sens.lux;
   if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
+  if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }
   if (!isnan(sens.scdT)) { d["scdT"] = f1(sens.scdT); d["scdH"] = (int)sens.scdH; } if (!isnan(sens.bmeT)) { d["bmeT"] = f1(sens.bmeT); d["bmeH"] = (int)sens.bmeH; }
   if (sens.ir >= 0) { d["ir"] = sens.ir; d["full"] = sens.full; } if (sens.cc >= 0) { d["cr"] = sens.cr; d["cg"] = sens.cg; d["cb"] = sens.cb; d["cc"] = sens.cc; d["cct"] = sens.cct; d["clux"] = sens.clux; }
   if (sens.shakeAt) d["shakeAgo"] = (millis() - sens.shakeAt) / 1000;
