@@ -1,6 +1,6 @@
 # DeskDots by mowmimejt – historia wersji
 
-## 26.002812.1834.001
+## 26.002812.1847.001
 - Pamięć: przyczyna zawieszania się panelu, braku miniatur i nieładującego się kalendarza. Na urządzeniu zostawało 13 KB szybkiej pamięci, a najniżej 252 B. Dane, drobne teksty i stosy zadań pobierających przeniesione do PSRAM (sama część stała: 58 KB mniej).
 - Liczenie kalendarza robi przerwy, żeby duży kalendarz nie blokował urządzenia.
 - Kalendarze: własna nazwa i włącznik przy każdym linku.
