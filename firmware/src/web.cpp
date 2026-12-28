@@ -127,6 +127,9 @@ void webBegin() {
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
   auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
   thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN);
+  server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
+    r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
+  server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });
   server.on("/api/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); testBri = constrain(r->hasParam("b") ? (int)r->getParam("b")->value().toInt() : 40, 5, 100); strlcpy(testPat, r->hasParam("p") ? r->getParam("p")->value().c_str() : "", 10); testUntil = millis() + 300000UL; r->send(204); });
   server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 3, 100); r->send(204); });
   server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });

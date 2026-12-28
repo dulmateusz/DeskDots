@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1214.001
+- Spotify: nowy układ ekranu „Teraz gra” i 6 dodatkowych ekranów (duży tytuł, płyta winylowa, korektor, okładka w tle, następny utwór, urządzenie i głośność). Długie tytuły się przewijają, a pobieranie danych nie zacina obrazu.
+- Panel: karta Spotify z okładką i postępem utworu, podgrupa „Aplikacje” (Spotify, UniFi), ikony przy grupach, koło zębate przy ekranach prowadzące do ich ustawień.
+- Internet (ping): do 8 adresów z nazwami, wybór co pokazać, kolejność i wynik na żywo w panelu.
+
 ## 26.002812.1158.001
 - Ekrany: miniatury wszystkich ekranów (przełącznik Miniatury / Lista) oraz „Rozwiń wszystko” i „Zwiń wszystko”.
 - Ustawienia → Test wyświetlacza: pełne kolory, przejścia, szachownica, ruchome linie i numery paneli.

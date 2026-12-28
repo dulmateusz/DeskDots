@@ -48,11 +48,12 @@ static void gStats() { text(T("PARKOWANIA","PARKING"), 2, 2, 1, GRY); String p =
 // ---------- Internet (ping) ----------
 static void sPing() {
   auto col = [](int ms) { return ms < 0 ? RED : ms < 60 ? GRN : ms < 150 ? AMB : RED; }; auto val = [](const PingH& p) { return !p.at ? String("...") : p.ms < 0 ? String(T("BRAK","NONE")) : String(p.ms) + " MS"; };
+  const char* sw = X()["pingShow"] | "name"; bool both = !strcmp(sw, "both"), adr = !strcmp(sw, "addr"); auto nm = [&](const PingH& p) { return p.name.length() && !adr ? p.name : p.host; };
   if (!pngN) { textC("PING", W / 2, 20, 2, GRY); textC(T("SPRAWDZAM","CHECKING"), W / 2, 42, 1, WHT); return; }
-  if (pngN == 1) { const PingH& p = PNG[0]; RGB c = p.at ? col(p.ms) : GRY; textC("PING", W / 2, 3, 1, GRY); textC(val(p), W / 2, 17, one() ? 1 : 3, c); String h = p.host; if (tw(h, 1) <= W - 4) textC(h, W / 2, 50, 1, WHT); else text3C(h, W / 2, 51, WHT); return; }
+  if (pngN == 1) { const PingH& p = PNG[0]; RGB c = p.at ? col(p.ms) : GRY; textC("PING", W / 2, 3, 1, GRY); textC(val(p), W / 2, 17, one() ? 1 : 3, c); String h = nm(p); bool two = both && p.name.length(); int yy = two ? 44 : 50; if (tw(h, 1) <= W - 4) textC(h, W / 2, yy, 1, WHT); else text3C(h, W / 2, yy + 1, WHT); if (two) text3C(p.host, W / 2, 56, GRY); return; }
   int per = one() ? 2 : 4, pg = (t / 3000) % ((pngN + per - 1) / per), a = pg * per, n = min(per, pngN - a), rh = one() ? 30 : 64 / n;
   for (int i = 0; i < n; i++) { const PingH& p = PNG[a + i]; int y = i * rh; RGB c = p.at ? col(p.ms) : GRY; String v = val(p);
-    if (one()) { text3C(p.host.substring(0, 15), 32, y + 4, WHT); textC(v, 32, y + 14, 1, c); }
-    else { int ty = y + (rh - 7) / 2; if (tw(p.host, 1) <= W - 66) text(p.host, 4, ty, 1, WHT); else text3(p.host.substring(0, (W - 66) / 4), 4, ty + 1, WHT); text(v, W - tw(v, 1) - 24, ty, 1, c);
+    if (one()) { text3C(nm(p).substring(0, 15), 32, y + 4, WHT); textC(v, 32, y + 14, 1, c); }
+    else { int ty = y + (rh - 7) / 2; String h = nm(p); bool two = both && p.name.length(); int hy = two ? y + (rh - 13) / 2 : ty; if (tw(h, 1) <= W - 66) text(h, 4, hy, 1, WHT); else text3(h.substring(0, (W - 66) / 4), 4, hy + 1, WHT); if (two) text3(p.host.substring(0, (W - 66) / 4), 4, hy + 8, GRY); text(v, W - tw(v, 1) - 24, ty, 1, c);
       int b = !p.at || p.ms < 0 ? 0 : p.ms < 60 ? 3 : p.ms < 150 ? 2 : 1; for (int k = 0; k < 3; k++) rect(W - 18 + k * 5, y + rh / 2 + 2 - k * 3, 3, k * 3 + 3, k < b ? c : DIM); }
     if (i) for (int x = 4; x < W - 4; x += 3) px(x, y, DIM); } }

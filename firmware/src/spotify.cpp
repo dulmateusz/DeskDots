@@ -8,6 +8,8 @@
 #include "rom/tjpgd.h"
 
 Spot spot;
+// pobieranie działa w osobnym zadaniu i wypełnia nx; pętla główna podmienia dane, więc obraz się nie zacina
+static Spot nx; static volatile bool rdy = false, busyJ = false; static bool nxArt = false; static volatile bool wantNx = false;
 static const char* REDIR = "http://127.0.0.1:8888/callback";
 static String cid, verifier, accTok, refresh; static uint32_t accUntil = 0; static String lastImg;
 
@@ -44,53 +46,66 @@ String spotStart(const String& clientId) {   // zwraca adres logowania do Spotif
   return "https://accounts.spotify.com/authorize?client_id=" + urlE(cid) + "&response_type=code&redirect_uri=" + urlE(REDIR) +
     "&code_challenge_method=S256&code_challenge=" + b64url(h, 32) + "&scope=" + urlE("user-read-currently-playing user-read-playback-state"); }
 
-static String pend; static volatile bool pendB = false;   // wymiana kodu na token – w pętli głównej, nie w serwerze WWW
+static void poll(); static String pend; static volatile bool pendB = false;   // wymiana kodu na token – w pętli głównej, nie w serwerze WWW
 static bool tokenReq(const String& body) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://accounts.spotify.com/api/token"); h.addHeader("Content-Type", "application/x-www-form-urlencoded"); h.setTimeout(10000);
   h.useHTTP10(true); int c = h.POST(body); bool ok = false;
   if (c == 200) { JsonDocument d; if (!deserializeJson(d, h.getStream())) { accTok = d["access_token"] | ""; String r = d["refresh_token"] | ""; if (r.length()) refresh = r;
       accUntil = millis() + ((int)(d["expires_in"] | 3600) - 60) * 1000UL; ok = accTok.length() > 0; if (ok) saveCreds(); } }
   else { JsonDocument e; String m; if (c > 0 && !deserializeJson(e, h.getStream())) m = e["error_description"] | (const char*)(e["error"] | "");
-    spot.err = c < 0 ? String("CONN") : m.length() ? m : "HTTP " + String(c); devLog(2, "Spotify", "Logowanie: " + spot.err); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie
+    nx.err = c < 0 ? String("CONN") : m.length() ? m : "HTTP " + String(c); devLog(2, "Spotify", "Logowanie: " + nx.err); if (c == 400) { refresh = ""; saveCreds(); } }   // unieważniony – trzeba się zalogować ponownie
   h.end(); return ok; }
 bool spotCode(String urlOrCode) {            // adres z paska przeglądarki albo sam kod
   int p = urlOrCode.indexOf("code="); String code = p >= 0 ? urlOrCode.substring(p + 5) : urlOrCode; int e = code.indexOf('&'); if (e >= 0) code = code.substring(0, e); code.trim();
   if (!code.length() || !cid.length()) loadCreds(); if (!code.length() || !cid.length()) return false;
-  spot.err = ""; pend = "grant_type=authorization_code&code=" + urlE(code) + "&redirect_uri=" + urlE(REDIR) + "&client_id=" + urlE(cid) + "&code_verifier=" + verifier; pendB = true; return true; }
-void spotUnlink() { refresh = ""; accTok = ""; saveCreds(); spot = Spot(); }
+  spot.err = nx.err = ""; pend = "grant_type=authorization_code&code=" + urlE(code) + "&redirect_uri=" + urlE(REDIR) + "&client_id=" + urlE(cid) + "&code_verifier=" + verifier; pendB = true; return true; }
+void spotUnlink() { refresh = ""; accTok = ""; saveCreds(); lastImg = ""; uint8_t* a = spot.art; spot = Spot(); spot.art = a; }   // bufor okładki zostaje do ponownego użycia
 
 // ---- okładka: JPEG 64×64 → spot.art (RGB888) ----
 struct JIn { const uint8_t* d; size_t n, pos; };
 static UINT jin(JDEC* j, BYTE* buf, UINT n) { JIn* s = (JIn*)j->device; if (s->pos + n > s->n) n = s->n - s->pos; if (buf) memcpy(buf, s->d + s->pos, n); s->pos += n; return n; }
 static UINT jout(JDEC* j, void* bmp, JRECT* r) { uint8_t* src = (uint8_t*)bmp; for (int y = r->top; y <= r->bottom; y++) for (int x = r->left; x <= r->right; x++) {
-    if (x < 64 && y < 64) { uint8_t* d = spot.art + (y * 64 + x) * 3; d[0] = src[0]; d[1] = src[1]; d[2] = src[2]; } src += 3; } return 1; }
+    if (x < 64 && y < 64) { uint8_t* d = nx.art + (y * 64 + x) * 3; d[0] = src[0]; d[1] = src[1]; d[2] = src[2]; } src += 3; } return 1; }
+// przewodni kolor okładki: średnia ważona nasyceniem, rozjaśniona tak, żeby była czytelna na LED
+static void artCol() { float r = 0, g = 0, b = 0, w = 0; for (int i = 0; i < 4096; i++) { const uint8_t* p = nx.art + i * 3; int mx = max(p[0], max(p[1], p[2])), mn = min(p[0], min(p[1], p[2])); float q = (mx - mn) * (mx - mn) / 65025.0f * (mx / 255.0f) + 0.0005f; r += p[0] * q; g += p[1] * q; b += p[2] * q; w += q; }
+  r /= w; g /= w; b /= w; float m = max(r, max(g, b)), k = m > 1 ? 235 / m : 1; nx.cr = min(255.0f, r * k); nx.cg = min(255.0f, g * k); nx.cb = min(255.0f, b * k); }
 static void fetchArt(const String& url) {
   HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, url); h.setTimeout(8000); if (hGET(h, "Spotify") != 200) { h.end(); return; }
   int len = h.getSize(); if (len <= 0 || len > 60000) { h.end(); return; } uint8_t* buf = (uint8_t*)ps_malloc(len); WiFiClient* s = h.getStreamPtr(); int k = 0; uint32_t t0 = millis();
   while (k < len && millis() - t0 < 8000) { int a = s->available(); if (a > 0) k += s->read(buf + k, min(a, len - k)); else delay(2); } h.end();
-  if (k == len) { if (!spot.art) spot.art = (uint8_t*)ps_malloc(64 * 64 * 3); JDEC jd; JIn in{buf, (size_t)len, 0}; void* work = malloc(3100);
-    if (jd_prepare(&jd, jin, work, 3100, &in) == JDR_OK) { uint8_t sc2 = 0; while ((jd.width >> sc2) > 64 && sc2 < 3) sc2++; memset(spot.art, 0, 64 * 64 * 3); spot.artOk = jd_decomp(&jd, jout, sc2) == JDR_OK; }
+  if (k == len) { if (!nx.art) nx.art = (uint8_t*)ps_malloc(64 * 64 * 3); if (!nx.art) { free(buf); return; } JDEC jd; JIn in{buf, (size_t)len, 0}; void* work = malloc(3100);
+    if (jd_prepare(&jd, jin, work, 3100, &in) == JDR_OK) { uint8_t sc2 = 0; while ((jd.width >> sc2) > 64 && sc2 < 3) sc2++; memset(nx.art, 0, 64 * 64 * 3); nx.artOk = jd_decomp(&jd, jout, sc2) == JDR_OK; if (nx.artOk) { artCol(); nx.artN++; } }
     free(work); }
   free(buf); }
 
-static void poll() {
-  if (!spotLinked()) return; if (!accTok.length() || millis() > accUntil) { if (!tokenReq("grant_type=refresh_token&refresh_token=" + urlE(refresh) + "&client_id=" + urlE(cid))) return; }
-  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode"); h.addHeader("Authorization", "Bearer " + accTok); h.setTimeout(8000);
-  int c = hGET(h, "Spotify");
-  if (c == 204) { spot.playing = false; spot.has = false; }
-  else if (c == 200) { JsonDocument f; f["is_playing"] = true; f["progress_ms"] = true; f["item"]["name"] = true; f["item"]["duration_ms"] = true; f["item"]["artists"][0]["name"] = true; f["item"]["show"]["name"] = true;
-    f["item"]["album"]["images"] = true; f["item"]["images"] = true; f["device"]["name"] = true; JsonDocument d;
-    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { spot.has = true; spot.playing = d["is_playing"] | false; spot.pos = (d["progress_ms"] | 0) / 1000; spot.len = (d["item"]["duration_ms"] | 0) / 1000;
-      spot.title = d["item"]["name"] | ""; spot.artist = d["item"]["artists"][0]["name"] | (const char*)(d["item"]["show"]["name"] | ""); spot.at = millis();
-      JsonArray im = d["item"]["album"]["images"]; if (im.isNull() || !im.size()) im = d["item"]["images"]; String url = im.size() ? String((const char*)(im[im.size() - 1]["url"] | "")) : "";
-      h.end(); if (url.length() && url != lastImg) { lastImg = url; spot.artOk = false; fetchArt(url); } spot.err = ""; return; } }
-  else if (c == 401) accUntil = 0; else spot.err = "SPOTIFY " + String(c);
+static void fetchNext() {   // następny utwór z kolejki
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.spotify.com/v1/me/player/queue"); h.addHeader("Authorization", "Bearer " + accTok); h.setTimeout(8000); nx.next = ""; nx.nextA = "";
+  if (hGET(h, "Spotify") == 200) { JsonDocument f; f["queue"][0]["name"] = true; f["queue"][0]["artists"][0]["name"] = true; f["queue"][0]["show"]["name"] = true; JsonDocument d;
+    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { nx.next = d["queue"][0]["name"] | ""; nx.nextA = d["queue"][0]["artists"][0]["name"] | (const char*)(d["queue"][0]["show"]["name"] | ""); } }
   h.end(); }
+static void poll() {
+  if (!accTok.length() || millis() > accUntil) { if (!tokenReq("grant_type=refresh_token&refresh_token=" + urlE(refresh) + "&client_id=" + urlE(cid))) return; }
+  HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); h.begin(sc, "https://api.spotify.com/v1/me/player?additional_types=episode"); h.addHeader("Authorization", "Bearer " + accTok); h.setTimeout(8000);
+  int c = hGET(h, "Spotify");
+  if (c == 204) { nx.playing = false; nx.has = false; nx.err = ""; }
+  else if (c == 200) { JsonDocument f; f["is_playing"] = true; f["progress_ms"] = true; f["shuffle_state"] = true; f["repeat_state"] = true; f["device"]["name"] = true; f["device"]["volume_percent"] = true; JsonObject it = f["item"].to<JsonObject>(); it["id"] = true; it["name"] = true; it["duration_ms"] = true; it["artists"][0]["name"] = true; it["show"]["name"] = true;
+    it["album"]["images"] = true; it["images"] = true; JsonDocument d;
+    if (!deserializeJson(d, h.getStream(), DeserializationOption::Filter(f))) { h.end(); nx.has = !d["item"].isNull(); nx.playing = d["is_playing"] | false; nx.pos = (d["progress_ms"] | 0) / 1000; nx.len = (d["item"]["duration_ms"] | 0) / 1000; nx.at = millis(); nx.err = "";
+      nx.title = d["item"]["name"] | ""; nx.artist = d["item"]["artists"][0]["name"] | (const char*)(d["item"]["show"]["name"] | ""); nx.dev = d["device"]["name"] | ""; nx.vol = d["device"]["volume_percent"] | -1; nx.shuffle = d["shuffle_state"] | false; nx.repeat = strcmp(d["repeat_state"] | "off", "off") != 0;
+      JsonArray im = d["item"]["album"]["images"]; if (im.isNull() || !im.size()) im = d["item"]["images"]; String url = im.size() ? String((const char*)(im[im.size() - 1]["url"] | "")) : "", id = d["item"]["id"] | "";
+      if (url.length() && url != lastImg) { nxArt = true; nx.artOk = false; nx.art = nullptr; fetchArt(url); if (nx.artOk) lastImg = url; }
+      static uint32_t qAt = 0; if (id != nx.id || millis() - qAt > 30000 || (wantNx && !nx.next.length() && millis() - qAt > 9000)) { nx.id = id; qAt = millis(); if (wantNx) fetchNext(); } return; } }
+  else if (c == 401) accUntil = 0; else if (c > 0) nx.err = "SPOTIFY " + String(c);
+  h.end(); }
+static void job(void*) {
+  if (pendB) { if (tokenReq(pend)) { devLog(0, "Spotify", "Połączono z kontem"); poll(); } pend = ""; pendB = false; } else poll();
+  rdy = true; vTaskDelete(nullptr); }
 void spotLoop() {
-  static uint32_t last = 0; if (WiFi.status() != WL_CONNECTED) return;
-  if (pendB) { if (tokenReq(pend)) { devLog(0, "Spotify", "Połączono z kontem"); poll(); last = millis(); } pend = ""; pendB = false; return; }
-  if (!spotLinked()) return;
-  JsonDocument x; deserializeJson(x, cfg.extra); bool want = ("," + cfg.on + ",").indexOf(",m_spot,") >= 0 || (x["spAuto"] | true);
-  if (!want) return; uint32_t every = spot.playing ? 5000 : 20000; if (last && millis() - last < every) return; last = millis(); poll(); }
-String spotStatusJson() { JsonDocument d; d["linked"] = spotLinked(); d["busy"] = (bool)pendB; d["cid"] = cid.length() ? cid.substring(0, 6) + "…" : ""; d["playing"] = spot.playing; d["title"] = spot.title; d["artist"] = spot.artist; d["err"] = spot.err;
+  static uint32_t last = 0;
+  if (rdy) { uint8_t* old = spot.art; bool ok = spot.artOk, na = nxArt; if (!na) { nx.art = old; nx.artOk = ok; } if (refresh.length()) spot = nx; else if (na && nx.art) { free(nx.art); nx.art = nullptr; } if (na && old && refresh.length()) free(old); nxArt = false; rdy = false; busyJ = false; }
+  if (busyJ || WiFi.status() != WL_CONNECTED) return; bool go = pendB;
+  if (!go) { if (!spotLinked()) return; JsonDocument x; static uint32_t rev = 0xFFFFFFFF; static bool want = true; if (rev != cfgRev) { rev = cfgRev; deserializeJson(x, cfg.extra); want = (cfg.on.indexOf("m_spot") >= 0 || cfg.on.indexOf("sp_") >= 0) || (x["spAuto"] | true); }
+    if (!want) return; uint32_t every = spot.playing ? 5000 : 15000; bool end = spot.playing && spot.len && spot.pos + (int)((millis() - spot.at) / 1000) >= spot.len && millis() - last > 1500; go = !last || millis() - last >= every || end; }   // koniec utworu – sprawdź od razu
+  if (!go) return; last = millis(); wantNx = cfg.on.indexOf("sp_next") >= 0 || currentId == "sp_next"; busyJ = true; if (xTaskCreatePinnedToCore(job, "spot", 12288, nullptr, 1, nullptr, 0) != pdPASS) busyJ = false; }
+String spotStatusJson() { JsonDocument d; d["linked"] = spotLinked(); d["busy"] = (bool)pendB; d["cid"] = cid.length() ? cid.substring(0, 6) + "…" : ""; d["playing"] = spot.playing; d["title"] = spot.title; d["artist"] = spot.artist; d["pos"] = min(spot.len, spot.pos + (spot.playing ? (int)((millis() - spot.at) / 1000) : 0)); d["len"] = spot.len; d["dev"] = spot.dev; d["vol"] = spot.vol; if (spot.art && spot.artOk) d["art"] = spot.artN; d["err"] = spot.err;
   String s; serializeJson(d, s); return s; }

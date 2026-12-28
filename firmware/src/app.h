@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1158.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1214.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -171,13 +171,13 @@ void notifyShow(const String& title, const String& text, const String& kind, con
 String notifyGuessKind(String s);
 extern bool introOn;          // trwa animacja startu – bez zapytań do sieci, żeby się nie zacinała
 void factoryReset(); extern char testPat[10]; extern int testBri; extern uint32_t testUntil; bool testOn(); extern volatile int briLive; extern uint32_t briLiveAt; void garSimStart(); extern bool ntForce;
-struct PingH { String host; int ms = 0; uint32_t at = 0; }; extern PingH PNG[4]; extern int pngN; void pingLoop();
+struct PingH { String host; int ms = 0; uint32_t at = 0; String name; }; extern PingH PNG[8]; extern int pngN; String pingJson(); void pingLoop();
  extern volatile bool updBusy; extern volatile int otaPct;    // postęp aktualizacji 0–100, -1 = brak
 // YouTube (media.cpp)
 struct YtStats { bool ok = false; long subs = 0, views = 0, videos = 0, subs0 = 0, views0 = 0; int day = -1; String title, err; };
 extern YtStats yt; bool ytHasKey(); void mediaLoop();
 // Spotify (spotify.cpp)
-struct Spot { bool has = false, playing = false, artOk = false; String title, artist, err; int pos = 0, len = 0; uint32_t at = 0; uint8_t* art = nullptr; };
+struct Spot { bool has = false, playing = false, artOk = false, shuffle = false, repeat = false; uint8_t cr = 30, cg = 215, cb = 96; int vol = -1; uint32_t artN = 0; String title, artist, err, dev, next, nextA, id; int pos = 0, len = 0; uint32_t at = 0; uint8_t* art = nullptr; };
 extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool ok = false, active = false; uint32_t at = 0; };
