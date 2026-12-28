@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1038.001
+- Akcelerometr na Start pokazuje kąt ustawienia: zielony przy 90°, żółty od 5° odchylenia.
+- Potrząśnięcie jest wykrywane także przy zwykłym ruchu ręką (nowe ustawienie czułości) i nie jest mylone ze stuknięciem. Kafelek „Czujniki” liczy też wbudowany akcelerometr.
+- Start urządzenia: pasek ładuje się do końca, potem zawsze widać „Łączenie”, które zmienia się w „Połączono” z adresem deskdots.local. Zapytania do sieci ruszają po animacji, więc się nie zacina.
+- Nowy ekran i funkcja „Reset do ustawień fabrycznych” (Ustawienia → Aktualizacja, z potwierdzeniem) obok „Uruchom ponownie”.
+- Polskie znaki w nazwach z internetu i ustawień (np. GDAŃSK) wyświetlają się poprawnie na wszystkich ekranach; inne litery ze znakami zamieniane są na podstawowe.
+- Pogoda: jedna lista miejsc – szukasz, klikasz „Dodaj”, a główne wybierasz na liście.
+
 ## 26.002812.1027.001
 - Opcje: „Pokaż ekrany” przenosi do właściwej grupy na stronie Ekrany i ją rozwija (np. Internet → Połączenie); gdy opcja dotyczy kilku grup, każda ma swój przycisk.
 - Dziennik: przy braku połączenia zapisywana jest też wolna pamięć.

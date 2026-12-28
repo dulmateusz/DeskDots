@@ -41,7 +41,10 @@ static String norm(const String& s0) { const String& s = s0; String o = normRaw(
 static String normRaw(const String& s) { String o; o.reserve(s.length()); for (size_t i = 0; i < s.length(); i++) { uint8_t ch = s[i];
   if (i + 1 < s.length() && ch >= 0xC2 && ch <= 0xC5) { uint16_t cp = ((ch & 0x1F) << 6) | ((uint8_t)s[i + 1] & 0x3F); i++;
     static const uint16_t PLCP[9] = {0x104,0x106,0x118,0x141,0x143,0xD3,0x15A,0x179,0x17B};
-    if (cp == 0xB0) { o += '\x01'; continue; } if (cp == 0xB7) { o += '\x0B'; continue; } char c = ' '; for (int k = 0; k < 9; k++) if (PLCP[k] == cp) c = (char)(2 + k); o += c; }
+    if (cp == 0xB0) { o += '\x01'; continue; } if (cp == 0xB7) { o += '\x0B'; continue; } static const uint16_t PLLO[9] = {0x105,0x107,0x119,0x142,0x144,0xF3,0x15B,0x17A,0x17C};   // toUpperCase() nie zna UTF-8 – małe polskie litery też jako wielkie
+    static const char L1[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTSAAAAAAACEEEEIIIIDNOOOOO/OUUUUYTY";                 // Ä É Ü … → litera bez znaku
+    static const char LX[] = "AAAAAACCCCCCCCDDDDEEEEEEEEEEGGGGGGGGHHHHIIIIIIIIIIIIJJKKKLLLLLLLLLLNNNNNNNNNOOOOOOOORRRRRRSSSSSSSSTTTTTTUUUUUUUUUUUUWWYYYZZZZZZS";
+    char c = cp >= 0xC0 && cp < 0x100 ? L1[cp - 0xC0] : cp >= 0x100 && cp < 0x180 ? LX[cp - 0x100] : ' '; for (int k = 0; k < 9; k++) if (PLCP[k] == cp || PLLO[k] == cp) c = (char)(2 + k); o += c; }
   else if (ch == 0xE2 && i + 2 < s.length()) { uint16_t cp = ((ch & 0x0F) << 12) | (((uint8_t)s[i + 1] & 0x3F) << 6) | ((uint8_t)s[i + 2] & 0x3F); i += 2;   // strzałki i serce – najbliższy znak
     o += cp == 0x2191 || cp == 0x2197 ? '+' : cp == 0x2193 || cp == 0x2198 ? '-' : cp == 0x2192 ? '>' : cp == 0x2190 ? '<' : ' '; }
   else o += (char)ch; } return o; }
@@ -50,7 +53,7 @@ static const uint8_t* glyph5(char ch) {
   if (ch >= 'a' && ch <= 'z') return F5[10 + ch - 'a'];
   const char* p = strchr(F5SC, ch); return p && ch ? F5S[p - F5SC] : F5S[4]; }
 static const uint8_t* glyph3(char ch) {
-  if (ch >= '0' && ch <= '9') return F3[ch - '0']; if (ch >= 'A' && ch <= 'Z') return F3[10 + ch - 'A'];
+  if (ch >= '0' && ch <= '9') return F3[ch - '0']; if (ch >= 'A' && ch <= 'Z') return F3[10 + ch - 'A']; if (ch >= 'a' && ch <= 'z') return F3[10 + ch - 'a'];
   const char* p = strchr(F3SC, ch); return p && ch ? F3S[p - F3SC] : F3S[4]; }
 int tw(const String& s0, int k) { String s = norm(s0); return s.length() * 6 * k - k; }
 void text(const String& s0, int x, int y, int k, RGB c) {

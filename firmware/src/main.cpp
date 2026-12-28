@@ -55,7 +55,7 @@ void setup() {
 }
 void loop() {
   static uint32_t lastFrame = 0;
-  netLoop(); dataLoop(); sensorsLoop(); webLoop(); inputLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); homeLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop();
+  netLoop(); webLoop(); inputLoop(); if (!introOn) { dataLoop(); sensorsLoop(); trashLoop(); commuteLoop(); uniLoop(); sportLoop(); homeLoop(); socialLoop(); calLoop(); extrasLoop(); histLoop(); spotLoop(); mediaLoop(); }
   if (millis() - lastFrame >= 40) { lastFrame = millis(); applyBrightness(); screensLoop(); displayFlush(); }
   delay(1);
 }

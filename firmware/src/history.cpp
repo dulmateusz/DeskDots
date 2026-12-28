@@ -51,6 +51,7 @@ static bool alloc() {
 }
 void histClear() { for (auto& t : TR) { clearTier(t); if (t.v) for (size_t k = 0; k < (size_t)t.cap * NM * t.ch; k++) t.v[k] = MISS; } if (fsOk) LittleFS.remove("/hist.bin"); dirty = false; }
 
+void histFormat() { fsOk = false; LittleFS.end(); LittleFS.format(); }
 void histLoop() {
   if (!ready) { if (!alloc()) return; fsOk = LittleFS.begin(true); if (fsOk) histLoad(); ready = true; }
   static uint32_t lastS = 0, rev = 0xFFFFFFFF; if (millis() - lastS < 20000) return; lastS = millis();

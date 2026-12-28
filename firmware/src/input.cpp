@@ -37,10 +37,18 @@ static void buttons() {
 
 // LIS3DH: stuknięcia, potrząśnięcie, orientacja (autoobrót)
 static void accel() {
-  if (!sens.lis) return; static uint32_t t = 0, shakeT = 0; static float last = 0; if (millis() - t < 20) return; t = millis();
-  uint8_t c = lis.getClick(); if (c & 0x30) sens.tapAt = millis(); if (c & 0x30) screenAction(act((c & 0x20) ? "tap2" : "tap1", (c & 0x20) ? "dash" : "next"));
-  sensors_event_t e; lis.getEvent(&e); sens.ax = e.acceleration.x; sens.ay = e.acceleration.y; sens.az = e.acceleration.z; float a = sqrtf(e.acceleration.x * e.acceleration.x + e.acceleration.y * e.acceleration.y + e.acceleration.z * e.acceleration.z);
-  if (fabsf(a - last) > 12 && millis() - shakeT > 1500) { shakeT = millis(); sens.shakeAt = millis(); screenAction(act("shake", "ip")); } last = a;
+  if (!sens.lis) return; static uint32_t t = 0, shakeT = 0; if (millis() - t < 20) return; t = millis();
+  sensors_event_t e; lis.getEvent(&e); float v3[3] = {e.acceleration.x, e.acceleration.y, e.acceleration.z}; sens.ax = v3[0]; sens.ay = v3[1]; sens.az = v3[2];
+  // potrząśnięcie = co najmniej 3 zmiany kierunku w ciągu sekundy, każda mocniejsza niż próg (bez grawitacji)
+  static float lp[3] = {0, 0, 0}, pk[3] = {0, 0, 0}; static bool init = false; static int turns = 0; static uint32_t turnT = 0, tapT = 0, moveT = 0; static uint8_t tapK = 0;
+  if (!init) { init = true; memcpy(lp, v3, sizeof lp); } float d[3], m2 = 0, dot = 0, th = 8.0f - 0.7f * constrain(num("shakeSens", 5), 1, 10);
+  for (int k = 0; k < 3; k++) { lp[k] += (v3[k] - lp[k]) * 0.04f; d[k] = v3[k] - lp[k]; m2 += d[k] * d[k]; dot += d[k] * pk[k]; }
+  if (turns && millis() - turnT > 600) { turns = 0; pk[0] = pk[1] = pk[2] = 0; dot = 0; }
+  if (m2 > th * th && (!turns || dot < 0)) { turns++; turnT = millis(); memcpy(pk, d, sizeof pk); if (turns >= 2) moveT = millis(); }
+  if (turns >= 4 && millis() - shakeT > 1500) { shakeT = sens.shakeAt = millis(); turns = 0; tapK = 0; screenAction(act("shake", "ip")); }
+  // stuknięcie: akcja po 0,35 s, żeby początek potrząsania nie przełączał ekranu
+  uint8_t c = lis.getClick(); if ((c & 0x30) && millis() - shakeT > 1500) { tapK = (c & 0x20) ? 2 : max(tapK, (uint8_t)1); if (!tapT || !(tapK == 2)) tapT = millis(); }
+  if (tapK && millis() - tapT > 350) { if (millis() - moveT > 700) { sens.tapAt = millis(); screenAction(act(tapK == 2 ? "tap2" : "tap1", tapK == 2 ? "dash" : "next")); } tapK = 0; tapT = 0; }
   if (flag("autoRot", true)) { static int cnt = 0; String up = act("upAx", "y+");   // która oś pokazuje „w górę”, gdy DeskDots stoi prosto (kalibracja w panelu)
     float v = (up[0] == 'x' ? e.acceleration.x : up[0] == 'z' ? e.acceleration.z : e.acceleration.y) * (up[1] == '-' ? -1 : 1); bool ud = v < -6;
     if (ud != upsideDown) { if (++cnt > 25) { upsideDown = ud; cnt = 0; } } else cnt = 0; }

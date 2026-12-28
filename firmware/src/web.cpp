@@ -1,6 +1,8 @@
 // Panel zarządzania w przeglądarce + API JSON + aktualizacja OTA
 #include "app.h"
 #include <memory>
+#include <nvs_flash.h>
+void histFormat();
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 #include <Update.h>
@@ -122,6 +124,7 @@ void webBegin() {
   server.on("/api/wifi", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
+  server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });
   server.on("/api/update", HTTP_POST, [](AsyncWebServerRequest* r) {
       if (!authed(r)) { r->send(401); return; } bool ok = !Update.hasError(); r->send(ok ? 200 : 500, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); if (ok) restartSoon(); },
@@ -132,4 +135,7 @@ void webBegin() {
     if (netState == NS_AP) r->redirect("http://192.168.4.1/"); else r->send(404, "text/plain", "404"); });
   server.begin();
 }
-void webLoop() { if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }
+static uint32_t facAt = 0;
+void factoryReset() { previewId = "s_reset"; previewUntil = millis() + 20000; facAt = millis() + 3500; }   // najpierw ekran i odpowiedź do panelu
+void webLoop() { if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
+  if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }

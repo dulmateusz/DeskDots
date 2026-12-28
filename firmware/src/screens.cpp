@@ -295,18 +295,23 @@ static void sConn() {
     textC(String(up / 3600 % 24) + "H " + pad2(up / 60 % 60) + "M", 160, 32, 1, WHT); textC(T("PAMIĘĆ","MEMORY"), 160, 45, 1, GRY); text3C(String(ESP.getFreeHeap() / 1024) + " KB", 160, 56, AMB); }
 }
 static void sBoot() {
-  uint32_t e = millis(); float ph = (e % 3000) / 3000.0f; String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12;
+  static uint32_t t0 = 0, last = 0; uint32_t m = millis(); if (!last || m - last > 500) t0 = m; last = m;   // pasek od zera do końca przy każdym pokazaniu
+  float ph = min(1.0f, ((m - t0) % 3400) / 2700.0f); String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12;
   text(s, x, y, k, RGB{245,245,245});
   if (one()) text3C("BY MOWMIMEJT", W / 2, y + 7 * k + 6, GRY); else textC("BY MOWMIMEJT", W / 2, y + 7 * k + 6, 1, GRY);
   rect(8, 56, W - 16, 3, DIM); rect(8, 56, lroundf((W - 16) * ph), 3, AMB); String v = String(FW_VERSION).substring(0, 9); text3(v, W - tw3(v) - 2, 1, RGB{90,90,96});
 }
-static void sWait() {
-  int ph = (t / 350) % 5, cx = one() ? 32 : 24, cy = one() ? 30 : 40; wifiArcs(cx, cy, one() ? 20 : 22, ph, CY);
-  String dots = ""; for (int i = 0; i < (t / 400) % 4; i++) dots += "."; String net = cfg.ssid; net.toUpperCase();
-  if (one()) { textC(T("ŁĄCZENIE","CONNECTING"), 32, 38, 1, WHT); text3C(net.substring(0, 15), 32, 50, GRY); return; }
-  String head = String(T("ŁĄCZENIE","CONNECTING")); int c = RF(); text(head + dots, c - tw(head + "...", fitK(head + "...", 2, rwF())) / 2, 10, fitK(head + "...", 2, rwF()), WHT);
-  textC(T("SIEĆ","NETWORK"), c, 34, 1, GRY); textC(net.substring(0, 12), c, 46, 1, CY);
+static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
+static void sLink(bool ok) {   // łączenie i połączono – ten sam układ, zmienia się napis, kolor i dolny wiersz
+  int ph = ok ? 4 : (t / 350) % 5, cx = one() ? 32 : 24, cy = one() ? 30 : 40; RGB c1 = ok ? GRN : CY; wifiArcs(cx, cy, one() ? 20 : 22, ph, c1);
+  String host = cfg.host + ".local", head = ok ? T("POŁĄCZONO","CONNECTED") : T("ŁĄCZENIE","CONNECTING"), dots = ""; if (!ok) for (int i = 0; i < (t / 400) % 4; i++) dots += ".";
+  if (one()) { textC(head, 32, 38, 1, ok ? GRN : WHT); text3C(ok ? host : cfg.ssid.substring(0, 15), 32, 50, ok ? WHT : GRY); return; }
+  int c = RF(), w = rwF(); String wide = String(T("POŁĄCZONO","CONNECTED")) + "..."; int k = fitK(wide, 2, w);
+  text(head + dots, c - tw(ok ? head : head + "...", k) / 2, 10, k, ok ? GRN : WHT);
+  textC(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), c, 34, 1, GRY); String b = ok ? host : fitT(cfg.ssid, w);
+  if (tw(b, 1) <= w) textC(b, c, 46, 1, CY); else text3C(b, c, 47, CY);
 }
+static void sWait() { sLink(false); }
 static void sAp() {
   String url = "WIFI:T:nopass;S:" + apSsid + ";;";
   if (one()) { if ((t / 4000) % 2) qrDraw(url, 7, 7, 2);
@@ -317,15 +322,14 @@ static void sAp() {
   if (tw(apSsid, 1) <= w) textC(apSsid, c, 30, 1, WHT); else text3C(apSsid, c, 31, WHT);
   text3C(String(T("STRONA","PAGE")) + ":", c, 44, GRY); textC("192.168.4.1", c, 52, 1, CY);
 }
-static void sOk() {
-  int cx = one() ? 32 : 24, cy = one() ? 18 : 28, r = one() ? 12 : 16; disc(cx, cy, r, GRN);
-  line(cx - r * 0.45f, cy, cx - r * 0.1f, cy + r * 0.4f, BLK, 2); line(cx - r * 0.1f, cy + r * 0.4f, cx + r * 0.5f, cy - r * 0.35f, BLK, 2);
-  String ip = WiFi.localIP().toString(), net = WiFi.SSID(); net.toUpperCase();
-  if (one()) { textC(T("POŁĄCZONO","CONNECTED"), 32, 36, 1, GRN); text3C(ip, 32, 50, WHT); return; }
-  int c = cfg.panels == 3 ? R2() : RF(); String h = T("POŁĄCZONO","CONNECTED"); textC(h, c, 6, fitK(h, 2, cfg.panels == 3 ? rw2 : rwF()), GRN);
-  textC(net.substring(0, 12), c, 26, 1, GRY); textC(ip, c, 40, 1, WHT); text3C("HTTP://" + ip, c, 54, CY);
-  if (cfg.panels == 3) qrDraw("http://" + ip, 135, 7, 2);
-}
+static void sOk() { sLink(true); }
+static void sReset() {
+  float ph = (t % 4000) / 4000.0f; int cx = one() ? 32 : 32, cy = one() ? 22 : 32, r = one() ? 14 : 18; const RGB dim{60,45,10};
+  for (int a = 0; a < 300; a += 4) { float q = (a - 90 + ph * 360) * PI / 180; for (int d = 0; d < 2; d++) px(lroundf(cx + cosf(q) * (r - d)), lroundf(cy + sinf(q) * (r - d)), a < 300 * ph + 60 ? AMB : dim); }
+  float q = (210 + ph * 360) * PI / 180; disc(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), 2, AMB);
+  if (one()) { textC("RESET", 32, 42, 1, AMB); text3C(T("USTAWIENIA FABR.","FACTORY SETTINGS"), 32, 54, GRY); return; }
+  int c = RF(), w = rwF(); String h = T("PRZYWRACANIE","RESETTING"); textC(h, c, 6, fitK(h, 2, w), AMB); String l = T("USTAWIEŃ FABRYCZNYCH","FACTORY SETTINGS"); if (tw(l, 1) <= w) textC(l, c, 26, 1, WHT); else text3C(l, c, 28, WHT);
+  rect(c - w / 2 + 4, 42, w - 8, 4, DIM); rect(c - w / 2 + 4, 42, lroundf((w - 8) * ph), 4, AMB); String u = T("NIE ODŁĄCZAJ ZASILANIA","DO NOT UNPLUG"); text3C(tw3(u) <= w ? u : String(T("NIE ODŁĄCZAJ","DO NOT UNPLUG")), c, 54, GRY); }
 
 // ---------- katalog ----------
 
@@ -816,7 +820,7 @@ const Screen SCREENS[] = {
   {"s_up","sys","Czas pracy","Uptime",sUp},{"s_chip","sys","Temperatura i pamięć","Temperature & memory",sChip},{"s_ver","sys","Wersja","Version",sVer},{"s_lost","sys","Rozłączono (brak WiFi)","Disconnected",sLost},
   {"o_xmas","cd","Do Wigilii","To Christmas Eve",oXmas},{"o_ny","cd","Do Sylwestra","To New Year",oNy},
   {"s_conn","sys","Stan połączenia","Connection status",sConn},{"s_boot","sys","Ekran startowy","Boot screen",sBoot},{"s_upd","sys","Aktualizacja – zakłócenia","Update – glitch",sUpd1},{"s_upd2","sys","Aktualizacja – pasek","Update – bar",sUpd2},{"s_upd3","sys","Aktualizacja – pierścień","Update – ring",sUpd3},{"s_upd4","sys","Aktualizacja – etapy","Update – steps",sUpd4},{"s_ap","sys","Konfiguracja WiFi (QR)","WiFi setup (QR)",sAp},
-  {"s_wait","sys","Łączenie z WiFi","Connecting",sWait},{"s_ok","sys","Połączono","Connected",sOk}};
+  {"s_wait","sys","Łączenie z WiFi","Connecting",sWait},{"s_ok","sys","Połączono","Connected",sOk},{"s_reset","sys","Reset do ustawień fabrycznych","Factory reset",sReset}};
 const int SCREEN_COUNT = sizeof(SCREENS) / sizeof(SCREENS[0]);
 
 static const Screen* findScreen(const String& id) { for (int i = 0; i < SCREEN_COUNT; i++) if (id == SCREENS[i].id) return &SCREENS[i]; return nullptr; }
@@ -853,7 +857,7 @@ static void overlay() {   // nakładka na 1,5 s: jasność albo zmiana ekranu
   else { text3(String(ovKind), x0 + 2, y0 + 5, AMB); const Screen* sc = nullptr; for (int i = 0; i < SCREEN_COUNT; i++) if (currentId == SCREENS[i].id) sc = &SCREENS[i];
     if (sc) { String nm = en() ? sc->en : sc->pl; nm.toUpperCase(); textC(nm.substring(0, w / 6 - 2), W / 2 + 3, y0 + 4, 1, WHT); } }
 }
-volatile int otaPct = -1;
+volatile int otaPct = -1; bool introOn = true;
 static uint32_t hsh(uint32_t n) { n = (n ^ 61) ^ (n >> 16); n = n + (n << 3); n ^= n >> 4; n *= 0x27d4eb2d; return n ^ (n >> 15); }
 static String updForce;
 static void updScreen(int p) {   // ekran podczas aktualizacji – 4 warianty z panelu (updStyle)
@@ -908,10 +912,11 @@ void screensLoop() {
   t = millis(); timeOk = ts.synced && getLocalTime(&now, 0); struct timeval tv; gettimeofday(&tv, nullptr); msec = tv.tv_usec / 1000;
   gClear();
   const Screen* s = nullptr;
-  if (netState == NS_BOOT) s = findScreen("s_boot");
-  else if (netState == NS_CONNECTING) s = findScreen("s_wait");
-  else if (netState == NS_AP) s = findScreen("s_ap");
-  else if (millis() - netSince < 5000) s = findScreen("s_ok");
+  { static uint32_t t0 = 0, tW = 0, tOk = 0; uint32_t m = millis(); if (!t0) t0 = m;   // start: logo 3 s → łączenie (co najmniej 2 s) → połączono 4 s
+    if (netState != NS_OK) tOk = 0; const char* st = nullptr;
+    if (m - t0 < 3000) st = "s_boot"; else if (netState == NS_AP) st = "s_ap";
+    else { if (!tW) tW = m; if (netState != NS_OK || (!tOk && m - tW < 2000)) st = "s_wait"; else { if (!tOk) tOk = m; if (m - tOk < 4000) st = "s_ok"; } }
+    introOn = st && strcmp(st, "s_ap"); if (st) s = findScreen(st); }
   if (otaPct >= 0) { updScreen(otaPct); currentId = "s_upd"; return; }
   if (timeOk) ntAuto();
   rssiSample();
