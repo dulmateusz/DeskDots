@@ -3,7 +3,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Weather WX[MAX_LOC]; int wxi = 0; Loc LOCS[MAX_LOC]; int locN = 1; Air air; Fx fx;
+Weather* WX = nullptr; int wxi = 0; Loc LOCS[MAX_LOC]; int locN = 1; Air air; Fx fx;
 static int wxNext = 0;
 void parseLocs() {
   LOCS[0] = {cfg.city, cfg.lat, cfg.lon}; locN = 1; String s = cfg.locs;

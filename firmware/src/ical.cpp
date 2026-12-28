@@ -109,9 +109,9 @@ static bool hit(const Raw& r, long d0, long dn) {   // czy w dniu dn wypada powt
 static void emit(const Raw& r, const TV& s, int32_t dur, long td, bool cdOk) {
   time_t a = ep(s), b = a + dur; long d0, d1; if (s.k == 0) { d0 = s.v / 86400; d1 = d0 + max(1, (int)(dur / 86400)) - 1; } else { d0 = dayOf(a); d1 = max(d0, dayOf(dur ? b - 1 : b)); } if (d1 < td) return;
   if (cdOk && d0 >= td && d0 <= td + CDN && cdN < 80) { strcpy(cd[cdN].t, r.t); cd[cdN++].dn = d0; }
-  if (d0 > td + SPAN || outN >= ITN) return; CalItem& o = buf[bi][outN]; String t = r.t; o.who = people(t); put(o.t, sizeof o.t, t); strlcpy(o.p, r.p, sizeof o.p); o.s = a; o.e = b; o.d0 = d0; o.d1 = d1; o.all = s.k == 0; o.cal = r.cal; o.ic = calIcon(t); o.han = foldK(t).startsWith("niedziela handlowa"); outN++; }
+  if (d0 > td + SPAN || outN >= ITN) return; { static uint8_t yl = 0; if (++yl % 4 == 0) delay(1); } CalItem& o = buf[bi][outN]; String t = r.t; o.who = people(t); put(o.t, sizeof o.t, t); strlcpy(o.p, r.p, sizeof o.p); o.s = a; o.e = b; o.d0 = d0; o.d1 = d1; o.all = s.k == 0; o.cal = r.cal; o.ic = calIcon(t); o.han = foldK(t).startsWith("niedziela handlowa"); outN++; }
 void calExpand(long td) { outN = cdN = 0;
-  for (int i = 0; i < rawN; i++) { const Raw& r = raw[i]; if (r.canc) continue; int32_t dur = r.hasEnd ? (r.s.k ? ep(r.e) - ep(r.s) : r.e.v - r.s.v) : r.dur; if (dur < 0) dur = 0;
+  for (int i = 0; i < rawN; i++) { if (i % 16 == 15) delay(1); const Raw& r = raw[i]; if (r.canc) continue; int32_t dur = r.hasEnd ? (r.s.k ? ep(r.e) - ep(r.s) : r.e.v - r.s.v) : r.dur; if (dur < 0) dur = 0;
     if (!r.freq || r.isEx) { emit(r, r.s, dur, td, !r.isEx); continue; }
     long d0 = r.s.v / 86400, from = max(d0, td - 1 - dur / 86400), lim = td + (r.freq == 4 ? CDN : SPAN); int c = 0; if (r.cnt) from = d0;
     for (long dn = from; dn <= lim; dn++) { if (dn != d0 && !hit(r, d0, dn)) continue; if (r.cnt && ++c > r.cnt) break; TV s = r.s; s.v = (int64_t)dn * 86400 + r.s.v % 86400; if (r.until && (r.untilDay || !s.k ? dn > r.until / 86400 : ep(s) > r.until)) break; if (dn < td - 1 - dur / 86400) continue;
@@ -130,7 +130,7 @@ void calTest(Stream& s, long td, const char* who) { calAlloc(); homeTz = hsh(cfg
 
 static void job(void*) {
   long td = dayOf(time(nullptr)); homeTz = hsh(cfg.tzName.c_str()); znN = 0;
-  for (int i = 0; i < jN; i++) { CalSrc& S = jS[i]; int had = 0, keep0 = rawN; for (int k = 0; k < rawN; k++) if (raw[k].cal == i) had++; HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); String u = jUrl[i]; bool ok = u.startsWith("https") ? h.begin(sc, u) : h.begin(u); S.err = ""; S.code = 0; bool seen = false, done = false; int k = 0;
+  for (int i = 0; i < jN; i++) { CalSrc& S = jS[i]; if (jUrl[i] == "!") { int n = 0; for (int q = 0; q < rawN; q++) if (raw[q].cal != i) { if (n != q) raw[n] = raw[q]; n++; } rawN = n; S.ok = true; S.n = 0; S.code = 0; S.err = "off"; continue; } int had = 0, keep0 = rawN; for (int k = 0; k < rawN; k++) if (raw[k].cal == i) had++; HTTPClient h; WiFiClientSecure sc; sc.setInsecure(); sc.setHandshakeTimeout(12); String u = jUrl[i]; bool ok = u.startsWith("https") ? h.begin(sc, u) : h.begin(u); S.err = ""; S.code = 0; bool seen = false, done = false; int k = 0;
     if (ok) { h.setUserAgent("DeskDots/1.0"); h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(15000); S.code = hGET(h, "Kalendarz"); if (S.code == 200) { WiFiClient* st = h.getStreamPtr(); String nm; k = calRead(*st, [&]() { return (bool)st->connected(); }, i, td, nm, seen, done); if (nm.length()) S.name = nm; } } h.end();
     S.ok = done; if (done) { int n = 0; for (int q = 0; q < rawN; q++) if (raw[q].cal != i || q >= keep0) { if (n != q) raw[n] = raw[q]; n++; } rawN = n; S.n = k; S.at = time(nullptr); }   // udało się: stare wpisy tego kalendarza znikają
     else { rawN = keep0; S.n = had; S.err = !ok ? "url" : S.code != 200 ? "http" : !seen ? "ical" : "cut"; } }
@@ -161,6 +161,6 @@ void calLoop() {
   if (calBusy || !ts.synced || WiFi.status() != WL_CONNECTED) return; String all = x["icals"] | "";
   if (!all.length() && cfg.events.length() < 5) { if (calSrcN || calItN) { calSrcN = calItN = calN = cdN = rawN = 0; } lastKey = key; return; }
   long td = dayOf(time(nullptr)); uint32_t gap = bad ? 180000UL : 900000UL; if (lastKey == key && td == day && last && millis() - last < gap) return;   // co 15 min, po błędzie co 3 min, o północy i po zmianie ustawień
-  if (!calAlloc()) return; if (calSrcN == 0) rawN = 0; static String prev; String L[CAL_MAX]; int n = 0; String s = all + "|"; while (s.length() && n < CAL_MAX) { int p = s.indexOf('|'); String u = s.substring(0, p); u.trim(); s = s.substring(p + 1); if (u.startsWith("webcals:")) u = "https:" + u.substring(8); else if (u.startsWith("webcal:")) u = "https:" + u.substring(7); if (u.length()) L[n++] = u; }
+  if (!calAlloc()) return; if (calSrcN == 0) rawN = 0; static String prev; String L[CAL_MAX]; int n = 0; String s = all + "|"; while (s.length() && n < CAL_MAX) { int p = s.indexOf('|'); String u = s.substring(0, p); u.trim(); s = s.substring(p + 1); if (u.startsWith("!")) { L[n++] = "!"; continue; } if (u.startsWith("webcals:")) u = "https:" + u.substring(8); else if (u.startsWith("webcal:")) u = "https:" + u.substring(7); if (u.length()) L[n++] = u; }
   if (prev != all) { rawN = 0; prev = all; for (auto& q : jS) q = CalSrc(); } jEv = cfg.events; jN = n; for (int i = 0; i < n; i++) jUrl[i] = L[i]; jWN = calWhoN; for (int i = 0; i < calWhoN; i++) jW[i] = calWho[i];
   lastKey = key; day = td; calBusy = true; if (!netRun(job, "ical")) { calBusy = false; last = millis(); bad = 1; } }

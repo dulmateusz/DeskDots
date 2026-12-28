@@ -45,8 +45,7 @@ static void applyBrightness() {
 }
 void setup() {
   Serial.begin(115200); Serial.setTxTimeoutMs(0);
-  mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); heap_caps_malloc_extmem_enable(512);   // większe bufory (teksty, JSON) do PSRAM, wewnętrzna zostaje dla WiFi i obrazu
-  netWorker();
+  mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
   statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
   loadSettings(); trashLoad();
   displayBegin(); memLog("po wyswietlaczu");

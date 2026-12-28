@@ -6,7 +6,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Uni uni; UniWan uwan; UniIsp uisp; UniTraf utraf; UniMore umore;
+Uni* uniP = nullptr; UniWan uwan; UniIsp uisp; UniTraf utraf; UniMore* umoreP = nullptr;
 static JsonDocument& XU() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 // duże odpowiedzi rozkładane w PSRAM
 struct PsA : ArduinoJson::Allocator { void* allocate(size_t n) override { return ps_malloc(n); } void deallocate(void* p) override { free(p); } void* reallocate(void* p, size_t n) override { return ps_realloc(p, n); } };

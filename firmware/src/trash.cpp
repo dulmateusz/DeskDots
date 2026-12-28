@@ -9,7 +9,7 @@
 
 static const char* TRC[] = {"zm", "bio", "plas", "pap", "szk", "bioz", "gab", "pop"};
 const int TR_MAX = 1200;
-uint16_t trD[TR_MAX]; uint8_t trF[TR_MAX], trL[TR_MAX]; int trN = 0;   // trL = numer adresu (0..7)
+uint16_t* trD = nullptr; uint8_t *trF = nullptr, *trL = nullptr; int trN = 0;   // trL = numer adresu (0..7)
 const char* trashCode(int i) { return TRC[i < 8 ? i : 0]; }
 static int codeIdx(const char* c) { for (int i = 0; i < 8; i++) if (c && !strcmp(c, TRC[i])) return i; return 0; }
 static long civil(int y, int m, int d) { if (m <= 2) { y--; m += 12; } return 365L * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d - 719469; }   // = dayNum() w screens.cpp
@@ -61,7 +61,7 @@ static int ecoFrac(String n) { n = fold(n);
 // ---------- zadanie w tle (nie blokuje ekranu) ----------
 static volatile int jobState = 0;   // 0 nic, 1 trwa, 2 gotowe, 3 błąd
 static String jobMsg, jStreet, jNo, jCity, jTown; static bool jWielo = false; static uint32_t lastOk = 0;
-static uint16_t nD[TR_MAX]; static uint8_t nF[TR_MAX], nL[TR_MAX]; static int nN = 0;
+static uint16_t* nD = nullptr; static uint8_t *nF = nullptr, *nL = nullptr; void trashMem() { trD = psArr<uint16_t>(TR_MAX); trF = psArr<uint8_t>(TR_MAX); trL = psArr<uint8_t>(TR_MAX); nD = psArr<uint16_t>(TR_MAX); nF = psArr<uint8_t>(TR_MAX); nL = psArr<uint8_t>(TR_MAX); } static int nN = 0;
 static bool locDone[8]; static int jOnly = -1;   // które adresy pobrano w tym zadaniu (reszta terminów zostaje)
 static void nAdd(long dn, int f, int l) { long td = time(nullptr) / 86400; if (f < 0 || dn < td - 1 || dn > td + 400 || nN >= TR_MAX) return; for (int i = 0; i < nN; i++) if (nD[i] == dn && nF[i] == f && nL[i] == l) return; nD[nN] = dn; nF[nN] = f; nL[nN] = l; nN++; }
 struct TLoc { String n, c, s, no, town; bool wielo, lock; };

@@ -56,8 +56,8 @@ static void kLine(const KRow& r, int x, int y, int w) {   // wiersz 11 punktów 
   kFit(T("NIC W PLANACH","NOTHING PLANNED"), x + 2, y + 2, w, GRY); }
 static String dayS(long dn, long td) { int y, m, d, wd; dateOf(dn, y, m, d, wd); return dn == td ? String(T("DZIŚ","TODAY")) : DS(wd) + " " + d; }
 static RGB dayC(long dn, long td) { int y, m, d, wd; dateOf(dn, y, m, d, wd); return dn == td ? AMB : wd == 0 || holOn(dn) ? RGB{255,90,90} : dn == td + 1 ? WHT : RGB{170,170,178}; }
-static int kCount(long a, long b, int mx) { static KRow Q[60]; int n = 0; long td = today(); for (long dn = a; dn < b && n < mx; dn++) { int k = kRows(dn, td, Q, min(60, mx - n)); if (!k && dn == td) k = 1; n += k; } return n; }
-static void kAgenda() { static KRow R[60]; long td = today(); int n = 0, per = one() ? 4 : 5, mx = 60, days = constrain((int)(X()["calDays"] | 5), 1, 31);
+static int kCount(long a, long b, int mx) { static KRow* Q = psArr<KRow>(60); int n = 0; long td = today(); for (long dn = a; dn < b && n < mx; dn++) { int k = kRows(dn, td, Q, min(60, mx - n)); if (!k && dn == td) k = 1; n += k; } return n; }
+static void kAgenda() { static KRow* R = psArr<KRow>(60); long td = today(); int n = 0, per = one() ? 4 : 5, mx = 60, days = constrain((int)(X()["calDays"] | 5), 1, 31);
   for (long dn = td; dn < td + days && n < mx; dn++) { int k = kRows(dn, td, R + n, mx - n); if (!k && dn == td) { R[n] = {3, nullptr, dn, 0, nullptr}; k = 1; } n += k; }
   int pages, pg = kPage(n, per, &pages), i0 = pg * per;
   for (int q = 0; q < per && i0 + q < n; q++) { const KRow& r = R[i0 + q]; bool first = q == 0 || R[i0 + q - 1].dn != r.dn; String h = r.ty == 0 && !r.e->all && r.e->d0 == r.dn ? hm(r.e->s) : String("");

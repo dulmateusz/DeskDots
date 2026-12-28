@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1817.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1834.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -99,7 +99,9 @@ struct Fx { bool ok = false; int n = 0; String code[4]; float val[4] = {0}, prev
 constexpr int MAX_LOC = 3;
 struct Loc { String name; float lat = 0, lon = 0; };
 extern Loc LOCS[MAX_LOC]; extern int locN;
-extern Weather WX[MAX_LOC]; extern int wxi;   // wxi = miejsce pokazywane teraz
+extern Weather* WX; void memBegin();   // duże tablice w PSRAM (memBegin na samym początku setup)
+template<class T> T* psArr(int n) { void* p = heap_caps_calloc(n, sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); if (!p) p = calloc(n, sizeof(T)); T* a = (T*)p; for (int i = 0; i < n; i++) new (a + i) T(); return a; }
+extern int wxi;   // wxi = miejsce pokazywane teraz
 #define wx (WX[wxi])
 void parseLocs();
 extern Air air; extern Fx fx;
@@ -107,7 +109,9 @@ extern Air air; extern Fx fx;
 struct Quote { String sym; bool ok = false; float v = 0, prev = 0; float h[40]; uint8_t hn = 0; float chg() const { return prev > 0 ? (v - prev) / prev * 100 : 0; } };
 struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12]; int stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
   float fxH[4][30]; uint8_t fxHN[4] = {0}; float ref = 0, lom = 0, dep = 0; String refFrom; bool ratesOk = false; uint32_t at = 0; };
-extern Mkt mkt; void finLoop(); float portfolioValue(float* dayChg);
+extern Mkt* mktP;
+#define mkt (*mktP)
+ void finLoop(); float portfolioValue(float* dayChg);
 // samoloty nad domem: adsb.lol (bez klucza)
 struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
 struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; };
@@ -187,7 +191,7 @@ extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); b
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool wd = false, ok = false, active = false; uint32_t at = 0; };
 extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus(); bool comActive(const Commute& m); bool comAny();   // czy teraz jest w godzinach
 // harmonogram śmieci (trash.cpp)
-extern uint16_t trD[]; extern uint8_t trF[], trL[]; extern int trN; int trashLocCount(); String trashLocName(int i);
+extern uint16_t* trD; extern uint8_t *trF, *trL; extern int trN; int trashLocCount(); String trashLocName(int i);
 const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
 bool trashFetchStart(int only); String trashStatusJson(); bool railDeps(const String& station, Deps& out); long trashAgo(); void dataAges(JsonDocument& d);
 inline const char* T(const char* pl, const char* en) { return cfg.lang == "en" ? en : pl; }
@@ -199,11 +203,14 @@ struct UniRad { float f = 0; int ch = 0, w = 0; float rt = -1; };   // pasmo GHz
 struct UniDet { String n; char t = 'o'; bool on = false, upd = false; int cpu = -1, mem = -1, cl = 0; long upt = 0; uint8_t pn = 0, pf[52] = {0}; uint16_t sp[52] = {0}; UniRad r[4]; int rn = 0; };   // pf: 1 = podłączony, 2 = zasila PoE
 struct UniSe { String n; char k = 'm'; bool on = false; float t = NAN; int h = -1, bat = -1; time_t at = 0; };   // k: d drzwi/okno, l zalanie, t temperatura, m ruch
 struct UniMore { UniDet d[8]; int n = 0; uint32_t at = 0; bool wk = false; uint16_t wl[7] = {0}, wd[7] = {0}; long wDay = 0; uint32_t wAt = 0; UniSe se[6]; int sn = 0, seCode = 0; String nvr; int nvrCode = 0; uint32_t pAt = 0; };   // wl opóźnienie, wd minuty przerw; ostatni = dziś (wDay)
-extern UniMore umore;
+extern UniMore* umoreP;
+#define umore (*umoreP)
 struct UniCl { String n, via; bool wifi = false; time_t at = 0; };
 struct Uni { bool ok = false; String err; int clients = 0, wifi = 0, wired = 0, guest = 0, vpn = 0, dev = 0, devOn = 0, apN = 0; UniAp ap[8]; UniDev dl[40]; int dlN = 0; UniCl rec[5]; int recN = 0; String who[6]; bool home[6] = {false}; int whoN = 0;
   String newName; uint32_t newAt = 0, at = 0; };
-extern Uni uni; void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
+extern Uni* uniP;
+#define uni (*uniP)
+ void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
 struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
 extern SportT sport[3]; extern int sportN; void sportLoop();

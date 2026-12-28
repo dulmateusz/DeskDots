@@ -1,5 +1,7 @@
 // WiFi: łączenie z zapisaną siecią, a bez niej tryb konfiguracji (punkt dostępu + portal)
 #include "app.h"
+#include <freertos/idf_additions.h>
+#include <esp_heap_caps.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <time.h>
@@ -53,16 +55,22 @@ void netLoop() {
   if (netState == NS_OK && WiFi.status() != WL_CONNECTED && m - lastTry > 15000) { lastTry = m; WiFi.reconnect(); }
 }
 
+// ---------- pamięć ----------
+// Szybkiej pamięci wewnętrznej jest mało (obraz paneli, WiFi, TLS); duże dane i stosy zadań pobierających są w PSRAM.
+void trashMem(); void logMem();
+void memBegin() { heap_caps_malloc_extmem_enable(64); logMem(); WX = psArr<Weather>(MAX_LOC); mktP = psArr<Mkt>(1); uniP = psArr<Uni>(1); umoreP = psArr<UniMore>(1); trashMem(); }
+
 // ---------- pobieranie w tle ----------
+// Uwaga: stos w PSRAM, więc w tych zadaniach nie wolno zapisywać ani czytać pamięci flash (Preferences, LittleFS).
 // Wcześniej każde źródło tworzyło własne zadanie (12–16 KB ciągłej pamięci wewnętrznej); gdy jej brakowało, pobranie po cichu nie ruszało.
 // Teraz jest jedno stałe zadanie z kolejką (pobrania idą po kolei) i drugie dla Spotify, które musi odświeżać się co kilka sekund.
 struct NetJob { void (*f)(void*); const char* n; };
 static QueueHandle_t njQ[2] = {nullptr, nullptr}; static TaskHandle_t njT[2] = {nullptr, nullptr};
 static volatile bool njB = false; bool netBusy() { return njB; }
 // przed każdym pobraniem krótka przerwa, a gdy pamięci jest mało – czekanie do 10 s, aż inne źródło ją zwolni
-static void njTask(void* a) { QueueHandle_t q = njQ[(intptr_t)a]; NetJob j; for (;;) if (xQueueReceive(q, &j, portMAX_DELAY) == pdTRUE) { if (!a) { njB = false; delay(1000); for (int k = 0; k < 40 && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 20000; k++) delay(250); njB = true; } uint32_t t0 = millis(); j.f(nullptr); if (!a) njB = uxQueueMessagesWaiting(q) > 0; uint32_t d = millis() - t0; if (d > 30000) Serial.printf("[siec] %s: %u ms\n", j.n, (unsigned)d); } }
+static void njTask(void* a) { QueueHandle_t q = njQ[(intptr_t)a]; NetJob j; for (;;) if (xQueueReceive(q, &j, portMAX_DELAY) == pdTRUE) { if (!a) { njB = false; delay(1000); for (int k = 0; k < 40 && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < 12000; k++) delay(250); njB = true; } uint32_t t0 = millis(); j.f(nullptr); if (!a) njB = uxQueueMessagesWaiting(q) > 0; uint32_t d = millis() - t0; if (d > 30000) Serial.printf("[siec] %s: %u ms\n", j.n, (unsigned)d); } }
 static bool njStart(int i) { if (njT[i]) return true; if (!njQ[i]) njQ[i] = xQueueCreate(12, sizeof(NetJob)); if (!njQ[i]) return false;
-  if (xTaskCreatePinnedToCore(njTask, i ? "siec2" : "siec", i ? 12288 : 16384, (void*)(intptr_t)i, 1, &njT[i], 0) != pdPASS) { njT[i] = nullptr; return false; } return true; }
+  if (xTaskCreatePinnedToCoreWithCaps(njTask, i ? "siec2" : "siec", i ? 14336 : 20480, (void*)(intptr_t)i, 1, &njT[i], 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) { njT[i] = nullptr; return false; } return true; }
 void netWorker() { njStart(0); }   // na samym początku, póki pamięć jest wolna
 bool netRun(void (*f)(void*), const char* name, bool fast) { NetJob j{f, name}; int i = fast && njStart(1) ? 1 : 0; if (njStart(i) && xQueueSend(njQ[i], &j, 0) == pdTRUE) return true;
   static uint32_t at = 0; if (!at || millis() - at > 600000UL) { at = millis() | 1; devLog(2, "Pamięć", "Za mało pamięci na pobieranie danych w tle (najw. blok " + String((unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB)"); } return false; }

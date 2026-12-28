@@ -4,7 +4,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Mkt mkt;
+Mkt* mktP = nullptr;
 
 static JsonDocument& XF() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 static int split(String s, String* out, int mx) { int n = 0; s += ","; while (s.length() && n < mx) { int p = s.indexOf(','); String c = s.substring(0, p); c.trim(); c.toUpperCase(); s = s.substring(p + 1); if (c.length()) out[n++] = c; } return n; }
@@ -24,7 +24,7 @@ static bool yahoo(const String& sym, const char* range, const char* intv, Quote&
   if (!getDoc(u, d, &f)) return false;
   JsonObject m = d["chart"]["result"][0]["meta"]; float v = m["regularMarketPrice"] | 0.0f; if (v <= 0) return false;
   q.v = v * mul; q.prev = (m["chartPreviousClose"] | v) * mul;
-  if (hist) { JsonArray c = d["chart"]["result"][0]["indicators"]["quote"][0]["close"]; static float tmp[400]; int n = 0;
+  if (hist) { JsonArray c = d["chart"]["result"][0]["indicators"]["quote"][0]["close"]; static float* tmp = psArr<float>(400); int n = 0;
     for (JsonVariant x : c) { if (n >= 400) break; if (!x.isNull()) tmp[n++] = x.as<float>() * mul; }
     if (!strcmp(range, "1mo") && n >= 2) q.prev = tmp[n - 2];                  // dzienne świece: zmiana = ostatnie vs poprzednie zamknięcie
     int k = min(n, 40); for (int i = 0; i < k; i++) q.h[i] = tmp[n <= 40 ? i : (long)i * (n - 1) / 39]; q.hn = k; }

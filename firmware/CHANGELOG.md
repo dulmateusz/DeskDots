@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1834.001
+- Pamięć: przyczyna zawieszania się panelu, braku miniatur i nieładującego się kalendarza. Na urządzeniu zostawało 13 KB szybkiej pamięci, a najniżej 252 B. Dane, drobne teksty i stosy zadań pobierających przeniesione do PSRAM (sama część stała: 58 KB mniej).
+- Liczenie kalendarza robi przerwy, żeby duży kalendarz nie blokował urządzenia.
+- Kalendarze: własna nazwa i włącznik przy każdym linku.
+
 ## 26.002812.1817.001
 - Ekrany bez treści są pomijane w rotacji: Spotify, gdy nic nie gra, samoloty przy pustym niebie, UniFi bez połączenia, mecz na żywo, gdy nikt nie gra, brak danych lub ustawień. „Kolejność ekranów” pokazuje, które są teraz ukryte.
 - Mniejsze obciążenie: po starcie najpierw pogoda, potem UniFi, kalendarz i ostrzeżenia; przerwa między pobraniami i czekanie na wolną pamięć; bez pobierania równocześnie w dwóch miejscach; rzadsze odpytywanie UniFi bez jego ekranów i w czasie czuwania; samoloty i odjazdy tylko dla ich ekranów.
