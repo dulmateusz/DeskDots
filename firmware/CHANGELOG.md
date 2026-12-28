@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002812.1707.001
+- Czuwanie: godziny z dokładnością do minuty i dwa nowe ekrany – Księżyc (prawdziwa faza) i Świeczka. Razem 10.
+- Ekran aktualizacji „Pasek”: numer instalowanej wersji pod napisem. Wszystkie wyglądy pokazują teraz numer nowej wersji, a nie obecnej.
+
 ## 26.002812.1654.001
 - Ekran „Konfiguracja WiFi” w podglądzie pokazuje nazwę sieci DESKDOTS-XXXX (wcześniej było tam puste miejsce, a kod QR nie miał nazwy).
 - Ekran „Łączenie”: zielona ikona WiFi.

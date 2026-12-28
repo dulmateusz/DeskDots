@@ -918,8 +918,8 @@ volatile int otaPct = -1; bool introOn = true;
 static uint32_t hsh(uint32_t n) { n = (n ^ 61) ^ (n >> 16); n = n + (n << 3); n ^= n >> 4; n *= 0x27d4eb2d; return n ^ (n >> 15); }
 static String updForce;
 static void updScreen(int p) {   // ekran podczas aktualizacji – 4 warianty z panelu (updStyle)
-  String st = updForce.length() ? updForce : String((const char*)(X()["updStyle"] | "s_upd")); updForce = ""; String pct = String(p) + "%"; const char* ver = FW_VERSION; RGB AMB2 = {200,120,0};
-  if (st == "s_upd2") { textC(T("AKTUALIZACJA","UPDATING"), W / 2, one() ? 6 : 8, 1, WHT); int w = W - 8, y = one() ? 32 : 34;
+  String st = updForce.length() ? updForce : String((const char*)(X()["updStyle"] | "s_upd")); updForce = ""; String pct = String(p) + "%"; String ver = ext.updNew && ext.updVer.length() ? ext.updVer : String(FW_VERSION); RGB AMB2 = {200,120,0};
+  if (st == "s_upd2") { textC(T("AKTUALIZACJA","UPDATING"), W / 2, one() ? 6 : 8, 1, WHT); text3C(one() ? ver.substring(min((int)ver.length(), 10)) : ver, W / 2, one() ? 18 : 20, GRY); int w = W - 8, y = one() ? 32 : 34;
     for (int x = 0; x < w; x += 2) { bool on = x * 100 / w < p; rect(4 + x, y, 1, 6, on ? mixc(RGB{210,90,0}, YEL, (float)x / w) : RGB{40,40,46}); } textC(pct, W / 2, y + 12, 1, AMB);
     if (!one()) text3C(p < 60 ? T("POBIERANIE","DOWNLOADING") : p < 95 ? T("ZAPISYWANIE","WRITING") : "RESTART", W / 2, y + 24, SOFT); return; }
   if (st == "s_upd3") { int cx = 32, cy = 32, R = 20; for (int a = 0; a < 120; a++) { float q = a / 120.0f * 6.2832f - 1.5708f; bool on = a * 100 / 120 < p;

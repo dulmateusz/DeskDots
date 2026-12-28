@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002812.1654.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002812.1707.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
