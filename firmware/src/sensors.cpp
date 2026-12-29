@@ -83,13 +83,9 @@ static void readScd() {
   sens.co2 = w[0]; sens.scdT = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.scdH = 100.0f * w[2] / 65535.0f;
 }
 // główna temperatura i wilgotność: wybrany czujnik, a gdy go nie ma – najdokładniejszy z podłączonych (SHT → SCD → BME)
-static void pickRoom() {
-  JsonDocument x; deserializeJson(x, cfg.extra); const char* src = x["tSrc"] | "sht";
-  const float T3[3] = {sens.shtT, sens.scdT, sens.bmeT}, H3[3] = {sens.shtH, sens.scdH, sens.bmeH};
-  if (!strcmp(src, "avg")) { float a = 0, b = 0; int n = 0; for (int i = 0; i < 3; i++) if (!isnan(T3[i])) { a += T3[i]; b += H3[i]; n++; } if (n) { sens.t = a / n; sens.h = b / n; } return; }
-  int k = !strcmp(src, "scd") ? 1 : !strcmp(src, "bme") ? 2 : 0; if (isnan(T3[k])) for (k = 0; k < 3 && isnan(T3[k]); k++) {}
-  if (k < 3) { sens.t = T3[k]; sens.h = H3[k]; }
-}
+static void pickRoom() { static JsonDocument x; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { rev = cfgRev; x.clear(); deserializeJson(x, cfg.extra); }
+  auto pick = [](const char* src, const float* V, float& out) { if (!strcmp(src, "avg")) { float a = 0; int n = 0; for (int i = 0; i < 3; i++) if (!isnan(V[i])) { a += V[i]; n++; } if (n) out = a / n; return; } int k = !strcmp(src, "scd") ? 1 : !strcmp(src, "bme") ? 2 : 0; if (isnan(V[k])) for (k = 0; k < 3 && isnan(V[k]); k++) {} if (k < 3) out = V[k]; };
+  const float T3[3] = {sens.shtT, sens.scdT, sens.bmeT}, H3[3] = {sens.shtH, sens.scdH, sens.bmeH}; pick(x["tSrc"] | "sht", T3, sens.t); pick(x["hSrc"] | "sht", H3, sens.h); }
 // ---- LD2410C: polecenia konfiguracyjne (ramka FD FC FB FA | długość | polecenie | dane | 04 03 02 01) ----
 static void ldCmd(uint16_t cmd, const uint8_t* d = nullptr, uint8_t n = 0) {
   uint8_t h[] = {0xFD, 0xFC, 0xFB, 0xFA, (uint8_t)(n + 2), 0, (uint8_t)(cmd & 0xFF), (uint8_t)(cmd >> 8)}; Serial1.write(h, 8);

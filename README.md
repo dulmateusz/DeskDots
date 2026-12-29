@@ -74,7 +74,7 @@ Panel jest wbudowany w firmware i działa pod adresem urządzenia. Zakładki:
 
 Panel jest chroniony hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
 
-Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce.
+Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce (ekrany rysuje program urządzenia skompilowany do WebAssembly; składa go `firmware/tools/symulator.py`).
 
 ## Obudowa
 

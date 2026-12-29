@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskDots – symulator panelu LED</title>
+<meta name="claude:search" content="DeskDots – symulator domowego panelu informacyjnego WiFi na biurko, zbudowanego z matryc LED 64x64 HUB75. Rysuje ekrany prawdziwym programem urządzenia skompilowanym do WebAssembly.">
+<style>
+:root{color-scheme:light;--bg:#eceae5;--wall:#d9d6cf;--card:#fff;--ink:#1b1c1e;--mute:#5d5f63;--line:#cfccc4;--acc:#f2b800;--ctl:#f4f2ed}
+:root[data-theme=dark]{color-scheme:dark;--bg:#16171a;--wall:#232428;--card:#1e1f23;--ink:#ecebe7;--mute:#a3a4a8;--line:#35363b;--ctl:#26272c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;color:inherit}
+:is(button,select,input):focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:14px 10px;flex-wrap:wrap}
+h1{font-size:clamp(20px,3vw,28px);line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:3px 0 0;color:var(--mute);font-size:14px}
+.pill{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.stage{position:sticky;top:0;z-index:5;background:var(--wall);border-block:1px solid var(--line);padding:14px 0 10px}
+.dev{width:fit-content;margin:0 auto;background:#0b0b0c;border-radius:12px;padding:10px}
+#cv{display:block}
+#md{margin:8px 0 0;font-weight:600;text-align:center}
+#md small{font-weight:400;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;padding-block:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:1 1 150px}
+.box>span{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.box em{font-style:normal;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+.box input[type=range]{width:100%;height:36px;accent-color:#d9a400}
+.seg{display:flex;gap:6px;margin-top:4px}
+.seg button{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--ctl);cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true],.sc button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1c1e}
+.box select{width:100%;min-height:40px;margin-top:4px;border-radius:9px;border:1px solid var(--line);background:var(--ctl);padding:0 8px;font-size:16px}
+.cat{columns:300px;column-gap:12px;padding-block:4px 24px}
+.g{break-inside:avoid;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.g h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between}.g h2 span{color:var(--mute);font-weight:400}
+.sc{display:flex;flex-wrap:wrap;gap:6px}
+.sc button{min-height:36px;padding:2px 11px;border-radius:9px;border:1px solid var(--line);background:var(--ctl);cursor:pointer;font-size:14px;text-align:left}
+.note{color:var(--mute);font-size:13px;margin:4px 0 14px}
+html.embed body>*:not(.stage),html.embed #md{display:none!important}
+html.embed,html.embed body{background:transparent;margin:0;overflow:hidden}html.embed .stage{position:static;background:none;border:0;padding:0}html.embed .stage .wrap{padding:0;max-width:none}html.embed .dev{padding:0;background:none;border-radius:0}
+</style>
+</head>
+<body>
+<script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add('embed')</script>
+<header><div class="wrap"><div><h1>DeskDots – symulator</h1><p>Ekrany rysuje ten sam program, który działa na urządzeniu (wersja /*WERSJA*/). Dane są przykładowe.</p></div><button class="pill" id="th" type="button">Tryb ciemny</button></div></header>
+<section class="stage"><div class="wrap"><div class="dev"><canvas id="cv" width="192" height="64" role="img" aria-label="Symulowany wyświetlacz LED"></canvas></div><p id="md">Wczytuję…</p></div></section>
+<section class="wrap ctl">
+<div class="box"><span>Panele <em id="nv"></em></span><div class="seg" id="seg"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button></div></div>
+<div class="box"><span>Pokazuj</span><div class="seg"><button type="button" id="rot">Po kolei</button></div></div>
+<div class="box"><span>Czas ekranu <em id="duv"></em></span><input id="du" type="range" min="2" max="20" value="6" aria-label="Czas ekranu"></div>
+<div class="box"><span>Jasność <em id="bv"></em></span><input id="b" type="range" min="10" max="100" step="5" value="100" aria-label="Jasność"></div>
+<div class="box"><span>Przejście</span><select id="tr" aria-label="Przejście"><option value="slideL">Przesunięcie w lewo</option><option value="fadeS">Powolne przenikanie</option><option value="black">Przez czerń</option><option value="rise">Delikatny wjazd</option><option value="mist">Mgła</option><option value="iris">Miękkie koło</option><option value="random">Losowe</option><option value="none">Brak</option></select></div>
+<div class="box"><span>Język ekranu</span><div class="seg" id="lng"><button type="button" data-l="pl">PL</button><button type="button" data-l="en">EN</button></div></div>
+<div class="box"><span>Prąd <em>szacunek</em></span><b id="pw" style="font-size:22px;font-variant-numeric:tabular-nums">–</b></div>
+</section>
+<main class="wrap"><p class="note">Kliknij ekran, żeby go zobaczyć.</p><div class="cat" id="cat"></div></main>
+<script>
+const CATJ=/*KATALOG*/null,WZ='/*WASM*/',$=id=>document.getElementById(id),EMB=document.documentElement.classList.contains('embed');
+const S={n:3,bri:100,scr:'',cfg:{lang:'pl',dur:6,tr:'slideL',on:CATJ.screens.filter(s=>!/^(s_|t_(logo|grid|pulse|rain|border|bounce)|x_custom)/.test(s.id)&&s.g!='gar').map(s=>s.id).join(',')}};
+let X=null,buf=new Uint8Array(3*64*192),W=192,t0=0,cur='';
+const enc=new TextEncoder(),put=s=>{const b=enc.encode(s),p=X.put(b.length);new Uint8Array(X.memory.buffer).set(b,p)},cs=p=>{const m=new Uint8Array(X.memory.buffer);let e=p;while(m[e])e++;return new TextDecoder().decode(m.subarray(p,e))};
+const send=c=>{if(!X)return;put(JSON.stringify(c||S.cfg));X.setcfg()},show=id=>{S.scr=id||'';if(X){put(S.scr);X.pv()}ui()},note=n=>{if(X){put(JSON.stringify(n));X.note()}},act=a=>{if(X){put(a);X.act()}};
+async function boot(){const b=Uint8Array.from(atob(WZ),c=>c.charCodeAt(0)),w=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const {instance}=await WebAssembly.instantiate(w,{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})});X=instance.exports;if(X._initialize)X._initialize();const d=new Date();X.init(-d.getTimezoneOffset()*60,Math.floor(d/1000));t0=performance.now();send();if(S.scr)show(S.scr);requestAnimationFrame(loop)}
+let last=0,lp=0,ll='';
+function loop(now){requestAnimationFrame(loop);if(now-last<48)return;last=now;X.run(S.n,60000+Math.round(now-t0));W=S.n*64;buf=new Uint8Array(X.memory.buffer,X.buf(),W*192).slice();cur=cs(X.cur());const w=paint();
+  if(EMB)try{parent.postMessage({type:'dd-frame',w:W,buf},'*')}catch(e){}
+  if(cur!=ll){ll=cur;const s=CATJ.screens.find(x=>x.id==cur);$('md').innerHTML='';$('md').textContent=s?s[S.cfg.lang]||s.pl:cur=='n_alert'?'Powiadomienie':'';if(EMB)try{parent.postMessage({type:'dd-label',id:cur,label:s?s.pl:cur},'*')}catch(e){}}
+  if(now-lp>400){lp=now;$('pw').textContent=w.toFixed(1).replace('.',',')+' W'}}
+const cv=$('cv'),cx=cv.getContext('2d');
+function paint(){let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i];const w=1+S.n*.4+sum/(765*4096)*15*S.bri/100;if(EMB)return w;const dpr=devicePixelRatio||1,cw=Math.max(200,Math.min(cv.closest('.wrap').clientWidth-52,Math.round(innerHeight*.3*W/64),1150)),h=Math.round(cw*64/W),p=cw*dpr/W;
+  if(cv.width!=Math.round(cw*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(h*dpr);cv.style.width=cw+'px';cv.style.height=h+'px'}
+  cx.fillStyle='#050505';cx.fillRect(0,0,cv.width,cv.height);const r=Math.max(.6,p*.43),b=.35+.65*S.bri/100;for(let y=0;y<64;y++)for(let x=0;x<W;x++){const i=(y*W+x)*3,R=buf[i],G=buf[i+1],B=buf[i+2];cx.fillStyle=R+G+B<12?'#161616':`rgb(${R*b|0},${G*b|0},${B*b|0})`;if(p<4)cx.fillRect(x*p,y*p,p*.9,p*.9);else{cx.beginPath();cx.arc(x*p+p/2,y*p+p/2,r,0,6.2832);cx.fill()}}return w}
+function ui(){const l=S.cfg.lang;document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n==S.n));document.querySelectorAll('#lng button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==l));document.querySelectorAll('.sc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==S.scr));$('rot').setAttribute('aria-pressed',!S.scr);$('nv').textContent=S.n*64+' × 64';$('duv').textContent=S.cfg.dur+' s';$('bv').textContent=S.bri+' %'}
+function cat(){const l=S.cfg.lang;$('cat').innerHTML=CATJ.groups.filter(g=>!g.gar).map(g=>{const L=CATJ.screens.filter(s=>s.g==g.id);return `<section class="g"><h2>${g[l]||g.pl}<span>${L.length}</span></h2><div class="sc">${L.map(s=>`<button type="button" data-id="${s.id}">${s[l]||s.pl}</button>`).join('')}</div></section>`}).join('')}
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b){S.n=+b.dataset.n;ui()}};$('lng').onclick=e=>{const b=e.target.closest('button');if(b){S.cfg.lang=b.dataset.l;send();cat();ll='';ui()}};
+$('du').oninput=e=>{S.cfg.dur=+e.target.value;send();ui()};$('b').oninput=e=>{S.bri=+e.target.value;ui()};$('tr').onchange=e=>{S.cfg.tr=e.target.value;send()};$('rot').onclick=()=>show('');$('cat').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)};
+const root=document.documentElement,theme=v=>{root.dataset.theme=v;$('th').textContent=v=='dark'?'Tryb jasny':'Tryb ciemny';try{localStorage.setItem('gp-theme',v)}catch(e){}};let sv='light';try{sv=localStorage.getItem('gp-theme')||'light'}catch(e){}theme(sv);$('th').onclick=()=>theme(root.dataset.theme=='dark'?'light':'dark');
+if(EMB){const post=()=>{try{parent.postMessage({type:'dd-cat',cat:CATJ},'*')}catch(e){}};post();setTimeout(post,300);
+  addEventListener('message',e=>{const m=e.data||{};if(m.type!='dd-set')return;if(m.cfg){S.cfg=m.cfg;S.n=+m.cfg.panels||3;send()}if('scr' in m)show(m.scr=='rot'?'':m.scr);if(m.knob)act(m.knob);if(m.note)note(m.note);if(m.park&&X)X.park()})}
+cat();ui();boot().catch(e=>{$('md').textContent='Ta przeglądarka nie uruchomi symulatora ('+e.message+').'});
+</script>
+</body>
+</html>

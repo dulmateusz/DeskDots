@@ -13,6 +13,9 @@ static int R2() { return (SPL + min(W, 128)) / 2; }
 static int RF() { return (SPL + W) / 2; }
 static int rwF() { return W - SPL - 4; }
 static const int rw2 = 60;
+typedef void (*IconFn)(int cx, int cy); static void infoW(const String& title, RGB tc, IconFn icon, const String& big, RGB bc, const String& l1, RGB c1, const String& l2, RGB c2, float bar = -1); static void icThermo(int cx, int cy); static void icDropI(int cx, int cy); static void icAirI(int cx, int cy); static void icManI(int cx, int cy);
+static void glow(int x0, int x1, RGB c, float f = .17f);
+static void cBigW(); static void cBarW(); static void cSecW(); static void cAnaW(); static void cAmPmW(); static void cKidW(); static void cFlipW(); static void cDayW(); static void dMonthW(); static void dYearW(); static void d3wW(); static void dMprogW(); static void dWkW(); static void dWkndW(); static void dSeasonW(); static void dMoonW(); static void dBigW();  static void wNowW(); static void wHourW(); static void wAllW(); static void w24W(); static void wRainW(); static void wWindW(); static void wHumW(); static void wAirW(); static void wSunW(); static void wFeelW(); static void wWeekW(); static void wTmrwW(); static void wPressW(); static void cityL(int x, int y, int w, RGB c); static void hTempW(); static void hHumW(); static void hCo2W(); static void hLightW(); static void hPressW(); static void hVocW(); static void hDeskW(); static void hRadarW(); static void hAllW(); static void hComfW(); static void hMoldW(); static void hInOutW(); static void hLevelW(float ro, float pi_); static void fFxW(); static void fConvW(); static void fCryptoW(); static void fMetW(); static void fPortW(); static void hTrashW(); static void hTrash2W(); static void hTrash3W(); static void hTrash4W(); static void hCommuteW(const int* idx, int n); static void mGoalW(long goal); static void mYtVW(); static void icPlay(int x, int y); static void icLive(int x, int y); static void wFireN(); static void tBikeW(); static void depListW(Dep* D, int n, int kind); static void tNextW(bool leave); static void tAlertW();
 static bool blink() { return (t / 280) % 2 == 0; }
 
 static const char* DN_PL[] = {"NIEDZIELA","PONIEDZIAŁEK","WTOREK","ŚRODA","CZWARTEK","PIĄTEK","SOBOTA"};
@@ -86,25 +89,25 @@ static void qrDraw(const String& txt, int x, int y, int sc) {
 }
 
 // ---------- zegar ----------
-static void cBig() {
+static void cBig() { if (W > 128) { cBigW(); return; }
   String s = timeOk ? pad2(now.tm_hour) + (now.tm_sec % 2 ? ":" : " ") + pad2(now.tm_min) : "--:--";
   int k = 1; for (int q = 8; q >= 1; q--) if (tw(s, q) <= W - 4 && 7 * q <= 46) { k = q; break; }
   int y = (H - 7 * k - 11) / 2; textC(s, W / 2, y, k, clkCol()); textC(dateShort(), W / 2, y + 7 * k + 5, 1, GRY);
 }
-static void cBar() {
+static void cBar() { if (W > 128) { cBarW(); return; }
   int k = cfg.panels == 1 ? 2 : cfg.panels == 2 ? 3 : 4, y = cfg.panels == 3 ? 6 : 8;
   textC(pad2(now.tm_hour) + (now.tm_sec % 2 ? ":" : " ") + pad2(now.tm_min), W / 2, y, k, clkCol());
   int yd = y + 7 * k + 5; textC(dateShort(), W / 2, yd, 1, GRY);
   int bw = W - 16; rect(8, yd + 12, bw, 2, DIM); rect(8, yd + 12, lroundf(bw * (now.tm_sec + msec / 1000.0f) / 60), 2, AMB);
   if (xmasOn && cfg.panels > 1) { tree(9, 60, 18); tree(W - 10, 60, 18); }
 }
-static void cSec() {
+static void cSec() { if (W > 128) { cSecW(); return; }
   String hm = pad2(now.tm_hour) + ":" + pad2(now.tm_min), ss = ":" + pad2(now.tm_sec);
   int k = 1; for (int q = 5; q >= 1; q--) if (tw(hm + ss, q) <= W - 4) { k = q; break; }
   int x = (W - tw(hm + ss, k)) / 2, y = (H - 7 * k) / 2 - (one() ? 6 : 4);
   text(hm, x, y, k, clkCol()); text(ss, x + hm.length() * 6 * k, y, k, AMB); textC(DN(now.tm_wday), W / 2, y + 7 * k + 5, 1, GRY);
 }
-static void cAna() {
+static void cAna() { if (W > 128) { cAnaW(); return; }
   int cx = 32, cy = 32, r = 29; float h = now.tm_hour % 12, m = now.tm_min, s = now.tm_sec + msec / 1000.0f;
   ring(cx, cy, r, RGB{70,70,80});
   for (int i = 0; i < 12; i++) { float q = i * PI / 6; int r1 = i % 3 ? r - 3 : r - 6; line(cx + cosf(q) * r1, cy + sinf(q) * r1, cx + cosf(q) * (r - 1), cy + sinf(q) * (r - 1), i % 3 ? GRY : WHT, i % 3 ? 1 : 2); }
@@ -114,7 +117,7 @@ static void cAna() {
     textC(str, c, 6, k, clkCol()); textC(DN(now.tm_wday), c, 6 + 7 * k + 6, cfg.panels == 3 ? fitK(DN(now.tm_wday), 2, w) : 1, GRY);
     textC(String(now.tm_mday) + " " + MN(now.tm_mon), c, 52, 1, RGB{100,100,108}); }
 }
-static void cAmPm() {
+static void cAmPm() { if (W > 128) { cAmPmW(); return; }
   int h12 = now.tm_hour % 12; if (!h12) h12 = 12; String str = String(h12) + (now.tm_sec % 2 ? ":" : " ") + pad2(now.tm_min), ap = now.tm_hour < 12 ? "AM" : "PM";
   int k = 1; for (int q = 7; q >= 1; q--) if (tw(str, q) + tw(ap, max(1, q >> 1)) + 4 <= W - 4 && 7 * q <= 46) { k = q; break; }
   int k2 = max(1, k >> 1), tot = tw(str, k) + 4 + tw(ap, k2), x = (W - tot) / 2, y = (H - 7 * k - 11) / 2;
@@ -136,6 +139,7 @@ static void cSeg() {
 }
 static void cBin() {
   int v[3] = {now.tm_hour, now.tm_min, now.tm_sec}, cols[6]; for (int i = 0; i < 3; i++) { cols[2 * i] = v[i] / 10; cols[2 * i + 1] = v[i] % 10; }
+  if (W > 128) { static const RGB CO[3] = {CY, GRN, AMB}; const char* lb[3] = {T("GODZINY","HOURS"), T("MINUTY","MINUTES"), T("SEKUNDY","SECONDS")}; for (int i = 0; i < 6; i++) { int x = 6 + (i / 2) * 64 + (i % 2) * 20, w = 17; for (int b = 0; b < 4; b++) { bool on = (cols[i] >> (3 - b)) & 1; rect(x, 2 + b * 13, w, 11, on ? CO[i / 2] : RGB{30,30,38}); } } for (int i = 0; i < 3; i++) { text(pad2(v[i]), 50 + i * 64 - (i == 2 ? 0 : 0), 45, 1, CO[i]); text3(lb[i], 6 + i * 64, 57, GRY); } return; }
   int s = one() ? 7 : 9, g = one() ? 2 : 3, gg = one() ? 3 : 8, bw = 6 * s + 5 * g + 2 * gg, x0 = (W - bw) / 2, y0 = one() ? 6 : 3;
   RGB COL[6] = {CY, CY, GRN, GRN, AMB, AMB}; int x = x0;
   for (int i = 0; i < 6; i++) { for (int b = 0; b < 4; b++) { bool on = (cols[i] >> (3 - b)) & 1; rect(x, y0 + b * (s + g), s, s, on ? COL[i] : RGB{48,48,56}); } x += s + g + (i % 2 ? gg : 0); }
@@ -163,14 +167,16 @@ static void dDay() {
 }
 static void dCard() {
   int cw = one() ? 52 : 56, x = one() ? 6 : 4, y = one() ? 3 : 4;
+  if (W > 128) { glow(0, W, RGB{200,60,60}, .13f); }
   rect(x, y, cw, 14, RGB{200,30,30}); text3C(MS(now.tm_mon) + " " + String(now.tm_year + 1900), x + cw / 2, y + 5, WHT);
   rect(x, y + 14, cw, one() ? 44 : 52, RGB{28,28,32}); textC(String(now.tm_mday), x + cw / 2, y + 19, one() ? 3 : 4, WHT);
   text3C(DS(now.tm_wday), x + cw / 2, y + (one() ? 50 : 52), now.tm_wday % 6 == 0 ? RGB{255,90,90} : GRY);
+  if (W > 128) { int x0 = 70, w = W - x0 - 4, tot = isLeap(now.tm_year + 1900) ? 366 : 365; String d = DN(now.tm_wday); int k = fitK(d, 3, w); text(d, x0, k == 3 ? 5 : 9, k, now.tm_wday % 6 == 0 ? RGB{255,90,90} : WHT); text(String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), x0, 33, 1, AMB); String s = String(T("DZIEŃ ","DAY ")) + (now.tm_yday + 1) + "/" + tot; text3(s, x0, 47, GRY); String p = String((now.tm_yday + 1) * 100 / tot) + "%"; text3(p, W - 5 - tw3(p), 47, GRY); rect(x0, 56, w, 4, RGB{34,34,40}); rect(x0, 56, w * (now.tm_yday + 1) / tot, 4, AMB); return; }
   if (!one()) { int c = RF(), w = rwF(); textC(DN(now.tm_wday), c, 6, fitK(DN(now.tm_wday), 2, w), now.tm_wday % 6 == 0 ? RGB{255,90,90} : WHT);
     textC(String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), c, 30, 1, AMB);
     textC(String(T("DZIEŃ ","DAY ")) + (now.tm_yday + 1) + "/" + (isLeap(now.tm_year + 1900) ? 366 : 365), c, 42, 1, GRY); }
 }
-static void dMonth() {
+static void dMonth() { if (W > 128) { dMonthW(); return; }
   int y = now.tm_year + 1900, m = now.tm_mon; struct tm f = now; f.tm_mday = 1; mktime(&f); int first = (f.tm_wday + 6) % 7;
   static const int DIM_[] = {31,28,31,30,31,30,31,31,30,31,30,31}; int dim = DIM_[m] + (m == 1 && isLeap(y) ? 1 : 0), cw = 9, x0 = 1, y0 = 1;
   const char* hd = en() ? "MTWTFSS" : "PWSCPSN";
@@ -180,7 +186,7 @@ static void dMonth() {
     if (n == now.tm_mday) { rect(cx - 4, cy - 2, cw, 9, AMB); text3C(String(n), cx, cy, BLK); } else if (hd) { rect(cx - 4, cy - 2, cw, 9, RGB{0,90,60}); text3C(String(n), cx, cy, RGB{120,255,170}); } else text3C(String(n), cx, cy, wk ? RGB{220,80,80} : RGB{190,190,196}); }
   if (!one()) { int c = RF(), w = rwF(); textC(MN(m), c, 8, fitK(MN(m), 2, w), WHT); textC(String(y), c, 34, 2, AMB); textC(String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), c, 53, 1, GRY); }
 }
-static void dYear() {
+static void dYear() { if (W > 128) { dYearW(); return; }
   int y = now.tm_year + 1900, doy = now.tm_yday + 1, tot = isLeap(y) ? 366 : 365, pct = doy * 100 / tot;
   String s1 = String(T("TYDZIEŃ ","WEEK ")) + isoWeek(); textC(s1, W / 2, 4, fitK(s1, 2, W - 4), WHT);
   String s2 = String(T("DZIEŃ ","DAY ")) + doy + "/" + tot; if (tw(s2, 1) <= W - 4) textC(s2, W / 2, 24, 1, GRY); else text3C(s2, W / 2, 26, GRY);
@@ -188,7 +194,7 @@ static void dYear() {
   textC(String(y) + "  " + pct + "%", W / 2, 52, 1, AMB);
 }
 // ---------- pogoda ----------
-static void wNow() {
+static void wNow() { if (W > 128) { wNowW(); return; }
   if (!wx.ok) { noData(); return; } const char* k = wxKind(wx.code, wx.day);
   if (one()) { wxIcon(k, 32, 9, 1); textC(deg(wx.t), 32, 26, 3, tcol(wx.t)); cityFit(62, 32, 54, AMB, true); return; }
   wxIcon(k, 24, 18, 2); int c = R2(); textC(deg(wx.t), c, 4, 3, tcol(wx.t)); textC("MIN " + deg(wx.tmin), c, 30, 1, BLU); textC("MAX " + deg(wx.tmax), c, 40, 1, RGB{255,180,120});
@@ -200,9 +206,10 @@ static void wBig() {
   if (!wx.ok) { noData(); return; } String s = deg(wx.t); int k = 1; for (int q = 7; q >= 1; q--) if (tw(s, q) <= W - (one() ? 4 : 52) && 7 * q <= 48) { k = q; break; }
  
   if (one()) { textC(s, 32, 8, k, tcol(wx.t)); cityFit(62, 32, 54, AMB, true); return; }
+  if (W > 128) { glow(0, W, wx.t <= 0 ? RGB{70,130,230} : RGB{230,130,40}); wxIcon(wxKind(wx.code, wx.day), 34, 26, 3); text(s, 78, 4, 6, tcol(wx.t)); String o = String(T("ODCZUWALNA ","FEELS ")) + deg(wx.feel), m = deg(wx.tmin) + " / " + deg(wx.tmax); int x = W - 6 - tw(m, 1); text(m, x, 53, 1, GRY); text3L(o, x - 84, 78, 54, WHT); cityFit(68, 36, 54, AMB, true); return; }
   wxIcon(wxKind(wx.code, wx.day), 32, 24, 2); textC(s, RF(), (H - 7 * k) / 2 - 4, k, tcol(wx.t)); cityFit(rwF(), RF(), 56, AMB, true);
 }
-static void wHour() {
+static void wHour() { if (W > 128) { wHourW(); return; }
   if (!wx.ok) { noData(); return; }
   bool co = cityOn(); String hd = (co && one() ? String("") : String(T("TERAZ ","NOW "))) + deg(wx.t); text(hd, 2, 2, 1, tcol(wx.t));
   if (co) { int w = W - tw(hd, 1) - 8, n = tw3(LOCS[wxi].name), r = min(n <= w ? n : tw3(cityShort()), w); cityFit(r, W - 2 - (r + 1) / 2, 3, AMB, false); } else if (!one()) text3("12H", W - tw3("12H") - 2, 3, GRY);
@@ -217,14 +224,14 @@ static void wFc() {
   for (int j = 0; j < k; j++) { int cx = lroundf(cw * j + cw / 2); textC(j ? DS((now.tm_wday + j) % 7) : String(T("DZIŚ","TODAY")), cx, 3, 1, j ? GRY : AMB);
     wxIcon(wxKind(wx.dcode[j], true), cx, 19, 1); textC(deg(wx.dmax[j]), cx, 40, 1, WHT); textC(deg(wx.dmin[j]), cx, 51, 1, BLU); }
 }
-static void wRain() {
+static void wRain() { if (W > 128) { wRainW(); return; }
   if (!wx.ok) { noData(); return; } int mxp = 0; for (int i = 0; i < 12; i++) mxp = max(mxp, wx.rain[i]);
   String s = String(mxp) + "%"; text(s, W - tw(s, 1) - 2, 2, 1, WHT); bool co = cityOn(); if (co && one()) cityFit(W - tw(s, 1) - 8, 2 + (W - tw(s, 1) - 8) / 2, 3, AMB, false); else { text(T("OPADY","RAIN"), 2, 2, 1, CY); if (co) cityFit(W - 72, W / 2, 3, AMB, false); }
   int bw = (W - 8) / 12; for (int i = 0; i < 12; i++) { int h = lroundf(wx.rain[i] / 100.0f * 36); rect(4 + i * bw, 52 - h, bw - 1, h, mixc(RGB{40,80,160}, RGB{90,180,255}, wx.rain[i] / 100.0f)); }
   for (int i = 0; i < 12; i += 3) text3C(String((wx.hour0 + i) % 24), 4 + i * bw + bw / 2, 56, GRY);
 }
 static String dirName(int d) { static const char* N[] = {"N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"}; return N[((d * 16 + 180) / 360) % 16]; }
-static void wWind() {
+static void wWind() { if (W > 128) { wWindW(); return; }
   if (!wx.ok) { noData(); return; } bool co = one() && cityHd(); int cx = one() ? 32 : 24, cy = co ? 26 : one() ? 22 : 32, r = co ? 15 : one() ? 18 : 20;
   ring(cx, cy, r, RGB{60,60,70}); text3C("N", cx, max(0, cy - r - 2), GRY);
   float a = wx.wdir * PI / 180, dx = sinf(a), dy = -cosf(a); line(cx + dx * r * 0.8f, cy + dy * r * 0.8f, cx - dx * r * 0.8f, cy - dy * r * 0.8f, CY, 2);
@@ -235,13 +242,13 @@ static void wWind() {
   if (cfg.panels == 3) { textC(dirName(wx.wdir), 160, 10, 3, CY); textC(String(wx.wdir) + "\xC2\xB0", 160, 40, 1, GRY); }
 }
 static void drop(int cx, int cy, int r, RGB c) { for (int j = 0; j < r * 2; j++) { int w = lroundf(sqrtf(j) * r / sqrtf(2 * r) * 1.1f); rect(cx - w, cy - 2 * r + j, 2 * w + 1, 1, c); } disc(cx, cy, r, c); }
-static void wHum() {
+static void wHum() { if (W > 128) { wHumW(); return; }
   if (!wx.ok) { noData(); return; } String hu = String(wx.hum) + "%", pr = String((int)lroundf(wx.press)) + " HPA";
   if (one()) { drop(14, 20, 7, CY); text(hu, 26, 10, 2, WHT); textC(pr, 32, 42, 1, GRY); return; }
   drop(32, 30, 10, CY); int c = R2(); textC(T("WILG","HUM"), c, 4, 1, GRY); textC(hu, c, 14, 3, WHT); textC(pr, c, 45, 1, AMB);
   if (cfg.panels == 3) { textC(T("PUNKT ROSY","DEW POINT"), 160, 4, 1, GRY); textC(deg(wx.dew), 160, 16, 3, BLU); }
 }
-static void wAir() {
+static void wAir() { if (W > 128) { wAirW(); return; }
   if (!air.ok) { noData(); return; } static const RGB AQC[6] = {{80,240,230},{80,204,170},{240,230,65},{255,80,80},{150,0,50},{125,33,129}};
   int lv = air.aqi < 20 ? 0 : air.aqi < 40 ? 1 : air.aqi < 60 ? 2 : air.aqi < 80 ? 3 : air.aqi < 100 ? 4 : 5; RGB c = AQC[lv];
   const char* wpl[] = {"BDB","DOBRA","ŚREDNIA","ZŁA","B.ZŁA","FATAL"}, *wen[] = {"GOOD","FAIR","MODERATE","POOR","V.POOR","EXTREME"}; String word = en() ? wen[lv] : wpl[lv];
@@ -250,7 +257,7 @@ static void wAir() {
     textC("PM2.5  " + String((int)lroundf(air.pm25)), cx, 5, 1, WHT); textC("PM10  " + String((int)lroundf(air.pm10)), cx, 16, 1, WHT); textC(word, cx, 29, fitK(word, 2, rwF()), c); }
   int sw = (W - 8) / 6; for (int i = 0; i < 6; i++) rect(4 + i * sw, 55, sw - 2, 4, AQC[i]); arrow(4 + lv * sw + (sw - 2) / 2, 50, false, 4, WHT);
 }
-static void wSun() {
+static void wSun() { if (W > 128) { wSunW(); return; }
   if (!wx.ok) { noData(); return; } int hm = now.tm_hour * 60 + now.tm_min;
   auto toMin = [](const String& s) { return s.length() >= 5 ? s.substring(0, 2).toInt() * 60 + s.substring(3, 5).toInt() : 0; };
   bool nextSet = hm >= toMin(wx.sunrise) && hm < toMin(wx.sunset); RGB sc = nextSet ? RGB{255,120,40} : YEL;
@@ -263,6 +270,7 @@ static void wSun() {
 // ---------- finanse ----------
 static void fFx() {
   if (!fx.ok) { noData(); return; }
+  if (!one()) { fFxW(); return; }
   if (one()) { textC(T("KURSY NBP","NBP RATES"), 32, 2, 1, GRY);
     for (int i = 0; i < min(fx.n, 4); i++) { text(fx.code[i] + " " + String(fx.val[i], 2), 3, 14 + i * 12, 1, WHT); bool up = fx.val[i] >= fx.prev[i]; arrow(57, 14 + i * 12 + 1, up, 5, up ? GRN : RED); } return; }
   int rows = cfg.panels == 2 ? 3 : 4, st = cfg.panels == 2 ? 21 : 16;
@@ -273,27 +281,6 @@ static void fFx() {
 }
 // ---------- odliczanie ----------
 static void lights(int y) { RGB L[4] = {RED, YEL, GRN, CY}; for (int x = 2; x < W; x += 6) px(x, y, L[(t / 350 + x / 6) % 4]); }
-static void oXmas() {
-  int y = now.tm_year + 1900; struct tm a = now; a.tm_hour = 12; a.tm_min = a.tm_sec = 0; time_t ta = mktime(&a);
-  struct tm b = {}; b.tm_year = y - 1900; b.tm_mon = 11; b.tm_mday = 24; b.tm_hour = 12; if (now.tm_mon == 11 && now.tm_mday > 26) b.tm_year++;
-  int days = lroundf(difftime(mktime(&b), ta) / 86400.0); bool fest = days <= 0;
-  if (one()) { if (fest) { textC(T("WESOŁYCH","MERRY"), 32, 14, 1, RED); textC(T("ŚWIĄT","XMAS"), 32, 26, 2, WHT); }
-    else { textC(T("WIGILIA","XMAS EVE"), 32, 3, 1, WHT); textC(String(days), 32, 13, 3, RED); textC(days == 1 ? T("DZIEŃ","DAY") : T("DNI","DAYS"), 32, 38, 1, WHT); } lights(58); return; }
-  tree(24, 56, 44); int c = RF(), w = rwF();
-  if (fest) { String a1 = T("WESOŁYCH","MERRY"), a2 = T("ŚWIĄT","XMAS"); textC(a1, c, 8, fitK(a1, 2, w), RED); textC(a2, c, 30, fitK(a2, 3, w), WHT); }
-  else { String wl = days == 1 ? T(" DZIEŃ"," DAY") : T(" DNI"," DAYS"), big = String(days) + wl, h = T("WIGILIA","XMAS EVE"); textC(h, c, 4, fitK(h, 2, w), WHT);
-    if (tw(big, 3) <= w) textC(big, c, 24, 3, RED); else { textC(String(days), c, 22, 3, RED); String w2 = wl; w2.trim(); textC(w2, c, 47, 1, WHT); } }
-  lights(62);
-}
-static void oNy() {
-  struct tm b = {}; b.tm_year = now.tm_year + 1; b.tm_mon = 0; b.tm_mday = 1; time_t nowt = time(nullptr); long ms = (long)difftime(mktime(&b), nowt);
-  int days = (ms + 86399) / 86400; RGB COL[5] = {{255,80,80},{255,210,60},{80,200,255},{180,120,255},{80,255,140}};
-  for (int bi = 0; bi < cfg.panels * 2; bi++) { int per = 2200 + bi * 370, c0 = (t + bi * 911) / per; float ph = ((t + bi * 911) % per) / (float)per;
-    int cx = ((bi * 53 + c0 * 37) % (W - 20)) + 10, cy = 8 + ((bi * 29 + c0 * 17) % 20), r = lroundf(ph * 14);
-    if (r > 1) for (int a = 0; a < 12; a++) { float q = a * PI / 6; px(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), mixc(BLK, COL[bi % 5], 1 - ph)); } }
-  textC(String(now.tm_year + 1901), W / 2, 26, one() ? 2 : 3, WHT);
-  String s = days <= 1 ? pad2(ms / 3600) + ":" + pad2(ms / 60 % 60) + ":" + pad2(ms % 60) : String(T("ZA ","IN ")) + days + T(" DNI"," DAYS"); textC(s, W / 2, 53, 1, AMB);
-}
 // ---------- połączenie / system ----------
 static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { float f[4] = {0.25f,0.5f,0.75f,1}; for (int i = 0; i < 4; i++) { float r = R * f[i];
   for (int a = -135; a <= -45; a += 3) { float q = a * PI / 180; px(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), i < lit ? c : RGB{40,50,60}); } } disc(cx, cy, 1, c); }
@@ -368,7 +355,7 @@ static void wMulti() {
     wxIcon(wxKind(w.code, w.day), c, 20, 1); String d = deg(w.t); int k = fitK(d, 2, cw - 4); textC(d, c, 32, k, tcol(w.t));
     text3C(String((int)lroundf(w.tmin)) + "/" + String((int)lroundf(w.tmax)), c, 55, GRY); }
 }
-static void wFeel() {
+static void wFeel() { if (W > 128) { wFeelW(); return; }
   if (!wx.ok) { noData(); return; } String f = deg(wx.feel); int uv = lroundf(wx.uv);
   RGB uc = uv < 3 ? GRN : uv < 6 ? YEL : uv < 8 ? RGB{255,130,0} : RED;
   if (one()) { text3C(T("ODCZUWALNA","FEELS LIKE"), 32, 3, GRY); textC(f, 32, 13, 2, tcol(wx.feel)); text3C(T("RZECZYWISTA ","ACTUAL ") + deg(wx.t), 32, 34, GRY); text3C("UV " + String(uv), 32, 48, uc); return; }
@@ -384,34 +371,39 @@ static void hTemp() {
   if (isnan(sens.t)) { noSensor("SHT45 / SCD40 / HA","SHT45 / SCD40 / HA"); return; }
   String v = String(sens.t, 1) + "\xC2\xB0";
   if (one()) { text3C(T("W DOMU","INDOOR"), 32, 3, GRY); textC(v, 32, 16, 2, WARM); if (!isnan(sens.h)) text3C(String((int)sens.h) + " %", 32, 44, CY); return; }
+  if (W > 128) { hTempW(); return; }
   houseI(32, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
   if (wx.ok && W > 128) text3C(T("NA ZEWNĄTRZ ","OUTSIDE ") + deg(WX[0].t), RF(), 56, SOFT);
 }
 static void hHum() {
   if (isnan(sens.h)) { noSensor("SHT45 / SCD40","SHT45 / SCD40"); return; } int h = lroundf(sens.h);
   RGB c = h < 35 ? YEL : h > 60 ? BLU : GRN; String st = h < 35 ? T("SUCHO","DRY") : h > 60 ? T("WILGOTNO","HUMID") : "OK";
+  if (W > 128) { hHumW(); return; }
   textC(String(h) + "%", W / 2, 10, one() ? 2 : 3, c); text3C(T("WILGOTNOŚĆ ","HUMIDITY ") + st, W / 2, 42, GRY);
   int bw = W - 16; rect(8, 54, bw, 3, DIM); rect(8, 54, bw * h / 100, 3, c);
 }
 static void hCo2() {
   if (!sens.scd || sens.co2 <= 0) { noSensor("SCD40 (CO2)","SCD40 (CO2)"); return; } int v = sens.co2;
   RGB c = v < 800 ? GRN : v < 1200 ? YEL : RED; String st = v < 800 ? T("DOBRE","GOOD") : v < 1200 ? T("PRZEWIETRZ","VENTILATE") : T("OTWÓRZ OKNO","OPEN WINDOW");
+  if (W > 128) { hCo2W(); return; }
   textC(String(v), W / 2, 8, one() ? 2 : 3, c); text3C("CO2 PPM", W / 2, 36, GRY); textC(st, W / 2, 48, 1, c);
 }
 static void hLight() {
   if (isnan(sens.lux)) { noSensor("TSL2591","TSL2591"); return; }
+  if (W > 128) { hLightW(); return; }
   textC(String((int)sens.lux), W / 2, 8, one() ? 2 : 3, YEL); text3C("LUX", W / 2, 36, GRY);
   text3C(cfg.autoBri ? T("AUTO JASNOŚĆ WŁ.","AUTO BRIGHTNESS ON") : T("AUTO JASNOŚĆ WYŁ.","AUTO BRIGHTNESS OFF"), W / 2, 50, cfg.autoBri ? GRN : DIM);
 }
 static void hDesk() {
   if (!sens.mot) { noSensor("PIR / LD2410","PIR / LD2410"); return; }
+  if (W > 128) { hDeskW(); return; }
   textC(sens.present ? T("JESTEŚ","PRESENT") : T("PUSTO","EMPTY"), W / 2, 12, one() ? 1 : 2, sens.present ? GRN : GRY);
   uint32_t ago = (millis() - sens.lastMove) / 60000; text3C(T("RUCH ","MOTION ") + String(ago) + T(" MIN TEMU"," MIN AGO"), W / 2, 40, GRY);
   if (cfg.offAfter) text3C(T("WYGASZANIE PO ","OFF AFTER ") + String(cfg.offAfter) + " MIN", W / 2, 52, SOFT);
 }
 // ---------- POWIADOMIENIA: jednorazowe, na czas z ustawień, ważne przed zwykłymi ----------
 // rodzaj "grupa.id" jak w panelu (sens.co2, access.door, protect.ring, net.wan, sys.upd…)
-struct Ntf { String title, text, kind, src; bool imp; };
+struct Ntf { String title, text, kind, src; bool imp; bool ex = false; };
 static Ntf nQ[4]; static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,sys.wifioff,sys.sensor,";
 static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.down" : k0 == "sysn.back" ? "sysn.off" : k0; if (k == "uni.other") return true; for (const char* g : {"cal.","wxw.","trans.","fam.","finw.","auto."}) if (k.startsWith(g)) return false;   /* usunięte grupy */   // nierozpoznany sygnał pokazujemy zawsze
@@ -428,7 +420,7 @@ void notifyShow(const String& title, const String& text, const String& kind0, co
   JsonVariant mu = X()["ntMute"];                                                          // przycisk w panelu: true = wyciszone, false = włączone (też w nocy), brak = automatycznie
   if (!important && mu.is<bool>() && mu.as<bool>()) { ntWhy = "mute"; return; }
   if (!important && !mu.is<bool>() && (X()["uniQuiet"] | true) && nightNow()) { ntWhy = "night"; return; }                      // cisza w nocy: tylko ważne
-  Ntf n{title, text, kind, src, important}; n.title.toUpperCase(); n.text.toUpperCase(); n.src.toUpperCase();
+  Ntf n{title, text, kind, src, important}; n.title.toUpperCase(); n.text.toUpperCase(); n.src.toUpperCase(); n.ex = force;
   if (force) { nQn = 0; previewId = ""; }                                                  // podgląd z panelu – od razu
   if (force || millis() >= nUntil || (important && !nCur.imp)) { ntStart(n); return; }            // ważne przerywa zwykłe
   if (nQn < 4) nQ[nQn++] = n;
@@ -478,9 +470,9 @@ static void ntIcon(const String& k, int cx, int cy, RGB c, bool big) {
 // tytuł w 1 albo 2 wierszach; zwraca wysokość
 static int wrap2(const String& s, int cx, int y, int k, RGB c, int w) { if (tw(s, k) <= w || s.indexOf(' ') < 0) { textC(s, cx, y, k, c); return 7 * k; } int best = -1, bw = 9999; for (int i = s.indexOf(' '); i >= 0; i = s.indexOf(' ', i + 1)) { int q = max(tw(s.substring(0, i), k), tw(s.substring(i + 1), k)); if (q < bw) { bw = q; best = i; } }
   if (bw > w && k > 1) return wrap2(s, cx, y, k - 1, c, w); textC(s.substring(0, best), cx, y, k, c); textC(s.substring(best + 1), cx, y + 7 * k + 1, k, c); return 14 * k + 1; }
-static void nsDraw(int i, bool imp); static int nsIdx(const String& key); static void nsLoop(); static void syDraw(int i, const String& tt, const String& x, bool imp); static int syIdx(const String& key); static void syLoop();
+static void nsDraw(int i, bool imp); static int nsIdx(const String& key); static int nmIdx(const String& key); static void nmDraw(int i, bool imp); static void nsLoop(); static void syDraw(int i, const String& tt, const String& x, bool imp); static int syIdx(const String& key); static void syLoop();
 static void nAlert() {
-  String key = ntKey(nCur.kind); { int ns = nsIdx(key); if (ns >= 0) { nsDraw(ns, nCur.imp); return; } int sq = syIdx(key); if (sq >= 0) { syDraw(sq, nCur.title, nCur.text, nCur.imp); return; } } RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = (t / 500) % 2 == 0;
+  String key = ntKey(nCur.kind); { int ns = nsIdx(key); if (ns >= 0) { nsDraw(ns, nCur.imp); return; } int nm = nmIdx(key); if (nm >= 0) { nmDraw(nm, nCur.imp); return; } int sq = syIdx(key); if (sq >= 0) { syDraw(sq, nCur.title, nCur.text, nCur.imp); return; } } RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = (t / 500) % 2 == 0;
   if ((X()["uniBlink"] | true) && nCur.imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
   RGB ic = nCur.imp && !on ? mixc(c, BLK, .5f) : c; String src = nCur.src.length() ? nCur.src : String("DESKDOTS"), tm = pad2(now.tm_hour) + ":" + pad2(now.tm_min);
   if (one()) { ntIcon(key, 32, key == "bell" ? 16 : 13, ic, false); int h = wrap2(nCur.title, 32, 28, 1, c, 62); int y = min(48, 31 + h); if (tw(nCur.text, 1) <= 62) textC(nCur.text, 32, y, 1, WHT); else text3C(nCur.text, 32, y + 1, WHT); text3C(tm, 32, 58, GRY); return; }
@@ -517,6 +509,7 @@ static void dTrade() {
   int y, m, d, wd; dateOf(dn, y, m, d, wd); String dd = pad2(d) + "." + pad2(m); RGB G{40,220,120}, c = n <= 1 ? G : WHT;
   String when = n == 0 ? T("DZIŚ","TODAY") : n == 1 ? T("JUTRO","TOMORROW") : (en() ? "IN " + String(n) + " DAYS" : "ZA " + String(n) + " DNI");
   if (one()) { cart(30, 12, G); text3C(T("NIEDZIELA","SUNDAY"), 32, 25, GRY); textC(dd, 32, 33, 2, c); textC(when, 32, 52, 1, n <= 1 ? G : AMB); return; }
+  if (W > 128) { infoW(T("NIEDZIELA HANDLOWA","SHOPPING SUNDAY"), GRY, [](int x, int y) { cart(x, y, RGB{40,220,120}); }, dd, c, n <= 1 ? String(when) + " · " + T("SKLEPY OTWARTE","SHOPS OPEN") : when, n <= 1 ? G : AMB, "", GRY); return; }
   cart(32, 30, (n == 0 && blink()) ? mixc(G, BLK, .5f) : G); int cc = RF(), w = rwF();
   textC(cfg.panels == 3 ? T("NIEDZIELA HANDLOWA","SHOPPING SUNDAY") : T("HANDLOWA","SHOPS OPEN"), cc, 6, 1, GRY); textC(dd, cc, 19, fitK(dd, cfg.panels == 3 ? 3 : 2, w), c);
   textC(n <= 1 ? T("SKLEPY OTWARTE","SHOPS OPEN") : when, cc, cfg.panels == 3 ? 46 : 41, 1, n <= 1 ? G : AMB);
@@ -526,7 +519,7 @@ static void dTrade() {
 static int kidState() { int m = now.tm_hour * 60 + now.tm_min, sl = hm2m(X()["kid"]["sleep"] | "19:30"), wk = hm2m(X()["kid"]["wake"] | "07:00");
   if (sl == 1170 && X()["kidSleep"].is<const char*>()) sl = hm2m(X()["kidSleep"]); if (wk == 420 && X()["kidWake"].is<const char*>()) wk = hm2m(X()["kidWake"]);
   return (m >= sl || m < wk) ? 0 : m >= sl - 30 ? 1 : m < wk + 30 ? 2 : 3; }   // 0 noc, 1 zaraz spanie, 2 rano, 3 dzień
-static void cKid() {
+static void cKid() { if (W > 128) { cKidW(); return; }
   int st = kidState(); bool night = st == 0; RGB sky = night ? RGB{8,10,40} : st == 1 ? RGB{90,40,60} : st == 2 ? RGB{80,120,170} : RGB{60,140,220};
   for (int y = 0; y < 64; y++) { RGB c = mixc(mixc(sky, night ? RGB{2,2,10} : RGB{140,200,255}, y / 80.0f), BLK, .55f); rect(0, y, 64, 1, c); }
   if (night) { disc(32, 24, 13, RGB{235,235,190}); disc(38, 19, 11, mixc(sky, BLK, .55f)); for (int i = 0; i < 14; i++) px((i * 23) % 62 + 1, (i * 37) % 58 + 2, ((t / 400 + i) % 5) ? RGB{200,200,230} : RGB{80,80,110}); }
@@ -546,17 +539,18 @@ static const Frac FR[] = {{"pap","PAPIER","PAPER",{40,110,255}},{"plas","TWORZYW
   {"bio","BIO","BIO",{225,95,0}},{"bioz","BIO ZIELONE","GARDEN",{130,78,48}},{"gab","GABARYTY","BULKY",{145,95,230}},{"pop","POPIÓŁ","ASH",{240,30,140}}};   // jak w legendzie wyrzucamto.pl, dopasowane do LED
 static const Frac& frac(const char* id) { for (auto& f : FR) if (id && !strcmp(id, f.id)) return f; return FR[3]; }
 struct Pick { long dn; uint8_t n; const char* f[4]; };
-static int trashUpcoming(Pick* P, int maxN, int loc = -1) {   // loc -1 = wszystkie adresy
+static int trashUpcoming(Pick* out, int maxN, int loc = -1) {   // loc -1 = wszystkie adresy; zbiera w swojej tablicy, bo wołający ma miejsce tylko na maxN
+  Pick P[16];
   int cnt = 0; long td = today();
   auto add = [&](long dn, const char* f) { for (int i = 0; i < cnt; i++) if (P[i].dn == dn) { for (int k = 0; k < P[i].n; k++) if (!strcmp(P[i].f[k], f)) return; if (P[i].n < 4) P[i].f[P[i].n++] = f; return; }
-    if (cnt < 16) { P[cnt].dn = dn; P[cnt].n = 1; P[cnt].f[0] = f; cnt++; } };
+    if (cnt < 16) { P[cnt].dn = dn; P[cnt].n = 1; P[cnt].f[0] = f; cnt++; return; } int w = 0; for (int i = 1; i < 16; i++) if (P[i].dn > P[w].dn) w = i; if (dn < P[w].dn) { P[w].dn = dn; P[w].n = 1; P[w].f[0] = f; } };
   if (loc <= 0) for (JsonObject r : X()["trash"].as<JsonArray>()) { const char* f = r["f"] | "zm"; int d = r["d"] | 0, e = max(1, (int)(r["e"] | 1)); long s0 = isoDay(r["s"] | "");
     int wdT = (now.tm_wday + 6) % 7; long dn = td + ((d - wdT + 7) % 7);                    // d: 0 = poniedziałek
     if (e > 1 && s0 > 0) while (((dn - s0) / 7) % e) dn += 7;
     for (int i = 0; i < 4; i++) { add(dn, f); dn += 7 * e; } }
   for (int i = 0; i < trN; i++) if (trD[i] >= td && (loc < 0 || trL[i] == loc)) add(trD[i], trashCode(trF[i]));
   for (int i = 0; i < cnt; i++) for (int j = i + 1; j < cnt; j++) if (P[j].dn < P[i].dn) { Pick x = P[i]; P[i] = P[j]; P[j] = x; }
-  return min(cnt, maxN);
+  int n = min(cnt, maxN); for (int i = 0; i < n; i++) out[i] = P[i]; return n;
 }
 static String trWhen(long dn) { long n = dn - today(); if (n == 0) return T("DZIŚ","TODAY"); if (n == 1) return T("JUTRO","TOMORROW"); int y, m, d, wd; dateOf(dn, y, m, d, wd); return DS(wd) + " " + pad2(d) + "." + pad2(m); }
 static void binI(int x, int y, int w, int h, RGB c) { rect(x - 1, y, w + 2, 2, c); rect(x + w / 2 - 2, y - 2, 5, 2, c); rect(x + 1, y + 3, w - 2, h - 3, c); for (int i = x + 4; i < x + w - 3; i += 4) rect(i, y + 6, 1, h - 9, mixc(c, BLK, .45f)); }
@@ -570,7 +564,7 @@ static void binS(int x, int y, int w, int h, RGB c) { rect(x + w / 2 - (w > 6), 
 static void trNames(const char* const* f, int n, int w, int x, int y) { String s[8]; RGB c[8]; n = min(n, 8); for (int i = 0; i < n; i++) { s[i] = trNm(f[i]); c[i] = trTc(f[i]); } textM(s, c, n, w, x, y); }
 static void binsC(const char* const* f, int n, int cx, int y, int w, int h, float dim = 0) { int g = n > 1 ? (w > 30 ? 4 : 2) : 0, b = (w - g * (n - 1)) / n, x = cx - (b * n + g * (n - 1)) / 2; for (int i = 0; i < n; i++) { RGB c = dim > 0 ? mixc(frac(f[i]).c, BLK, dim) : frac(f[i]).c; if (b > 9) binI(x + i * (b + g) + 1, y, b - 2, h, c); else binS(x + i * (b + g), y, b, h, c); } }
 static void trPages(const TrV& v, int cx, int y) { if (v.NL > 1) for (int k = 0; k < v.NL; k++) rect(cx - v.NL * 3 + k * 6, y, 3, 2, k == v.loc ? WHT : DIM); }
-static void hTrash() {   // kosze w kolorach frakcji + następne odbiory; dwie frakcje = dwa kosze i dwa napisy
+static void hTrash() { if (W > 128) { hTrashW(); return; }   // kosze w kolorach frakcji + następne odbiory; dwie frakcje = dwa kosze i dwa napisy
   TrV v; if (!trView(v, 3)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; float dm = u.dn - today() <= 1 && !blink() ? .3f : 0; String nm = trNm(u.f[fi]);
   if (one()) { if (v.NL > 1) text3C(v.LN, 32, 0, SOFT); binsC(u.f, u.n, 32, v.NL > 1 ? 8 : 6, u.n > 1 ? 44 : 22, v.NL > 1 ? 24 : 26, dm); textC(trWhen(u.dn), 32, 36, 1, GRY);
     if (u.n == 2) { for (int i = 0; i < 2; i++) text3C(trNm(u.f[i]), 32, 47 + i * 8, trTc(u.f[i])); return; } textC(nm, 32, 48, fitK(nm, 1, 62), trTc(u.f[fi]));
@@ -580,17 +574,17 @@ static void hTrash() {   // kosze w kolorach frakcji + następne odbiory; dwie f
   if (two) for (int i = 0; i < 2; i++) { String a = trNm(u.f[i]); int k = fitK(a, 2, w); text(a, x, 14 + i * 17 + (k < 2 ? 4 : 0), k, trTc(u.f[i])); }
   else { int k = fitK(nm, 2, w); text(nm, x, k == 2 ? 15 : 18, k, trTc(u.f[fi])); for (int i = 0; i < u.n && u.n > 1; i++) rect(x + i * 8, 32, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); }
   for (int q = 1; q < v.n; q++) { int y = 27 + q * 12 + (two ? 12 : 0); if (y > 56) break; Pick& p = v.P[q]; String s2 = trWhen(p.dn); text3(s2, x, y + 1, GRY); int xx = x + tw3(s2) + 5; trNames(p.f, p.n, W - xx - 2, xx, y); } }
-static void hTrash2() {   // duży napis w kolorowej ramce
+static void hTrash2() { if (W > 128) { hTrash2W(); return; }   // duży napis w kolorowej ramce
   TrV v; if (!trView(v, 1)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c; String nm = trNm(u.f[fi]); bool soon = u.dn - today() <= 1; RGB b = soon && !blink() ? mixc(c, BLK, .6f) : c;
   rect(0, 0, W, 2, b); rect(0, 62, W, 2, b); rect(0, 0, 2, 64, b); rect(W - 2, 0, 2, 64, b); textC((soon ? String(T("WYSTAW ","PUT OUT ")) : String("")) + trWhen(u.dn), W / 2, 7, 1, soon ? WHT : GRY); int k = fitK(nm, 4, W - 12); textC(nm, W / 2, 32 - 7 * k / 2 + 2, k, c);
   if (v.NL > 1) text3C(v.LN, W / 2, 54, SOFT); else for (int i = 0; i < u.n && u.n > 1; i++) rect(W / 2 - u.n * 5 + i * 10, 55, 8, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); }
-static void hTrash3() {   // lista najbliższych odbiorów
+static void hTrash3() { if (W > 128) { hTrash3W(); return; }   // lista najbliższych odbiorów
   TrV v; if (!trView(v, 4)) return; int y0 = v.NL > 1 ? 10 : 3, rh = (64 - y0) / 4; if (v.NL > 1) { text3C(v.LN, W / 2, 1, GRY); }
   for (int q = 0; q < v.n; q++) { Pick& u = v.P[q]; int y = y0 + q * rh + (rh - 7) / 2; long d = u.dn - today(); String dd = d == 0 ? String(T("DZIŚ","TODAY")) : d == 1 ? String(T("JUTRO","TOMOR.")) : String((int)d) + T(" DNI"," DAYS");
     if (one()) { for (int k = 0; k < u.n; k++) rect(1, y + k * 7 / u.n, 3, (k + 1) * 7 / u.n - k * 7 / u.n, frac(u.f[k]).c); trNames(u.f, u.n, 38, 6, y); String s = d < 2 ? dd.substring(0, 4) : String((int)d) + "D"; text3(s, 63 - tw3(s), y + 1, d < 2 ? AMB : GRY); continue; }
     int bx = 3 + max(11, u.n * 6 + 2); if (u.n > 1) for (int k = 0; k < u.n; k++) binS(4 + k * 6, y, 5, 8, frac(u.f[k]).c); else rect(4, y, 6, 7, frac(u.f[0]).c); int rx = W - 3 - tw(dd, 1); if (W > 128 && d > 1) { String wn = trWhen(u.dn); rx = W - 50 - tw3(wn); text3(wn, rx, y + 1, GRY); } trNames(u.f, u.n, rx - bx - 4, bx, y); text(dd, W - 3 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT);
     if (q) for (int x = 4; x < W - 4; x += 3) px(x, y0 + q * rh - 1, DIM); } }
-static void hTrash4() {   // tydzień: kolorowe kosze przy dniach
+static void hTrash4() { if (W > 128) { hTrash4W(); return; }   // tydzień: kolorowe kosze przy dniach
   TrV v; if (!trView(v, 8)) return; int cw = W / 7, x0 = (W - cw * 7) / 2; long td = today(); if (v.NL > 1 && !one()) text3C(v.LN, W / 2, 58, SOFT);
   for (int i = 0; i < 7; i++) { int y, m, d, wd; dateOf(td + i, y, m, d, wd); int cx = x0 + i * cw + cw / 2; Pick* p = nullptr; for (int q = 0; q < v.n; q++) if (v.P[q].dn == td + i) p = &v.P[q];
     text3C(DS(wd), cx, 3, i == 0 ? AMB : wd == 0 ? RED : GRY); if (one()) text3C(String(d), cx, 11, p ? WHT : SOFT); else textC(String(d), cx, 11, 1, p ? WHT : SOFT);
@@ -624,6 +618,7 @@ static bool depEmpty(int n) { if (deps.ok && n) return false; eF = true; textC(d
 static int badgeB(int x, int y, const String& l) { String lt = lineTxt(l); int bw = max(13, tw(lt, 1) + 4); rect(x, y, bw, 9, lineCol(l)); text(lt, x + (bw - tw(lt, 1)) / 2, y + 1, 1, WHT); return bw; }
 static int badgeS(int x, int y, const String& l) { String lt = lineTxt(l); int bw = max(9, tw3(lt) + 3); rect(x, y, bw, 7, lineCol(l)); text3(lt, x + 1 + (bw - 1 - tw3(lt)) / 2, y + 1, WHT); return bw; }
 static void tNext() {   // następny odjazd – duże minuty
+  if (W > 128) { tNextW(false); return; }
   Dep D[2]; int n = depList(D, 2); if (depEmpty(n)) return; Dep& d = D[0]; int m = d.at; String big = m <= 0 ? ">>" : String(m); RGB col = m <= 2 ? (blink() ? AMB : BLK) : m <= 5 ? AMB : GRN;
   if (one()) { int bw = badgeS(2, 2, d.line); text3L(d.dest, 60 - bw, bw + 4, 3, WHT); textC(big, 32, 17, 3, col); textC("MIN", 32, 41, 1, GRY);
     if (n > 1) text3C(String(T("POTEM ","NEXT ")) + lineTxt(D[1].line) + " " + String((int)D[1].at) + "'", 32, 55, SOFT); return; }
@@ -658,39 +653,6 @@ static String nextEvent(int& days, RGB& col) {   // najbliższe wydarzenie z cfg
     if (dn >= td && dn - td < best) { best = dn - td; nm = e["n"] | ""; const char* k = e["k"] | "event"; col = !strcmp(k, "bday") ? RGB{255,120,180} : !strcmp(k, "trip") ? CY : AMB; } }
   days = best; return nm;
 }
-static void worldW(int x, int y); static void uniW(const char* k, int x, int y);
-static void tileW(const char* k, const char* a, int x, int y);
-static void dw(const char* k, const char* a, int x, int y) {
-  if (!strcmp(k, "world")) { worldW(x, y); return; }
-  if (!strcmp(k, "clients") || !strcmp(k, "aps") || !strcmp(k, "cam")) { uniW(k, x, y); return; }
-  if (!strcmp(k, "clock")) { String s = pad2(now.tm_hour) + (blink() ? ":" : " ") + pad2(now.tm_min); textC(s, x + 32, y + 7, 2, clkCol()); text3C(":" + pad2(now.tm_sec), x + 32, y + 25, RGB{90,90,96}); }
-  else if (!strcmp(k, "date")) { text3C(DN(now.tm_wday), x + 32, y + 4, now.tm_wday % 6 == 0 ? RGB{255,90,90} : GRY); String s = String(now.tm_mday) + " " + MS(now.tm_mon); textC(s, x + 32, y + 13, fitK(s, 2, 60), WHT); }
-  else if (!strcmp(k, "wx")) { if (!wx.ok) { text3C("POGODA –", x + 32, y + 13, GRY); return; } wxIcon(wxKind(wx.code, wx.day), x + 14, y + 15, 1); textC(deg(wx.t), x + 44, y + 9, 2, tcol(wx.t)); cityFit(60, x + 32, y + 26, RGB{90,90,96}, false); }
-  else if (!strcmp(k, "wxmm")) { text3C("MIN / MAX", x + 32, y + 3, GRY); textC(wx.ok ? deg(wx.tmin) + " " + deg(wx.tmax) : "–", x + 32, y + 13, 1, WHT); text3C(String(T("OPADY ","RAIN ")) + wx.rain[0] + "%", x + 32, y + 24, CY); }
-  else if (!strcmp(k, "rain")) { drop(x + 12, y + 9, 6, CY); text3(T("OPADY","RAIN"), x + 24, y + 5, GRY); textC(String(wx.rain[0]) + "%", x + 42, y + 13, 2, CY); }
-  else if (!strcmp(k, "wind")) { for (int i = 0; i < 3; i++) line(x + 4, y + 9 + i * 6, x + 18 - i * 3, y + 9 + i * 6, GRY); text3(T("WIATR","WIND"), x + 24, y + 5, GRY); textC(String((int)lroundf(wx.wind)), x + 40, y + 11, 2, WHT); text3C("KM/H", x + 40, y + 26, GRY); }
-  else if (!strcmp(k, "sun")) { sunI(x + 10, y + 16, 4); arrow(x + 25, y + 7, true, 4, YEL); text3(wx.sunrise, x + 31, y + 7, YEL); arrow(x + 25, y + 19, false, 4, RGB{255,140,60}); text3(wx.sunset, x + 31, y + 19, RGB{255,140,60}); }
-  else if (!strcmp(k, "air")) { text3C(T("POWIETRZE","AIR"), x + 32, y + 3, GRY); RGB c = air.pm25 < 15 ? GRN : air.pm25 < 35 ? AMB : RED; textC(air.ok ? String((int)lroundf(air.pm25)) : "–", x + 32, y + 11, 2, c); text3C("PM2.5", x + 32, y + 26, c); }
-  else if (!strcmp(k, "room")) { if (isnan(sens.t)) { text3C(T("POKÓJ –","ROOM –"), x + 32, y + 13, GRY); return; } textC(String((int)lroundf(sens.t)) + "\xC2\xB0", x + 38, y + 5, 2, WHT); if (!isnan(sens.h)) text3C(String(T("WILG ","HUM ")) + (int)sens.h + "%", x + 38, y + 23, CY); rect(x + 6, y + 4, 3, 18, WHT); disc(x + 7, y + 24, 3, RED); }
-  else if (!strcmp(k, "co2")) { int v = sens.co2; RGB c = v < 800 ? GRN : v < 1200 ? AMB : RED; text3C("CO2", x + 32, y + 3, GRY); textC(v ? String(v) : "–", x + 32, y + 11, 2, v ? c : GRY); text3C("PPM", x + 32, y + 26, RGB{90,90,96}); }
-  else if (!strcmp(k, "fx")) { int i = a ? atoi(a) : 0; if (!fx.ok || i >= fx.n) { text3C("NBP –", x + 32, y + 13, GRY); return; } bool up = fx.val[i] >= fx.prev[i]; text3(fx.code[i], x + 4, y + 4, GRY); arrow(x + 56, y + 4, up, 5, up ? GRN : RED); textC(String(fx.val[i], 2), x + 32, y + 13, 2, WHT); }
-  else if (!strcmp(k, "event")) { int dd; RGB c = AMB; String nm = nextEvent(dd, c); if (!nm.length()) { text3C(T("BRAK WYDARZEŃ","NO EVENTS"), x + 32, y + 13, GRY); return; } rect(x + 3, y + 4, 2, 24, c); textCW(nm, 53, x + 34, y + 5, WHT);
-    text3C(dd == 0 ? String(T("DZIŚ","TODAY")) : String(T("ZA ","IN ")) + dd + T(" DNI"," D"), x + 34, y + 19, c); }
-  else if (!strcmp(k, "trash")) { Pick P[16]; if (!trashUpcoming(P, 1)) { text3C(T("ŚMIECI –","BINS –"), x + 32, y + 13, GRY); return; } const Frac& F = frac(P[0].f[(t / 2000) % P[0].n]); binI(x + 5, y + 6, 12, 20, F.c); text3(trWhen(P[0].dn), x + 24, y + 6, GRY); text3(en() ? F.en : F.pl, x + 24, y + 16, F.c); }
-  else if (!strcmp(k, "kid")) { int st = kidState(); bool n = st == 0; if (n) { disc(x + 12, y + 15, 7, RGB{235,235,190}); disc(x + 15, y + 12, 6, BLK); } else sunI(x + 12, y + 15, 5);
-    const char* L[] = {"ŚPIMY","ZARAZ","RANO","DZIEŃ"}; text3(L[st], x + 24, y + 7, n ? RGB{150,160,255} : YEL); text3(n ? String(X()["kidWake"] | "07:00") : String(X()["kidSleep"] | "19:30"), x + 24, y + 18, GRY); }
-  else if (!strcmp(k, "trade")) { long dn; int n = nextHandl(dn); cart(x + 14, y + 14, RGB{40,220,120}); text3(T("HANDL.","SHOPS"), x + 30, y + 6, GRY); text(n < 0 ? "–" : n == 0 ? String(T("DZIŚ","TODAY")) : String(n) + "D", x + 30, y + 15, 1, n >= 0 && n <= 1 ? RGB{40,220,120} : WHT); }
-  else if (!strcmp(k, "work")) { int m = max(0, cfg.workE * 60 - (now.tm_hour * 60 + now.tm_min)), tot = max(1, (cfg.workE - cfg.workS) * 60); text3C(T("DO KOŃCA PRACY","WORK ENDS"), x + 32, y + 3, GRY);
-    textC(m ? String(m / 60) + "H " + pad2(m % 60) : String(T("KONIEC","DONE")), x + 32, y + 12, 1, m ? AMB : GRN); rect(x + 6, y + 25, 52, 2, DIM); rect(x + 6, y + 25, lroundf(52 * (1 - min(1.0f, (float)m / tot))), 2, AMB); }
-  else if (!strcmp(k, "wifi")) { int r = WiFi.RSSI(); RGB c = r > -67 ? GRN : r > -75 ? YEL : RED; wifiArcs(x + 12, y + 24, 14, 4, c); text(String(r), x + 28, y + 8, 1, c); text3("dBm", x + 30, y + 18, GRY); }
-  else if (!strcmp(k, "tomorrow")) { text3C(T("JUTRO","TOMORROW"), x + 32, y + 3, GRY); if (!wx.ok) return; wxIcon(wxKind(wx.dcode[1], true), x + 14, y + 17, 1); textC(deg(wx.dmin[1]) + " " + deg(wx.dmax[1]), x + 42, y + 14, 1, WHT); }
-  else if (!strcmp(k, "dep")) { Dep D[2]; int n = depList(D, 2), i = a ? atoi(a) : 0; if (i >= n) { text3C(T("ODJAZDY –","DEPARTURES –"), x + 32, y + 13, GRY); return; } Dep& d = D[i]; String lt = lineTxt(d.line); int bw = max(13, tw(lt, 1) + 4);
-    rect(x + 3, y + 4, bw, 9, lineCol(d.line)); text(lt, x + 3 + (bw - tw(lt, 1)) / 2, y + 5, 1, WHT); String m = String((int)d.at); text(m, x + 60 - tw(m, 1), y + 5, 1, d.at <= 3 ? AMB : GRN); text3L(d.dest, 59, x + 3, y + 20, WHT); }
-  else tileW(k, a, x, y);
-}
-static void dashDraw(const char* const* cols) { int nc = min((int)cfg.panels, 3); for (int c = 0; c < nc; c++) { int x = c * 64; for (int r = 0; r < 2; r++) { String s = cols[c * 2 + r]; int p = s.indexOf(':');
-      String k = p < 0 ? s : s.substring(0, p), a = p < 0 ? "" : s.substring(p + 1); dw(k.c_str(), a.length() ? a.c_str() : nullptr, x, r * 32); }
-    for (int xx = x + 4; xx < x + 60; xx += 3) px(xx, 32, DIM); } }
 static void cIcon(const String& k, int x, int y, RGB c) {
   if (k == "hosp") { rect(x, y, 14, 14, WHT); rect(x + 5, y + 2, 4, 10, RED); rect(x + 2, y + 5, 10, 4, RED); return; }
   if (k == "school" || k == "home") { for (int j = 0; j < (k == "home" ? 7 : 5); j++) rect(x + 7 - j, y + j, 2 * j + 1, 1, c); if (k == "home") { rect(x + 2, y + 7, 11, 7, c); rect(x + 6, y + 10, 3, 4, BLK); } else { rect(x + 1, y + 5, 13, 9, c); rect(x + 6, y + 9, 3, 5, BLK); } return; }
@@ -707,6 +669,7 @@ static void hCommute() {   // dojazd do pracy: 1 osoba na środku, 2–4 osoby w
   if (one()) { Commute& p = COM[idx[(t / 4000) % n]]; text3C(T("DOJAZD","COMMUTE"), 32, 3, SOFT); cIcon(p.ic, 4, 17, IC); text3(p.n, 22, 17, GRY); String v = val(p);
     if (p.ok && key && (comActive(p) || previewId == "h_commute")) { String m = String(p.m); text(m, 22, 25, 1, col(p)); text3("MIN", 24 + tw(m, 1), 27, GRY); } else text3(v, 22, 27, GRY); bar(p, 44, 2);
     if (n > 1) for (int k = 0; k < n; k++) px(32 - n * 2 + k * 4, 58, k == (t / 4000) % n ? WHT : DIM); return; }
+  if (W > 128) { hCommuteW(idx, n); return; }
   int h = n == 1 ? 32 : H / n, y0 = n == 1 ? 16 : (H - h * n) / 2;
   for (int i = 0; i < n; i++) { Commute& p = COM[idx[i]]; int y = y0 + i * h; String v = val(p); RGB c = p.ok ? col(p) : GRY; if (i) for (int x = 4; x < W - 4; x += 3) px(x, y, DIM);
     if (h >= 30) { cIcon(p.ic, 4, y + 3, IC); text(p.n, 24, y + 3, 1, WHT); int late = p.m - p.norm;
@@ -722,40 +685,18 @@ static void ytStat(const char* lab, long v, long d0) { RGB YT = {230,40,40};
   long goal = X()["ytGoal"] | 0L; if (!goal) goal = atol(X()["ytGoal"] | "0"); String gl = goal > 0 && lab[0] == 'S' ? String(T("CEL ","GOAL ")) + grp(goal) : String("");
   if (one()) { int k = fitK(val, 2, 62), h = 5 + 4 + 13 + 5 + 7 * k + 5 + 5 + 4 + 5, y = max(1, (H - h) / 2); text3C("YOUTUBE", 32, y, YT); playIc(24, y + 9, YT); y += 9 + 13 + 5;
     textC(val, 32, y, k, WHT); y += 7 * k + 5; text3C(lab, 32, y, GRY); y += 9; text3C(dl, 32, y, GRN); return; }
+  if (W > 128) { infoW(String("YOUTUBE · ") + lab, GRY, icPlay, val, WHT, dl, GRN, gl, GRY, gl.length() ? min(1.0f, (float)v / goal) : -1); return; }
   playIc(16, 19, YT); text3C("YOUTUBE", 24, 40, YT); int c = RF(), w = rwF(), k = fitK(val, W > 128 ? 3 : 2, w), h = 5 + 6 + 7 * k + 7 + 5 + (gl.length() ? 4 + 5 : 0), y = max(1, (H - h) / 2);
   text3C(lab, c, y, GRY); y += 11; textC(val, c, y, k, WHT); y += 7 * k + 7; text3C(dl, c, y, GRN); y += 9; if (gl.length()) text3C(gl, c, y, SOFT); }
 static void mYt() { ytStat(T("SUBSKRYBENTÓW","SUBSCRIBERS"), yt.subs, yt.subs0); }
-static void mYtV() { ytStat(T("WYŚWIETLENIA","VIEWS"), yt.views, yt.views0); }
+static void mYtV() { if (W > 128 && ytHasKey() && yt.ok) { mYtVW(); return; } ytStat(T("WYŚWIETLENIA","VIEWS"), yt.views, yt.views0); }
 static void mGoal() { long goal = X()["ytGoal"] | 0; if (!goal) goal = atol(X()["ytGoal"] | "0"); RGB YT = {230,40,40};
-  if (!yt.ok || goal <= 0) { eF = true; textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 18, 1, GRY); text3C(T("USTAW W PANELU","SET IN THE PANEL"), W / 2, 34, SOFT); return; }
+  if (!yt.ok || goal <= 0) { eF = true; textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 18, 1, GRY); text3C(T("USTAW W PANELU","SET IN THE PANEL"), W / 2, 34, SOFT); return; } if (W > 128) { mGoalW(goal); return; }
   float p = min(1.0f, (float)yt.subs / goal); String pc = String((int)(p * 100)) + "%";
   if (one()) { text3C("YOUTUBE", 32, 2, YT); textC(pc, 32, 14, 2, WHT); text3C(String(T("DO ","TO ")) + grp(goal), 32, 34, GRY); rect(4, 46, 56, 4, DIM); rect(4, 46, (int)(56 * p), 4, YT); return; }
   textC(T("CEL KANAŁU","CHANNEL GOAL"), W / 2, 3, 1, GRY); String t2 = grp(yt.subs) + " / " + grp(goal); textC(t2, W / 2, 15, fitK(t2, 2, W - 8), WHT);
   rect(6, 40, W - 12, 5, DIM); rect(6, 40, (int)((W - 12) * p), 5, YT); text3C(String(T("ZOSTAŁO ","LEFT ")) + grp(max(0L, goal - yt.subs)), W / 2, 52, GRY); }
-static void dashAutoK(const char* key, const char* def) {   // własny dashboard: układ liczony sam
-  String L = X()[key] | def; String it[6]; int k = 0; L += ",";
-  while (L.length() && k < 6) { int c = L.indexOf(','); String w = L.substring(0, c); L = L.substring(c + 1); if (w.length() && w != "-") it[k++] = w; }
-  k = min(k, (int)cfg.panels * 2); if (!k) { textC(T("WYBIERZ KAFELKI","PICK TILES"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return; }
-  int cols = min((int)cfg.panels, k), x0 = (cfg.panels - cols) * 32, i = 0;
-  for (int c = 0; c < cols; c++) { int inCol = k / cols + (c < k % cols ? 1 : 0), x = x0 + c * 64;
-    for (int r = 0; r < inCol; r++) { String s2 = it[i++]; if (s2.indexOf('|') >= 0) { String al[4]; int na = 0; String q = s2 + "|"; while (q.length() && na < 4) { int c2 = q.indexOf('|'); String w2 = q.substring(0, c2); q = q.substring(c2 + 1); if (w2.length() && w2 != "-") al[na++] = w2; } if (na) { int pi = (millis() / 5000) % na; s2 = al[pi]; for (int qq = 0; qq < na; qq++) px(x + 62, (inCol == 1 ? 16 : r * 32) + 12 + qq * 3, qq == pi ? WHT : DIM); } }   // miejsce zmienne: kafelki co 5 s
-      int p = s2.indexOf(':'); String kk = p < 0 ? s2 : s2.substring(0, p), a = p < 0 ? "" : s2.substring(p + 1); dw(kk.c_str(), a.length() ? a.c_str() : nullptr, x, inCol == 1 ? 16 : r * 32); }
-    if (inCol == 2) for (int xx = x + 4; xx < x + 60; xx += 3) px(xx, 32, DIM); } }
-static void xCustom() { dashAutoK("dashW", "clock,wx,co2,dep,trash,event"); } static void xCustom2() { dashAutoK("dashW2", ""); } static void xCustom3() { dashAutoK("dashW3", ""); }
-static const char* D_MAIN[] = {"clock","date","world","week","doy","season"};      // gotowe dashboardy – każdy z jednej dziedziny
-static const char* D_WX[]   = {"wx","wxmm","tmrw","feels","rain","wind"};
-static const char* D_SKY[]  = {"sun","moon","uv","air","press","lux"};
-static const char* D_SENS[] = {"room","hum","co2","voc","press","lux"};
-static const char* D_HOME[] = {"trash","commute","room","co2","who","event"};
-static const char* D_EVT[]  = {"event","tomorrow","bday","xmas","ny","trade"};
-static const char* D_FIN[]  = {"fx:0","fx:1","fx:2","gold","btc","eth"};
-static const char* D_NET[]  = {"net","wifi","ping","speed","ip","uptime"};
-static const char* D_UNI[]  = {"clients","aps","cam","who","net","speed"};
-static const char* D_COM[]  = {"dep","dep:1","dep:2","commute","commute:1","clock"};
-// gotowy dashboard: układ domyślny albo Twoja zmiana z panelu (dashR_<id>, ten sam format co własne)
-static void dashReady(const char* id, const char** def) { String k = String("dashR_") + id; String v = X()[k] | ""; if (v.length()) dashAutoK(k.c_str(), ""); else dashDraw(def); }
-static void xMain() { dashReady("x_main", D_MAIN); } static void xWx() { dashReady("x_wx", D_WX); } static void xSky() { dashReady("x_sky", D_SKY); } static void xSens() { dashReady("x_sens", D_SENS); } static void xHome() { dashReady("x_home", D_HOME); }
-static void xEvt() { dashReady("x_family", D_EVT); } static void xFin() { dashReady("x_fin", D_FIN); } static void xNet() { dashReady("x_net", D_NET); } static void xUni() { dashReady("x_unifi", D_UNI); } static void xCom() { dashReady("x_commute", D_COM); }
+
 
 // ---------- przejścia między ekranami ----------
 static uint8_t *trPrev = nullptr, *trLast = nullptr;;   // bufory przejść – w PSRAM, gdy jest
@@ -805,6 +746,7 @@ static void hPress() {
   float drop = hn > 1 ? hist[0] - sens.press : 0; JsonDocument x; deserializeJson(x, cfg.extra); float lim = x["pDrop"] | 2.0f; bool chg = drop >= lim;
   String v = String((int)lroundf(sens.press)), sub = chg ? T("IDZIE ZMIANA","WEATHER CHANGING") : T("STABILNIE","STEADY"); RGB c = chg ? AMB : GRN;
   if (one()) { text3C(T("CIŚNIENIE","PRESSURE"), 32, 6, GRY); textC(v, 32, 16, 2, AMB); text3C("HPA", 32, 34, GRY); textC(sub, 32, 44, fitK(sub, 1, 62), c); return; }
+  if (W > 128) { hPressW(); return; }
   ring(32, 32, 16, GRY); ring(32, 32, 15, GRY); float a = -2.2f + constrain((sens.press - 990) / 50, 0.0f, 1.0f) * 2.6f; line(32, 32, 32 + cosf(a) * 12, 32 + sinf(a) * 12, AMB, 2); disc(32, 32, 2, AMB);
   int cc = RF(), w = rwF(), k = fitK(v, cfg.panels == 3 ? 3 : 2, w); textC(T("CIŚNIENIE","PRESSURE"), cc, 6, 1, GRY); textC(v, cc, 16, k, AMB); text3C("HPA", cc, 18 + 7 * k, GRY); textC(sub, cc, 27 + 7 * k, 1, c);
 }
@@ -813,11 +755,12 @@ static void hVoc() {
   RGB c = v < 50 ? GRN : v < 100 ? RGB{160,220,60} : v < warn ? AMB : RED; String sub = v < 50 ? T("ŚWIETNE","EXCELLENT") : v < 100 ? T("DOBRE","GOOD") : v < warn ? T("ŚREDNIE","FAIR") : T("PRZEWIETRZ","OPEN A WINDOW");
   static const float Z[] = {0, 50, 100, 150, 200, 300}; static const RGB ZC[] = {GRN, {160,220,60}, AMB, RED, {150,0,80}};
   if (one()) { text3C(T("POWIETRZE","AIR"), 32, 4, GRY); textC(String(v), 32, 14, 2, c); text3C("IAQ", 32, 32, GRY); textC(sub, 32, 42, fitK(sub, 1, 62), c); gauge(4, 58, 56, v, 300, Z, ZC, 5); return; }
+  if (W > 128) { hVocW(); return; }
   for (int i = 0; i < 3; i++) for (int a = 0; a < 14; a++) px(24 + i * 8 + lroundf(sinf(a / 2.0f + t / 400.0f + i) * 2), 38 - a, mixc(GRN, BLK, a / 16.0f));
   int cc = RF(), w = rwF(); textC(T("JAKOŚĆ POWIETRZA","AIR QUALITY"), cc, 4, 1, GRY); textC(String(v), cc, 14, 3, c); text3C("IAQ", cc, 37, GRY); textC(sub, cc, 45, 1, c); gauge(SPL + 4, 58, W - SPL - 10, v, 300, Z, ZC, 5);
 }
 static void hRadar() {
-  if (!sens.ldOk) { noSensor("RADAR LD2410C (UART)","LD2410C RADAR (UART)"); return; } bool p = sens.ldState != 0; float d = sens.ldDist / 100.0f; RGB col = p ? GRN : GRY; int cx = 32, cy = 56, R = 44;
+  if (!sens.ldOk) { noSensor("RADAR LD2410C (UART)","LD2410C RADAR (UART)"); return; } if (W > 128) { hRadarW(); return; } bool p = sens.ldState != 0; float d = sens.ldDist / 100.0f; RGB col = p ? GRN : GRY; int cx = 32, cy = 56, R = 44;
   for (int a = -150; a <= -30; a += 3) { float q = a * PI / 180; for (float f : {0.33f, 0.66f, 1.0f}) px(cx + cosf(q) * R * f, cy + sinf(q) * R * f, RGB{45,45,52}); }
   if (p) { JsonDocument x; deserializeJson(x, cfg.extra); float gate = x["ldGate"] | 3.0f; float r = min((float)R, R * d / gate); disc(cx, cy - r, 3, (t / 400) % 2 ? GRN : mixc(GRN, WHT, .4f)); } disc(cx, cy, 2, AMB);
   String v = p ? String(d, 1) + " M" : String(T("PUSTO","NOBODY"));
@@ -845,39 +788,62 @@ static void hRadar() {
 #include "screens_cal.inc"
 #include "screens_plane.inc"
 #include "screens_ntsens.inc"
+#include "screens_ntmix.inc"
 #include "screens_ntsys.inc"
-const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"sens","Czujniki","Sensors"},{"home","Dom","Home"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Komunikacja","Public transport"},{"plane","Samoloty","Planes"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
+#include "screens_clk.inc"
+#include "screens_wxw.inc"
+#include "screens_cal2.inc"
+#include "screens_dash.inc"
+#include "screens_finw.inc"
+#include "screens_sensw.inc"
+#include "screens_homew.inc"
+#include "screens_cdw.inc"
+#include "screens_sportw.inc"
+#include "screens_netw.inc"
+#include "screens_transw.inc"
+#include "screens_spotw.inc"
+#include "screens_uniw.inc"
+const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"sens","Czujniki","Sensors"},{"home","Dom","Home"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Transport","Transport"},{"plane","Samoloty","Planes"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
 const int GROUP_COUNT = sizeof(GROUPS) / sizeof(GROUPS[0]);
 const Screen SCREENS[] = {
-  {"c_big","clk","Duże cyfry","Large digits",cBig},{"c_bar","clk","Z paskiem sekund","Seconds bar",cBar},{"c_sec","clk","Z sekundami","With seconds",cSec},
-  {"c_ana","clk","Tarcza analogowa","Analog face",cAna},{"c_ampm","clk","12 h AM/PM","12 h AM/PM",cAmPm},{"c_seg","clk","Cyfry segmentowe","7-segment",cSeg},
-  {"c_bin","clk","Binarny","Binary",cBin},{"c_pong","clk","Pong","Pong",cPong},{"c_world","clk","Strefy czasowe + lokalny","World clock + local",cWorld},{"c_zones","clk","Tylko wybrane strefy","Selected zones only",cZones},{"c_word","clk","Zegar słowny","Word clock",cWord},{"c_flip","clk","Klapki","Flip clock",cFlip},{"c_day","clk","Doba na pasku","Day bar",cDayBar},{"c_dots","clk","Kropki: godziny i minuty","Dots: hours & minutes",cDots},{"d_2w","date","Dwa tygodnie","Two weeks",dTwoWeeks},{"d_quote","date","Myśl dnia","Quote of the day",dQuote},{"d_mprog","date","Postęp miesiąca","Month progress",dMprog},{"d_week","date","Do weekendu","To the weekend",dWeekend},{"d_wk","date","Numer tygodnia","Week number",dWeek},{"d_season","date","Pora roku","Season",dSeason},{"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},{"o_summer","cd","Do lata","To summer",oSummer},{"o_fri","cd","Do piątku 15:00","To Friday 15:00",oFriday},{"s_rssi","net","Sygnał WiFi","WiFi signal",nRssi},{"s_dns","net","DNS","DNS",nDns},{"s_ntp","net","Synchronizacja czasu","Time sync",nNtp},{"s_updchk","net","Wersja i aktualizacje","Version & updates",nUpd2},{"s_heap","net","Pamięć","Memory",nHeap},{"c_kid","clk","Dzień i noc dla dziecka","Day & night for kids",cKid},
-  {"x_custom","dash","Własny dashboard 1","Custom dashboard 1",xCustom},{"x_custom2","dash","Własny dashboard 2","Custom dashboard 2",xCustom2},{"x_custom3","dash","Własny dashboard 3","Custom dashboard 3",xCustom3},{"x_main","dash","Czas i strefy","Time & zones",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sky","dash","Niebo i powietrze","Sky & air",xSky},{"x_sens","dash","Czujniki w pokoju","Room sensors",xSens},{"x_home","dash","Dom","Home",xHome},
-  {"x_family","dash","Wydarzenia","Events",xEvt},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet","Internet",xNet},{"x_unifi","dash","UniFi","UniFi",xUni},{"x_commute","dash","Odjazdy i dojazdy","Departures & commute",xCom},
-  {"k_next","cal","Powiadomienia (gdy zbliża się wydarzenie)","Alerts (when an event is near)",kNext},{"k_agenda","cal","Agenda – kolejne dni","Agenda – next days",kAgenda},{"k_today","cal","Plan dnia","Today",kToday},{"k_tom","cal","Jutro","Tomorrow",kTom},{"k_week","cal","Tydzień","Week",kWeek},{"k_two","cal","Dziś i jutro","Today and tomorrow",kTwo},{"k_wknd","cal","Weekend","Weekend",kWknd},{"k_count","cal","Za ile dni","Days to go",kCnt},{"k_month","cal","Miesiąc z wydarzeniami","Month with events",kMonth},{"k_who","cal","Kto co ma – osoby","Who has what – people",kWho},
-  {"d_day","date","Dzień i tydzień","Day and week",dDay},{"d_card","date","Kartka z kalendarza","Calendar page",dCard},{"d_month","date","Kalendarz miesiąca","Month calendar",dMonth},{"d_year","date","Tydzień i postęp roku","Week and year progress",dYear},{"d_trade","date","Niedziela handlowa","Shopping Sunday",dTrade},
-  {"w_alert","wx","Powiadomienia (tylko gdy są)","Alerts (only when active)",wAlert},{"w_now","wx","Teraz + min/max","Now + min/max",wNow},{"w_big","wx","Duża temperatura","Large temperature",wBig},{"w_hour","wx","Wykres 12 h","12 h chart",wHour},
-  {"w_all","wx","Teraz ze szczegółami","Now in detail",wAll},{"w_24","wx","Wykres 24 godziny","24-hour chart",w24},{"w_5d","wx","5 dni z zakresem temperatur","5 days with ranges",w5d},{"w_next","wx","Opady w najbliższych 3 godzinach","Rain in the next 3 hours",wNext},{"w_part","wx","Rano, południe, wieczór, noc","Morning to night",wParts},{"w_fc","wx","Prognoza dni","Daily forecast",wFc},{"w_rain","wx","Szansa opadów","Rain chance",wRain},{"w_wind","wx","Wiatr","Wind",wWind},
-  {"w_hum","wx","Wilgotność i ciśnienie","Humidity & pressure",wHum},{"w_air","wx","Jakość powietrza","Air quality",wAir},{"w_sun","wx","Wschód i zachód","Sunrise & sunset",wSun},
-  {"w_feel","wx","Odczuwalna i UV","Feels like & UV",wFeel},{"w_multi","wx","Kilka miejsc naraz","Several places",wMulti},
-  {"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_dress","wx","Jak się ubrać","What to wear",wDress},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_snow","wx","Śnieg","Snow",wSnow},
-  {"h_temp","sens","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","sens","Wilgotność w domu","Indoor humidity",hHum},
-  {"h_co2","sens","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","sens","Światło","Light",hLight},
-  {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
-  {"u_dash","uni","Przegląd sieci","Network overview",uDash},{"u_traf","uni","Ruch w sieci – wykres","Traffic chart",uTraf},{"u_isp","uni","Łącze z 24 h","Link – last 24 h",uIsp},{"u_apb","uni","Klienci na punktach WiFi","Clients per access point",uApb},{"u_rec","uni","Ostatnio podłączone","Last connected",uRec},{"u_devs","uni","Sprzęt UniFi","UniFi devices",uDevs},{"u_caml","uni","Kamery – lista","Cameras – list",uCamL},{"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_hub","uni","Centrum sieci (kilka informacji)","Network hub (several values)",uHub},{"u_gear","uni","Sprzęt w skrócie (kilka informacji)","Gear at a glance (several values)",uGear},{"u_now","uni","Internet teraz","Internet now",uNow},{"u_week","uni","Łącze z 7 dni","Link – last 7 days",uWeek},{"u_ports","uni","Porty switcha","Switch ports",uPorts},{"u_radio","uni","Jakość WiFi","WiFi quality",uRadio},{"u_hw","uni","Stan sprzętu","Device health",uHw},{"u_src","uni","Skąd są urządzenia","Client types",uSrc},{"u_sens","uni","Czujniki Protect","Protect sensors",uSens},{"u_nvr","uni","Rejestrator","Recorder",uNvr},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
-  {"t_plal","plane","Powiadomienia","Alerts",tPlAlert},{"t_plcard","plane","Karta lotu","Flight card",tPlCard},{"t_plinfo","plane","Dane lotu","Flight data",tPlInfo},{"t_plapt","plane","Lotnisko – przyloty i odloty","Airport – arrivals and departures",tPlApt},{"t_plapw","plane","Lotnisko – pogoda","Airport – weather",tPlApw},{"t_plane","plane","Samolot nad domem","Plane overhead",tPlane},{"t_planes","plane","Samoloty – lista","Planes – list",tPlanes},{"t_plradar","plane","Samoloty – radar","Planes – radar",tPlRadar},{"t_plwin","plane","Gdzie patrzeć","Where to look",tPlWin},{"t_plroute","plane","Trasa lotu","Flight route",tPlRoute},{"t_pltype","plane","Jaki to samolot","What plane is it",tPlType},{"t_plfly","plane","Przelot z banerem","Fly-by with a banner",tPlFly},{"t_plalt","plane","Przekrój nieba","Sky cross-section",tPlAlt},{"t_pltop","plane","Najbliżej, najwyżej, najszybciej","Closest, highest, fastest",tPlTop},{"t_plday","plane","Ile samolotów dziś","Planes today",tPlDay},{"t_two","trans","Dwa przystanki","Two stops",tTwo},{"t_bike","trans","Rowery miejskie MEVO","MEVO bikes",tBike},{"t_alert","trans","Utrudnienia","Disruptions",tAlert},{"t_nightl","trans","Linie nocne","Night lines",tNight},{"t_dest","trans","W wybranym kierunku","Towards a direction",tDest},{"t_delay","trans","Opóźnienia","Delays",tDelay},{"t_dep","trans","Najbliższe odjazdy","Next departures",tDep},{"t_next","trans","Następny odjazd (duży)","Next departure (big)",tNext},{"t_board","trans","Tablica z godzinami","Board with times",tBoard},{"t_lines","trans","Odjazdy wg linii","By line",tLines},{"t_leave","trans","Wyjdź z domu za…","Leave in…",tLeave},{"t_tl","trans","Oś czasu 30 min","30-min timeline",tTimeline},{"t_train","trans","Tylko pociągi SKM / PKM","Trains only",tTrain},{"t_bus","trans","Tylko autobusy","Buses only",tBus},{"t_tb","trans","Tylko trolejbusy","Trolleybuses only",tTrolley},
-  {"f_fx","fin","Kursy walut NBP","Exchange rates",fFx},{"f_fx1","fin","Waluta z wykresem 30 dni","Currency 30-day chart",fFx1},{"f_conv","fin","Przelicznik 100 → zł","Converter 100 → PLN",fConv},
-  {"f_stk","fin","Akcje: pasek","Stocks ticker",fStk},{"f_stk1","fin","Spółka z wykresem","Stock with chart",fStk1},{"f_wig","fin","Indeks WIG20","WIG20 index",fWig},{"f_crypto","fin","Kryptowaluty","Crypto",fCrypto},
-  {"f_gold","fin","Metale szlachetne","Precious metals",fGold},{"f_btc1","fin","Bitcoin z wykresem","Bitcoin with chart",fBtc1},{"f_port","fin","Portfel","Portfolio",fPort},{"f_heat","fin","WIG20 – mapa","WIG20 heatmap",fHeat},
-  {"f_rates","fin","Stopy procentowe","Interest rates",fRates},{"f_infl","fin","Inflacja","Inflation",fInfl},{"f_budget","fin","Budżet miesiąca","Monthly budget",fBudget},{"f_fuel","fin","Ceny paliw","Fuel prices",fFuel},
-  {"o_next","cd","Najbliższe wydarzenie","Next event",oNext},{"o_list","cd","Lista wydarzeń","Event list",oList},{"o_bday","cd","Urodziny","Birthday",oBday},{"o_today","cd","Dziś świętujemy","Today we celebrate",oToday},
-  {"o_trip","cd","Wyjazd","Trip",oTrip},{"o_bar","cd","Pasek do wydarzenia","Event progress bar",oBar},{"o_work","cd","Do końca pracy","Until end of work",oWork},{"o_easter","cd","Do Wielkanocy","To Easter",oEaster},
-  {"d_names","date","Imieniny","Name days",dNames},{"d_big","date","Duża data","Large date",dBig},{"d_hol","date","Najbliższe święto","Next holiday",dHol},{"d_moon","date","Faza księżyca","Moon phase",dMoon},
-  {"s_ip","net","Adres IP","IP address",sIp},{"s_qr","net","Kod QR do panelu","Panel QR code",sQr},{"s_sig","net","Wykres sygnału","Signal chart",sSig},{"s_net","net","Szczegóły sieci","Network details",sNet},
-  {"s_up","net","Czas pracy","Uptime",sUp},{"s_chip","net","Temperatura i pamięć","Temperature & memory",sChip},{"s_ver","net","Wersja","Version",sVer},{"s_lost","sys","Rozłączono (brak WiFi)","Disconnected",sLost},
-  {"o_xmas","cd","Do Wigilii","To Christmas Eve",oXmas},{"o_ny","cd","Do Sylwestra","To New Year",oNy},
-  {"s_conn","net","Stan połączenia","Connection status",sConn},{"s_boot","sys","Ekran startowy","Boot screen",sBoot},{"s_upd","sys","Aktualizacja – zakłócenia","Update – glitch",sUpd1},{"s_upd2","sys","Aktualizacja – pasek","Update – bar",sUpd2},{"s_upd3","sys","Aktualizacja – pierścień","Update – ring",sUpd3},{"s_upd4","sys","Aktualizacja – etapy","Update – steps",sUpd4},{"s_upd5","sys","Aktualizacja – logo","Update – logo",sUpd5},{"s_upd6","sys","Aktualizacja – fala","Update – wave",sUpd6},{"s_upd7","sys","Aktualizacja – rakieta","Update – rocket",sUpd7},{"s_upd8","sys","Aktualizacja – wąż","Update – snake",sUpd8},{"s_ap","sys","Konfiguracja WiFi (QR)","WiFi setup (QR)",sAp},
-  {"s_wait","sys","Łączenie z WiFi","Connecting",sWait},{"s_ok","sys","Połączono","Connected",sOk},{"s_reset","sys","Reset do ustawień fabrycznych","Factory reset",sReset},{"s_ping","net","Internet (ping)","Internet (ping)",sPing},
+  {"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_tape","spot","Kaseta","Cassette",spTape},{"sp_wave","spot","Fala utworu","Track wave",spWave},{"sp_clock","spot","Zegar i muzyka","Clock & music",spClock},{"sp_next","spot","Następny utwór","Up next",spNext},
+  {"s_conn","net","Przegląd połączenia","Connection overview",sOver},{"s_path","net","Droga do internetu","Path to the internet",sPath},{"s_rssi","net","Sygnał WiFi","WiFi signal",sSigW},{"s_ping","net","Ping – kilka adresów","Ping – several hosts",sPingW},{"s_pingg","net","Ping – wykres","Ping chart",sPingG},{"s_net","net","Szczegóły sieci","Network details",sNetW},{"s_ip","net","Adres i kod QR","Address & QR code",sIpW},{"s_data","net","Źródła danych","Data sources",sData},{"s_heap","net","Zasoby urządzenia","Device resources",sRes},{"s_up","net","Czas pracy","Uptime",sUpW},{"s_ntp","net","Dokładny czas","Exact time",sNtpW},{"s_updchk","net","Wersja i aktualizacje","Version & updates",sVerW},
+  {"o_all","cd","Odliczanie – wszystko naraz","Countdowns at a glance",oAll},{"o_next","cd","Najbliższe wydarzenie","Next event",oNext},{"o_list","cd","Lista wydarzeń","Event list",oList},{"o_bar","cd","Oś wydarzeń","Event timeline",oAxis},{"o_bday","cd","Urodziny","Birthday",oBday},{"o_trip","cd","Wyjazd","Trip",oTrip},{"o_today","cd","Dziś świętujemy","Today we celebrate",oToday},{"o_fest","cd","Święta i Nowy Rok","Holidays & New Year",oFest},{"o_seas","cd","Pory roku","Seasons",oSeas},{"o_summer","cd","Do lata","To summer",oSummer},{"o_fri","cd","Do piątku 15:00","To Friday 15:00",oFriday},{"o_work","cd","Do końca pracy","Until end of work",oWork},
+  {"f_mkt","fin","Dziś na rynkach","Markets today",fMkt},{"f_fx","fin","Kursy walut NBP","Exchange rates",fFx},{"f_fx1","fin","Waluta z wykresem 30 dni","Currency 30-day chart",fFx1},{"f_conv","fin","Przelicznik walut","Currency converter",fConv},{"f_stkl","fin","Moje spółki – lista","My stocks – list",fStkL},{"f_stk1","fin","Spółka z wykresem","Stock with chart",fStk1},{"f_stk","fin","Akcje: pasek","Stocks ticker",fStk},{"f_wig","fin","Indeks WIG20","WIG20 index",fWig},{"f_heat","fin","WIG20 – mapa","WIG20 heatmap",fHeat},{"f_move","fin","WIG20 – najmocniejsze zmiany","WIG20 movers",fMove},{"f_crypto","fin","Kryptowaluty","Crypto",fCrypto},{"f_btc1","fin","Bitcoin z wykresem","Bitcoin with chart",fBtc1},{"f_gold","fin","Metale szlachetne","Precious metals",fGold},{"f_gold1","fin","Złoto z wykresem","Gold with chart",fGold1},{"f_eco","fin","Stopy procentowe i inflacja","Rates & inflation",fEco},{"f_port","fin","Portfel","Portfolio",fPort},
+  {"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_temp","sens","Temperatura w domu","Indoor temperature",hTemp},{"h_hum","sens","Wilgotność w domu","Indoor humidity",hHum},{"h_co2","sens","CO2","CO2",hCo2},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_light","sens","Światło","Light",hLight},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempC},{"h_humg","sens","Wilgotność – wykres","Humidity chart",hHumC},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2C},{"h_luxg","sens","Światło – wykres","Light chart",hLuxC},{"h_day","sens","Doba w pokoju","Room last 24 h",hDayR},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_vent","sens","Kiedy wietrzyć","When to air out",hVent},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_power","sens","Pobór prądu","Power draw",hPower},
+  {"w_alert","wx","Powiadomienia (tylko gdy są)","Alerts (only when active)",wAlert},{"w_now","wx","Teraz","Now",wNow},{"w_scene","wx","Za oknem","Outside the window",wScene},{"w_big","wx","Duża temperatura","Large temperature",wBig},{"w_all","wx","Teraz ze szczegółami","Now in detail",wAll},{"w_feel","wx","Odczuwalna i UV","Feels like & UV",wFeel},{"w_hours","wx","Godzina po godzinie","Hour by hour",wHours},{"w_hour","wx","Wykres 12 h","12 h chart",wHour},{"w_24","wx","Wykres 24 godziny","24-hour chart",w24},{"w_part","wx","Rano, południe, wieczór, noc","Morning to night",wParts},{"w_next","wx","Opady w najbliższych 3 godzinach","Rain in the next 3 hours",wNext},{"w_rain","wx","Szansa opadów","Rain chance",wRain},{"w_tmrw","wx","Jutro","Tomorrow",wTmrw},{"w_wknd","wx","Pogoda na weekend","Weekend weather",wWknd},{"w_fc","wx","Prognoza dni","Daily forecast",wFc},{"w_5d","wx","5 dni z zakresem temperatur","5 days with ranges",w5d},{"w_week","wx","Prognoza 7 dni","7-day forecast",wWeek},{"w_wind","wx","Wiatr","Wind",wWind},{"w_hum","wx","Wilgotność i ciśnienie","Humidity & pressure",wHum},{"w_press","wx","Ciśnienie – wykres","Pressure chart",wPress},{"w_air","wx","Jakość powietrza","Air quality",wAir},{"w_sun","wx","Wschód i zachód","Sunrise & sunset",wSun},{"w_multi","wx","Kilka miejsc – kolumny","Several places – columns",wMulti},{"w_multi2","wx","Kilka miejsc – lista","Several places – list",wMultiL},
+  {"t_plal","plane","Powiadomienia: kiedy i gdzie spojrzeć","Alerts: when and where to look",tPlAlert},{"t_plane","plane","Samolot nad domem","Plane overhead",tPlane},{"t_plcard","plane","Karta lotu","Flight card",tPlCard},{"t_plinfo","plane","Dane lotu","Flight data",tPlInfo},{"t_plroute","plane","Trasa lotu","Flight route",tPlRoute},{"t_pltype","plane","Jaki to samolot","What plane is it",tPlType},{"t_plfly","plane","Przelot z banerem","Fly-by with a banner",tPlFly},{"t_plwin","plane","Gdzie patrzeć","Where to look",tPlWin},{"t_plradar","plane","Samoloty – radar","Planes – radar",tPlRadar},{"t_plalt","plane","Przekrój nieba","Sky cross-section",tPlAlt},{"t_planes","plane","Samoloty – lista","Planes – list",tPlanes},{"t_plapt","plane","Lotnisko – przyloty i odloty","Airport – arrivals and departures",tPlApt},{"t_plapw","plane","Lotnisko – pogoda","Airport – weather",tPlApw},{"t_pltop","plane","Najbliżej, najwyżej, najszybciej","Closest, highest, fastest",tPlTop},{"t_plday","plane","Ile samolotów dziś","Planes today",tPlDay},{"t_plsum","plane","Podsumowanie dnia","Day summary",tPlSum},
+  {"c_word","clk","Zegar słowny","Word clock",cWord},{"c_grid","clk","Słowny – siatka liter","Word grid",cGrid},{"c_big","clk","Duże cyfry","Large digits",cBig},{"c_bar","clk","Z paskiem sekund","Seconds bar",cBar},{"c_sec","clk","Z sekundami","With seconds",cSec},{"c_ana","clk","Tarcza analogowa","Analog face",cAna},{"c_flip","clk","Klapki","Flip clock",cFlip},{"c_roll","clk","Bębny","Rolling drums",cRoll},{"c_ring","clk","Pierścienie","Rings",cRing},{"c_rule","clk","Linijka czasu","Time ruler",cRule},{"c_sky","clk","Niebo nad miastem","City sky",cSky},{"c_day","clk","Doba na pasku","Day bar",cDayBar},{"c_ampm","clk","12 h AM/PM","12 h AM/PM",cAmPm},{"c_world","clk","Strefy czasowe + lokalny","World clock + local",cWorld},{"c_zones","clk","Tylko wybrane strefy","Selected zones only",cZones},{"c_kid","clk","Dzień i noc dla dziecka","Day & night for kids",cKid},
+  {"d_day","date","Dzień i tydzień","Day and week",dDay},{"d_word","date","Data słownie","Date in words",dWord},{"d_big","date","Duża data","Large date",dBig},{"d_card","date","Kartka z kalendarza","Calendar page",dCard},{"d_month","date","Kalendarz miesiąca","Month calendar",dMonth},{"d_3m","date","Trzy miesiące","Three months",d3m},{"d_2w","date","Trzy tygodnie","Three weeks",dTwoWeeks},{"d_week","date","Do weekendu","To the weekend",dWeekend},{"d_wk","date","Numer tygodnia","Week number",dWeek},{"d_mprog","date","Postęp miesiąca","Month progress",dMprog},{"d_year","date","Postęp roku","Year progress",dYear},{"d_dots","date","Rok w kropkach","Year in dots",dDots},{"d_season","date","Pora roku","Season",dSeason},{"d_sun","date","Długość dnia","Daylight",dSun},{"d_moon","date","Faza księżyca","Moon phase",dMoon},{"d_trade","date","Niedziela handlowa","Shopping Sunday",dTrade},
+  
+  
+  {"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_lava","wall","Lampa lawa","Lava lamp",wLava},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},
+  {"x_custom","dash","Własny dashboard 1","Custom dashboard 1",xCustom},{"x_custom2","dash","Własny dashboard 2","Custom dashboard 2",xCustom2},{"x_custom3","dash","Własny dashboard 3","Custom dashboard 3",xCustom3},{"x_custom4","dash","Własny dashboard 4","Custom dashboard 4",xCustom4},
+  {"x_main","dash","Mój dzień","My day",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sens","dash","Powietrze i czujniki","Air & sensors",xSens},{"x_home","dash","Dom","Home",xHome},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet i UniFi","Internet & UniFi",xNet},{"x_commute","dash","Transport","Transport",xCom},{"x_plane","dash","Samoloty","Planes",xPlane},
+  {"k_next","cal","Powiadomienia (gdy zbliża się wydarzenie)","Alerts (when an event is near)",kNext},{"k_first","cal","Najbliższe wydarzenie – duże","Next event – large",kFirst},{"k_agenda","cal","Agenda – kolejne dni","Agenda – next days",kAgenda},{"k_brief","cal","Dzień w skrócie","Day in brief",kBrief},{"k_today","cal","Plan dnia","Today",kToday},{"k_lane","cal","Plan dnia – osoby na osi","Day plan by person",kLane},{"k_free","cal","Wolny czas dziś","Free time today",kFree},{"k_tom","cal","Jutro","Tomorrow",kTom},{"k_two","cal","Dziś i jutro","Today and tomorrow",kTwo},{"k_wknd","cal","Weekend","Weekend",kWknd},{"k_week","cal","Tydzień","Week",kWeek},{"k_load","cal","Zajętość tygodnia","Week load",kLoad},{"k_month","cal","Miesiąc z wydarzeniami","Month with events",kMonth},{"k_count","cal","Za ile dni","Days to go",kCnt},{"k_occ","cal","Urodziny i rocznice","Birthdays & anniversaries",kOcc},{"k_who","cal","Osoby – co kto ma następne","People – what is next",kWho},
+  
+  
+  
+  
+  
+  
+  
+  
+  {"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","YouTube – cel kanału","YouTube – channel goal",mGoal},{"m_ytall","media","YouTube – podsumowanie","YouTube – overview",mYtAll},{"m_brief","media","Social w skrócie","Social at a glance",mBrief},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},{"p_all","sport","Moje drużyny – przegląd","My teams – overview",pAll},
+  {"u_dash","uni","Przegląd sieci","Network overview",uDash},{"u_traf","uni","Ruch w internecie – 24 h","Internet traffic – 24 h",uTraf},{"u_isp","uni","Łącze z 24 h","Link – last 24 h",uIsp},{"u_rec","uni","Ostatnio podłączone","Last connected",uRec},{"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_hub","uni","Centrum sieci","Network hub",uHub},{"u_gear","uni","Sprzęt w skrócie","Gear at a glance",uGear},{"u_now","uni","Internet teraz","Internet now",uNow},{"u_week","uni","Łącze z 7 dni","Link – last 7 days",uWeek},{"u_ports","uni","Porty switcha","Switch ports",uPorts},{"u_radio","uni","Jakość WiFi","WiFi quality",uRadio},{"u_hw","uni","Stan sprzętu","Device health",uHw},{"u_src","uni","Urządzenia: rodzaj i miejsce","Clients: type and place",uSrc},{"u_use","uni","Zużycie internetu dziś","Data used today",uUse},{"u_sens","uni","Czujniki Protect","Protect sensors",uSens},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
+  {"t_two","trans","Dwa przystanki","Two stops",tTwo},{"t_bike","trans","Rowery miejskie MEVO","MEVO bikes",tBike},{"t_alert","trans","Utrudnienia","Disruptions",tAlert},{"t_nightl","trans","Linie nocne","Night lines",tNight},{"t_dest","trans","W wybranym kierunku","Towards a direction",tDest},{"t_delay","trans","Opóźnienia","Delays",tDelay},{"h_commute","trans","Dojazd do pracy","Commute",hCommute},{"t_dep","trans","Najbliższe odjazdy","Next departures",tDep},{"t_next","trans","Następny odjazd (duży)","Next departure (big)",tNext},{"t_board","trans","Tablica z godzinami","Board with times",tBoard},{"t_lines","trans","Odjazdy wg linii","By line",tLines},{"t_leave","trans","Wyjdź z domu za…","Leave in…",tLeave},{"t_tl","trans","Oś czasu 30 min","30-min timeline",tTimeline},{"t_train","trans","Tylko pociągi SKM / PKM","Trains only",tTrain},{"t_bus","trans","Tylko autobusy","Buses only",tBus},{"t_tb","trans","Tylko trolejbusy","Trolleybuses only",tTrolley},
+  
+  
+  
+  
+  
+  
+  
+  
+  {"s_lost","sys","Rozłączono (brak WiFi)","Disconnected",sLost},
+  
+  {"s_boot","sys","Ekran startowy","Boot screen",sBoot},{"s_upd","sys","Aktualizacja – zakłócenia","Update – glitch",sUpd1},{"s_upd2","sys","Aktualizacja – pasek","Update – bar",sUpd2},{"s_upd3","sys","Aktualizacja – pierścień","Update – ring",sUpd3},{"s_upd4","sys","Aktualizacja – etapy","Update – steps",sUpd4},{"s_upd5","sys","Aktualizacja – logo","Update – logo",sUpd5},{"s_upd6","sys","Aktualizacja – fala","Update – wave",sUpd6},{"s_upd7","sys","Aktualizacja – rakieta","Update – rocket",sUpd7},{"s_upd8","sys","Aktualizacja – wąż","Update – snake",sUpd8},{"s_ap","sys","Konfiguracja WiFi (QR)","WiFi setup (QR)",sAp},
+  {"s_wait","sys","Łączenie z WiFi","Connecting",sWait},{"s_ok","sys","Połączono","Connected",sOk},{"s_reset","sys","Reset do ustawień fabrycznych","Factory reset",sReset},
   {"g_park","sys","Symulacja wjazdu","Parking demo",gParkDemo},{"g_stats","sys","Statystyki parkowania","Parking stats",gStats},{"co","sys","Alarm CO","CO alarm",gaCo},{"door","sys","Brama otwarta","Gate open",gaDoor},
   {"fault","sys","Awaria czujnika","Sensor fault",gaFault},{"work","sys","Światło robocze","Work light",gaWork},{"hello","sys","Powitanie","Welcome",gaHello},{"bye","sys","Pożegnanie","Goodbye",gaBye}};
 const int SCREEN_COUNT = sizeof(SCREENS) / sizeof(SCREENS[0]);
@@ -916,7 +882,8 @@ void screenAction(const String& a) {
   if (a == "next" || a == "prev") { rBase = rCur + (a == "next" ? 1 : rN - 1); rT0 = millis(); rBack = a == "prev"; previewUntil = 0; ovKind = 0; }   // bez nakładki z nazwą ekranu
   else if (a == "bri+" || a == "bri-") { cfg.bri = constrain(cfg.bri + (a == "bri+" ? 10 : -10), 5, 100); ovT = millis(); ovKind = 'b'; saveSettings(); }
   else if (a == "dash") { previewId = "x_main"; previewUntil = millis() + 15000; }
-  else if (a == "ip") { previewId = "s_conn"; previewUntil = millis() + 15000; }
+  else if (a == "guest") { if (previewId == "u_guest" && millis() < previewUntil) previewUntil = millis(); else { previewId = "u_guest"; previewUntil = millis() + 300000; } }   // drugie naciśnięcie chowa
+  else if (a == "ip") { previewId = "s_ip"; previewUntil = millis() + 15000; }
   else if (a == "pause") { if (rPaused) { rT0 = millis(); rPaused = false; } else { rBase = rCur; rPaused = true; } ovT = millis(); ovKind = 'p'; }
   else if (a == "dismiss") { nUntil = 0; nQn = 0; }
   else if (a == "off") forceDim = forceDim == 1 ? 0 : 1;
@@ -959,14 +926,14 @@ static void updDemo(const char* id) { updForce = id; updScreen((millis() / 90) %
 static void sUpd1() { updDemo("s_upd"); } static void sUpd2() { updDemo("s_upd2"); } static void sUpd3() { updDemo("s_upd3"); } static void sUpd4() { updDemo("s_upd4"); }
 static void sUpd5() { updDemo("s_upd5"); } static void sUpd6() { updDemo("s_upd6"); } static void sUpd7() { updDemo("s_upd7"); } static void sUpd8() { updDemo("s_upd8"); }
 // ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
-static const char* VC_S = ",d_season,h_hum,h_press,h_window,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,m_game,m_pod,m_ytn,u_cams,o_today,h_desk,m_goal,";
-static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
+static const char* VC_S = ",d_season,h_hum,h_press,h_window,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,d_trade,m_game,m_pod,m_ytn,o_today,h_desk,m_goal,";
+static const char* VC_A = ",s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,u_speed,f_conv,d_2w,c_word,c_day,c_bar,s_upd4,";
 static void vShiftCol(int x0, int x1, int sh) { if (!sh) return; for (int x = x0; x < x1; x++) {
     if (sh > 0) for (int y = H - 1; y >= 0; y--) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src < 0) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } }
     else for (int y = 0; y < H; y++) { int src = y - sh; uint8_t* d = fb + (y * W + x) * 3; if (src >= H) { d[0] = d[1] = d[2] = 0; } else { uint8_t* q = fb + (src * W + x) * 3; d[0] = q[0]; d[1] = q[1]; d[2] = q[2]; } } } }
 static int vMeasure(int x0, int x1) { int a = H, b = -1; for (int y = 0; y < H; y++) for (int x = x0; x < x1; x++) { uint8_t* q = fb + (y * W + x) * 3; if (q[0] | q[1] | q[2]) { if (y < a) a = y; if (y > b) b = y; break; } }
   return b < 0 || b - a >= 58 ? 0 : (H - (b - a + 1)) / 2 - a; }
-static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu na ekran i co 5 s – bez drgania przy zmianie treści
+static void vCenter(const char* id) { if (W > 128 && id[0] != 'u' && id[0] != 's') return;   // przesunięcie liczone przy wejściu na ekran i co 5 s – bez drgania przy zmianie treści
   static String last; static int shL = 0, shR = 0; static uint32_t at = 0; String key = String(",") + id + ","; bool sMode = String(VC_S).indexOf(key) >= 0;
   if (!sMode && String(VC_A).indexOf(key) < 0) return; bool split = sMode && !one();
   static bool wide = false; if (last != id || millis() - at > 5000) { wide = false; if (split) for (int y = 0; y < H && !wide; y++) for (int x = 62; x < 66; x++) { uint8_t* q = fb + (y * W + x) * 3; if (q[0] | q[1] | q[2]) { wide = true; break; } } }   // treść przechodzi przez styk paneli – przesuwaj całość razem
@@ -976,9 +943,9 @@ static void vCenter(const char* id) {   // przesunięcie liczone przy wejściu n
 // kilka miejsc pogody na zmianę: ekran, który sam nie podpisuje miejsca, dostaje nazwę nad treścią; gdy jest pełny – planszę z nazwą na początek
 static void cityTag(const char* id) {
   static String key; static uint32_t at = 0; String k = String(id) + wxi; if (k != key) { key = k; at = millis(); }
-  if (id[0] != 'w' || id[1] != '_' || !cityOn() || cityOwn || eF || !strcmp(id, "w_multi") || !strcmp(id, "w_alert")) return;
+  if (id[0] != 'w' || id[1] != '_' || !cityOn() || cityOwn || eF || !strncmp(id, "w_multi", 7) || !strcmp(id, "w_alert")) return;
   int a = -1, b = -1; for (int y = 0; y < 64; y++) { const uint8_t* q = fb + y * W * 3; bool on = false; for (int i = 0; i < W * 3 && !on; i++) on = q[i]; if (on) { if (a < 0) a = y; b = y; } } if (a < 0) return; int h = b - a + 1;
-  bool rs = !one() && (W == 128 || !strcmp(id, "w_tmrw") || !strcmp(id, "w_dress") || !strcmp(id, "w_snow")) && strcmp(id, "w_fc") && strcmp(id, "w_week"); int cx = rs ? RF() : W / 2, cw = rs ? rwF() : W - 4;   // nazwa nad kolumną z tekstem
+  bool rs = !one() && (W == 128 || !strcmp(id, "w_tmrw")) && strcmp(id, "w_fc") && strcmp(id, "w_week"); int cx = rs ? RF() : W / 2, cw = rs ? rwF() : W - 4;   // nazwa nad kolumną z tekstem
   if (h <= 57) { int g = 5 + constrain(64 - h - 5, 2, 5), y0 = (64 - h - g) / 2; memmove(fb + (y0 + g) * W * 3, fb + a * W * 3, h * W * 3); memset(fb, 0, (y0 + g) * W * 3); int e = y0 + g + h; if (e < 64) memset(fb + e * W * 3, 0, (64 - e) * W * 3); cityFit(cw, cx, y0, AMB, false); return; }
   if (millis() - at < 2000) { gClear(); String c = cityU(); if (tw(c, 2) <= W - 4) textC(c, W / 2, 24, 2, AMB); else cityFit(W - 4, W / 2, 28, AMB, true); text3C(T("POGODA","WEATHER"), W / 2, 46, GRY); } }
 static bool wifiDot = false;
@@ -997,9 +964,16 @@ static void testDraw() {
   else if (p == "panels") { static const RGB C[] = {{255,0,0},{0,255,0},{0,0,255}}; for (int k = 0; k < cfg.panels; k++) { int x = k * 64; rect(x, 0, 64, 1, C[k]); rect(x, 63, 64, 1, C[k]); rect(x, 0, 1, 64, C[k]); rect(x + 63, 0, 1, 64, C[k]); text(String(k + 1), x + 20, 14, 5, C[k]); } } }
 // żądanie podglądu przychodzi z zadania serwera WWW – zapisujemy je, a stosuje je pętla główna (inaczej na chwilę migał zwykły ekran z pełną jasnością)
 static char pvId[24], pvBoot[12], pvTheme[12]; static volatile bool pvNew = false;
-void previewSet(const char* id, const char* boot, const char* theme) { pvNew = false; strlcpy(pvId, id, sizeof pvId); strlcpy(pvBoot, boot, sizeof pvBoot); strlcpy(pvTheme, theme, sizeof pvTheme); pvNew = true; }
-void previewTick() { if (!pvNew) return; pvNew = false; previewUntil = millis() + 30000; previewId = pvId; strlcpy(previewBoot, pvBoot, 12); strlcpy(previewTheme, pvTheme, 12); }
-String onList() { String o = "," + cfg.on + ","; if (previewId.length() && millis() < previewUntil) o += previewId + ","; return o; }
+static volatile int pvSec = 30;
+void previewSet(const char* id, const char* boot, const char* theme, int sec) { pvNew = false; pvSec = sec; strlcpy(pvId, id, sizeof pvId); strlcpy(pvBoot, boot, sizeof pvBoot); strlcpy(pvTheme, theme, sizeof pvTheme); pvNew = true; }
+void previewTick() { if (!pvNew) return; pvNew = false; previewUntil = millis() + pvSec * 1000UL; previewId = pvId; strlcpy(previewBoot, pvBoot, 12); strlcpy(previewTheme, pvTheme, 12); }
+// dane potrzebne kafelkom dashboardów: 1 odjazdy, 2 dojazd, 4 MEVO, 8 samoloty, 16 Spotify
+static uint8_t dashNeed(const char* id) { static uint8_t M[12] = {0}; static uint32_t rev = 0xFFFFFFFF; static const char* K[12] = {"x_custom","x_custom2","x_custom3","x_custom4","x_main","x_wx","x_sens","x_home","x_fin","x_net","x_commute","x_plane"};
+  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); static const char* D[12] = {"clock,wx,co2,dep,trash,event","","","","","","","commute,spot","","","dep,commute,bike","plnear"}; static const char* O[4] = {"dashW","dashW2","dashW3","dashW4"};
+    for (int i = 0; i < 12; i++) { String v = i < 4 ? x[O[i]] | "" : x[String("dashR_") + K[i]] | ""; if (!v.length()) v = D[i]; v.replace('|', ','); v = "," + v; uint8_t m = 0; if (v.indexOf(",dep") >= 0) m |= 1; if (v.indexOf(",commute") >= 0) m |= 2; if (v.indexOf(",bike") >= 0) m |= 4; if (v.indexOf(",pl") >= 0 || v.indexOf(",metar") >= 0) m |= 8; if (v.indexOf(",spot") >= 0) m |= 16; M[i] = m; } }
+  for (int i = 0; i < 12; i++) if (!strcmp(id, K[i])) return M[i]; return 0; }
+// ekrany w rotacji i w podglądzie, razem z ekranami, z których danych korzystają włączone dashboardy
+String onList() { String o = "," + cfg.on + ","; if (previewId.length() && millis() < previewUntil) o += previewId + ","; if (o.indexOf(",x_") < 0) return o; uint8_t m = 0; for (int a = o.indexOf(",x_"); a >= 0; a = o.indexOf(",x_", a + 1)) { int b = o.indexOf(',', a + 1); m |= dashNeed(o.substring(a + 1, b).c_str()); } if (m & 1) o += "t_dep,"; if (m & 2) o += "h_commute,"; if (m & 4) o += "t_bike,"; if (m & 8) o += "t_plcard,"; if (m & 16) o += "m_spot,"; return o; }
 // godziny ekranu: scrT = "c_big=10:00-11:00,c_dots=11:00-10:00"; koniec wcześniejszy niż początek = przez północ
 static uint8_t hidC[48], hidE[48];   // ukryte teraz ekrany: C – poza porą, E – bez danych
 static void hidS(uint8_t* b, const Screen* q, bool on) { int i = q - SCREENS; if (i < 0 || i >= 384) return; if (on) b[i >> 3] |= 1 << (i & 7); else b[i >> 3] &= ~(1 << (i & 7)); }
@@ -1048,7 +1022,7 @@ void screensLoop() {
       if (q->id[0] == 'k' && q->id[1] == '_' && calSkip(q->id)) { skip = true; hidS(hidC, q, true); continue; }   // kalendarz: gdy nie ma czego pokazać
       if (!strcmp(q->id, "u_sens") && seSkip()) { skip = true; hidS(hidC, q, true); continue; }   // czujniki tylko przy zdarzeniu
       if (!strcmp(q->id, "h_commute") && comN && !comAny()) { skip = true; hidS(hidC, q, true); continue; }   // poza godzinami pomiń
-      if (!strcmp(q->id, "o_xmas") || !strcmp(q->id, "o_easter") || !strcmp(q->id, "o_ny")) { int yy = now.tm_year + 1900; long td = today(); bool x = q->id[2] == 'x', ea = q->id[2] == 'e'; int lim = X()[x ? "cdXmas" : ea ? "cdEaster" : "cdNy"] | (x ? 30 : ea ? 14 : 7); auto at = [&](int y) { return x ? dayNum(y, 12, 24) : ea ? easterDn(y) : dayNum(y, 12, 31); }; long dn = at(yy); if (dn < td) dn = at(yy + 1); if (lim && dn - td > lim) { skip = true; hidS(hidC, q, true); continue; } }   // odliczania świąteczne: tyle dni przed
+      if (!strcmp(q->id, "o_fest")) { int lim = X()["cdFest"] | 0; long td = today(), dn = 1L << 30; int yy = now.tm_year + 1900; for (int y = yy; y <= yy + 1; y++) for (long z : {(long)dayNum(y, 12, 24), (long)easterDn(y), (long)dayNum(y, 12, 31)}) if (z >= td) dn = min(dn, z); if (lim && dn - td > lim) { skip = true; hidS(hidC, q, true); continue; } }   // święta: tyle dni przed
       if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) { skip = true; hidS(hidC, q, true); continue; } }
       hidS(hidC, q, false);
       int pp = q->id[0] == 'k' && q->id[1] == '_' ? calPages(q->id) : plMulti(q->id) && planes.ok ? plNum() : 1, mu = pp > 1 && q->id[0] == 'k' ? calMul() : 1; for (int k = 0; k < pp * mu && n < 260; k++) { rotP[n] = k / mu; rot[n++] = q; } }   // kilka stron = kilka miejsc w pętli
@@ -1068,6 +1042,7 @@ void screensLoop() {
   const Thm* th = thmNow(); xmasOn = th == &THM[0];
   currentId = s->id; if (!drawn) { eF = false; cityOwn = false; s->fn(); } vCenter(s->id); cityTag(s->id);
   if (th && inList(SNOWY, s->id)) snow(*th);
+  if (wxCyc(s->id) && strncmp(s->id, "w_multi", 7) && strcmp(s->id, "w_alert") && !eF) wxPips();
   transition(wxCyc(s->id) ? currentId + "|" + wxi : currentId);   // zmiana miejsca dotyczy tylko ekranów pogody
   overlay(); if (wifiDot && (millis() / 700) % 2) rect(W - 3, 1, 2, 2, RGB{255,0,0});
 }

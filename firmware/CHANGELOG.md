@@ -1,5 +1,21 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1147.001
+- Wszystkie grupy ekranów narysowane od nowa na pełną szerokość trzech paneli: Zegar, Data, Kalendarz, Pogoda, Finanse, Czujniki, Dom, Tapety, Media, Odliczanie, Sport, Transport, Połączenie, Spotify i UniFi. Kropki kolejnych stron zawsze po prawej.
+- Dashboard: 4 własne i 8 gotowych, 6 układów, edytor z obrazkami kafelków.
+- UniFi: 16 ekranów, jedna kolorystyka ruchu (WAN), stała wielkość portów, zużycie internetu dziś, duże hasło WiFi dla gości i przycisk „Pokaż przez 5 minut”.
+- Poprawka: historia czujników nie zapisywała się i miała złe godziny (od dodania INA260). Uszkodzony plik jest pomijany, zbieranie zaczyna się od nowa.
+- Powiadomienia z czujników: 16 rodzajów, skala z dobrym zakresem i progiem, dodatkowe odczyty; 6 nowych korzysta z kilku czujników naraz.
+- Temperatura i wilgotność z jednego, wybranego czujnika (domyślnie SHT45).
+- Powiadomienia systemowe: opis zasad, włącznik i próg przy każdym.
+- Samoloty: historia 90 dni w urządzeniu, wykres dni i CSV w panelu.
+- Panel: podgląd i szybkie ustawienia u góry, najwyżej 4 miniatury w rzędzie, komunikat podczas ponownego uruchamiania.
+- Wydarzenia całodniowe: godziny i wielodniowe do wyboru. Wykresy czujników: własny zakres osi.
+- Liczniki przy Ekranach i Powiadomieniach liczą tylko włączone grupy.
+- Poprawka: kafelek śmieci zapisywał dane poza swoją pamięcią.
+- Inflacja z Eurostatu pobierana sama. Usunięte: ceny paliw, budżet, imieniny, myśl dnia, „Jak się ubrać”, śnieg, zegary segmentowy, binarny, pong i kropki.
+- Symulator i miniatury rysuje ten sam program co urządzenie (WebAssembly).
+
 ## 26.002912.0952.001
 - Powiadomienia z czujników od nowa: 10 rodzajów, każdy z czujnika urządzenia, z własnym progiem, ikoną i skalą (CO₂, gorąco, zimno, sucho, wilgotno, VOC, spadek ciśnienia, za ciemno, przerwa od biurka, pobór prądu). Wcześniej z tej grupy działało tylko CO₂.
 - Powiadomienia systemowe: 13 sygnałów, które urządzenie wykrywa samo (nowa wersja, aktualizacja, restart, internet, WiFi, źródła danych, czujnik, napięcie, temperatura, pamięć, zegar, hasło).

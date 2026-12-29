@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.0952.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.1147.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -109,7 +109,7 @@ extern Air AIR[MAX_LOC]; extern Fx fx;
 // rynki: Yahoo Finance (akcje, WIG20, krypto, metale), NBP (złoto, kursy 30 dni, stopy)
 struct Quote { String sym; bool ok = false; float v = 0, prev = 0; float h[40]; uint8_t hn = 0; float chg() const { return prev > 0 ? (v - prev) / prev * 100 : 0; } };
 struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12]; int stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
-  float fxH[4][30]; uint8_t fxHN[4] = {0}; float ref = 0, lom = 0, dep = 0; String refFrom; bool ratesOk = false; uint32_t at = 0; };
+  float fxH[4][30]; uint8_t fxHN[4] = {0}; float ref = 0, lom = 0, dep = 0; float infl = 0; String refFrom, inflM; bool ratesOk = false; uint32_t at = 0; };
 extern Mkt* mktP;
 #define mkt (*mktP)
  void finLoop(); float portfolioValue(float* dayChg);
@@ -118,6 +118,8 @@ enum { PL_MAX = 12 };
 struct Plane { String cs, type, reg, route, fr, to; int alt = 0, spd = 0, trk = 0, vs = 0; float dist = 0, brg = 0, la = 0, lo = 0, prog = -1, togo = -1, adist = 999, tx[6] = {0}, ty[6] = {0}; uint8_t tn = 0; char st = 0; };   // vs: 0,1 m/s; st: a przylot, f na podejściu, d odlot; tx/ty: ślad w km od domu
 struct PlMove { String cs, rt; bool arr = false; time_t at = 0; };
 struct Planes { bool ok = false; int n = 0, an = 0, ln = 0, mvA = 0, mvD = 0; Plane *p = nullptr, *ap = nullptr; PlMove lg[4]; const char* src = ""; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; String rc[3]; float rv[3] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie; ap: ruch przy lotnisku
+struct PDay { int32_t dn = 0; uint16_t n = 0, arr = 0, dep = 0, hr[24] = {0}, ac[8] = {0}; char al[8][4] = {{0}}; float rv[3] = {0}; char rc[3][12] = {{0}}; };   // jeden dzień lotów: razem, przyloty, odloty, godziny, linie, rekordy
+extern PDay* plD; extern int plDN; enum { PL_DAYS = 90 }; void plDaySync(bool save); String plDaysJson(); void plAirline(const char* cs);
 struct Metar { bool ok = false; int wd = -1, ws = 0, wg = 0, vis = -1, ceil = -1, t = 0, q = 0; String sky; uint32_t at = 0; }; extern Metar metar;
 struct Apt { const char *c, *ic, *n; float la, lo; int el, rw; }; extern const Apt* apt; void plHome(float& la, float& lo); float plHav(float a, float b, float c, float d); float plBrg(float a, float b, float c, float d);
 void crumbJob(int q, const char* n); void crumbFrame(); String crumbText(); void wdtRelax();   // crash.cpp
@@ -178,7 +180,7 @@ extern uint8_t forceDim;       // 0 normalnie, 1 wygaszony (off), 2 nocny
 extern bool upsideDown;
 void inputBegin();
 void inputLoop();
-void previewSet(const char* id, const char* boot, const char* theme); void previewTick(); extern String previewId; extern char previewBoot[12], previewTheme[12]; extern uint32_t previewUntil;
+void previewSet(const char* id, const char* boot, const char* theme, int sec = 30); void previewTick(); extern String previewId; extern char previewBoot[12], previewTheme[12]; extern uint32_t previewUntil;
 extern String currentId;
 void notifyShow(const String& title, const String& text);
 void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
@@ -237,11 +239,13 @@ struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t a
 extern CalItem* calIt; extern int calItN; extern CalSrc calSrc[CAL_MAX]; extern int calSrcN; extern CalWho calWho[6]; extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
 void calForce(); void kIcon(int i, int cx, int cy, int k); const char* calIconId(int i); uint8_t calIcon(const String& title); String calJson();
 // Dodatki: imieniny (nameday.abalin.net), rowery MEVO (GBFS), komunikaty ZTM Gdańsk, aktualizacja z manifestu
-struct Extras { String names; int namesDay = -1; struct Bike { String id, n; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
+struct Extras { struct Bike { String id, n, a; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
   String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };
 extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
 // UniFi: łącze (z bramy) i kamery Protect
 struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int prot = 0, camOn = 0, cam = 0; String camName[12]; bool camUp[12] = {false}; };   // prot: kod HTTP z Protect
 struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; uint16_t dn[288] = {0}, up[288] = {0}; bool sp = false; };   // 24 h: opóźnienie co 15 min, ruch co 5 min (jednostka 20 kbit/s)
 struct UniTraf { float rx[60], tx[60]; uint32_t at[60]; int n = 0; };   // ostatnie próbki z czasem (millis)
+// ruch w internecie z ostatniej doby, własne odczyty bramy: średnie co 5 min (jednostka 20 kbit/s, 65535 = brak); indeks = numer pięciominutówki % 288
+struct UniDayT { uint16_t rx[288], tx[288]; uint32_t slot = 0; }; extern UniDayT uday; void udayAdd(float rx, float tx); void udaySave(); void udayLoad();
 extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf, ulive; extern uint32_t spdAt; extern volatile uint32_t lvN, lvCh; extern volatile uint16_t lvEv;

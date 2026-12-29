@@ -51,6 +51,9 @@ static void nbpRates() {   // static.nbp.pl/dane/stopy/stopy_procentowe.xml – 
   mkt.ref = val("ref", &mkt.refFrom); mkt.lom = val("lom", nullptr); mkt.dep = val("dep", nullptr); mkt.ratesOk = mkt.ref > 0;
 }
 
+// inflacja w Polsce (HICP, rok do roku) z Eurostatu – bez klucza, nowy odczyt raz w miesiącu
+static void euInfl() { JsonDocument f, d; f["value"] = true; f["dimension"]["time"]["category"]["index"] = true; if (!getDoc("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&geo=PL&unit=RCH_A&coicop18=TOTAL&lastTimePeriod=5", d, &f)) return; int best = -1; for (JsonPair p : d["value"].as<JsonObject>()) best = max(best, atoi(p.key().c_str())); if (best < 0) return; for (JsonPair p : d["dimension"]["time"]["category"]["index"].as<JsonObject>()) if (p.value().as<int>() == best) { mkt.infl = d["value"][String(best)] | 0.0f; mkt.inflM = p.key().c_str(); } }
+
 // lista zadań jednego obiegu
 static int job = -1; static uint32_t cycleAt = 0, nextAt = 0, ratesAt = 0;
 void finLoop() {
@@ -69,9 +72,9 @@ void finLoop() {
     if (S[i] == "XAU") nbpGold(q);
     else { const char* y = S[i] == "XAG" ? "SI=F" : S[i] == "XPT" ? "PL=F" : S[i] == "XPD" ? "PA=F" : nullptr; String sym = y ? String(y) : S[i];
       if (!y) sym.replace(".F", "=F"); yahoo(sym, "1mo", "1d", q, y ? mkt.usd / OZ : 1); } return; }
-  if (j >= 15 && j < 27) { if (!wants("f_heat")) { job = 27; nextAt = 0; return; } int i = j - 15; mkt.heat[i].sym = HEAT[i]; yahoo(String(HEAT[i]) + ".WA", "1d", "1d", mkt.heat[i], 1, false); mkt.heatN = max(mkt.heatN, i + 1); return; }
+  if (j >= 15 && j < 27) { if (!wants("f_heat") && !wants("f_move")) { job = 27; nextAt = 0; return; } int i = j - 15; mkt.heat[i].sym = HEAT[i]; yahoo(String(HEAT[i]) + ".WA", "1d", "1d", mkt.heat[i], 1, false); mkt.heatN = max(mkt.heatN, i + 1); return; }
   if (j >= 27 && j < 31) { nbpFxHist(j - 27); return; }
-  if (j == 31) { if (!ratesAt || m - ratesAt > 6 * 3600000UL || !mkt.ratesOk) { ratesAt = m; nbpRates(); } mkt.at = m; job = -1; return; }
+  if (j == 31) { if (!ratesAt || m - ratesAt > 6 * 3600000UL || !mkt.ratesOk) { ratesAt = m; nbpRates(); euInfl(); } mkt.at = m; job = -1; return; }
 }
 
 // portfel: linie „SYMBOL ILOŚĆ”, np. CDR 10, BTC 0.05, XAU 20 (gramy), EUR 500, PLN 2000

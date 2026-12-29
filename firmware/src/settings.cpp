@@ -7,13 +7,16 @@ static Preferences pr;
 
 uint32_t cfgRev = 1;
 String ntCfgStr = "{}";   // harmonogram powiadomień z panelu (osobno w NVS „ntc”, nie mieści się w extra)
+// ekrany usunięte w wydaniu 26.002912: zamiana na następców (działa też dla starej kopii ustawień)
+static void migOn(String& on) { static const char* M[][2] = {{"x_sky","x_wx"},{"x_family","x_main"},{"x_unifi","x_net"},{"f_rates","f_eco"},{"f_infl","f_eco"},{"o_xmas","o_fest"},{"o_easter","o_fest"},{"o_ny","o_fest"},{"s_sig","s_rssi"},{"s_chip","s_heap"},{"s_ver","s_updchk"},{"s_dns","s_net"},{"s_qr","s_ip"},{"sp_eq","sp_wave"},{"c_seg","c_big"},{"c_bin","c_rule"},{"c_dots","c_grid"},{"d_hol","o_fest"},{"d_quote","d_word"},{"u_net","u_src"},{"u_aps","u_src"},{"u_apb","u_src"},{"u_devs","u_hw"},{"u_caml","u_hub"},{"u_cams","u_hub"},{"u_nvr","u_hub"},{"u_who","u_src"},{"u_new","u_rec"},{"u_apb","u_aps"},{"u_devs","u_gear"},{"u_caml","u_nvr"},{"u_cams","u_nvr"}};
+  on = "," + on + ","; for (auto& m : M) { String a = String(",") + m[0] + ","; if (on.indexOf(a) >= 0) on.replace(a, on.indexOf(String(",") + m[1] + ",") >= 0 ? String(",") : String(",") + m[1] + ","); } on = on.substring(1, max(1, (int)on.length() - 1)); }
 void loadSettings() {
   { Preferences p2; p2.begin("ntc", true); ntCfgStr = p2.getString("c", "{}"); p2.end(); }
   cfgRev++;
   pr.begin("deskdots", true);
   cfg.lang = pr.getString("lang", cfg.lang); cfg.panels = pr.getUChar("panels", cfg.panels);
   cfg.bri = pr.getUChar("bri", cfg.bri); cfg.dur = pr.getUChar("dur", cfg.dur); cfg.xmas = pr.getBool("xmas", cfg.xmas);
-  cfg.on = pr.getString("on", cfg.on); cfg.goff = pr.getString("goff", cfg.goff);
+  cfg.on = pr.getString("on", cfg.on); migOn(cfg.on); cfg.goff = pr.getString("goff", cfg.goff);
   cfg.city = pr.getString("city", cfg.city); cfg.lat = pr.getFloat("lat", cfg.lat); cfg.lon = pr.getFloat("lon", cfg.lon);
   cfg.reverse = pr.getBool("rev", cfg.reverse); cfg.rot180 = pr.getBool("rot", cfg.rot180); cfg.fm6126 = pr.getBool("fm", cfg.fm6126);
   cfg.night = pr.getBool("night", cfg.night); cfg.nightBri = pr.getUChar("nbri", cfg.nightBri);
@@ -131,7 +134,7 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["bri"].is<int>()) cfg.bri = constrain((int)d["bri"], 0, 100);
   if (d["dur"].is<int>()) cfg.dur = constrain((int)d["dur"], 2, 60);
   if (d["xmas"].is<bool>()) cfg.xmas = d["xmas"];
-  if (d["on"].is<const char*>()) cfg.on = d["on"].as<String>();
+  if (d["on"].is<const char*>()) { cfg.on = d["on"].as<String>(); migOn(cfg.on); }
   if (d["goff"].is<const char*>()) cfg.goff = d["goff"].as<String>();
   if (d["city"].is<const char*>()) cfg.city = d["city"].as<String>();
   if (d["lat"].is<float>()) cfg.lat = d["lat"]; if (d["lon"].is<float>()) cfg.lon = d["lon"];

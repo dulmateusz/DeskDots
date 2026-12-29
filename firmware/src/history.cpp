@@ -7,7 +7,7 @@
 
 static const int16_t MISS = INT16_MIN; static const int NM = 6;   // 0 CO₂, 1 temp., 2 wilg., 3 światło, 4 obecność [% ×10], 5 pobór [W ×10]
 struct Tier { int16_t* v = nullptr; uint16_t cap = 0, n = 0, head = 0; uint32_t step = 0, last = 0; uint8_t ch = 1;
-  double sum[5]; int32_t cnt[5]; float mn[5], mx[5]; uint32_t slot = 0; };
+  double sum[NM]; int32_t cnt[NM]; float mn[NM], mx[NM]; uint32_t slot = 0; };   // rozmiar musi iść za NM: 5 zamiast 6 nadpisywało „slot” i psuło całą historię (do 26.002912.0952)
 static Tier TR[5];                       // 0 dzień, 1 tydzień, 2 rok, 3 lata (dziennie: min, śr., maks.)
 static bool fsOk = false, ready = false; static uint8_t every = 5; static uint32_t savedAt = 0; static bool dirty = false;
 
@@ -18,6 +18,7 @@ static int16_t* cell(Tier& t, int idx, int m, int c = 0) { return &t.v[((size_t)
 static void resetAcc(Tier& t) { for (int m = 0; m < NM; m++) { t.sum[m] = 0; t.cnt[m] = 0; t.mn[m] = INFINITY; t.mx[m] = -INFINITY; } }
 static void clearTier(Tier& t) { t.n = 0; t.head = 0; t.last = 0; t.slot = 0; resetAcc(t); }
 static void push(Tier& t, uint32_t slot) {                // zamyka slot: zapis średniej (albo min/śr./maks.), luki = brak danych
+  if (t.n && t.last > slot + 86400 / t.step + 2) clearTier(t);   // zapis z przyszłości
   if (t.n && slot <= t.last) return;
   uint32_t gap = t.n ? slot - t.last : 1; if (gap > t.cap) { t.n = 0; t.head = 0; gap = 1; }
   for (uint32_t k = 1; k < gap; k++) { for (int m = 0; m < NM; m++) for (int c = 0; c < t.ch; c++) *cell(t, t.head, m, c) = MISS; t.head = (t.head + 1) % t.cap; if (t.n < t.cap) t.n++; }
@@ -41,7 +42,7 @@ static void histLoad() {
   if (mg != MAGIC) { f.close(); return; }
   for (int i = 0; i < 4; i++) { Tier& t = TR[i]; size_t sz = (size_t)t.cap * NM * t.ch * 2; uint16_t n, h; uint32_t l; f.read((uint8_t*)&n, 2); f.read((uint8_t*)&h, 2); f.read((uint8_t*)&l, 4);
     if (i == 0 && ev != every) { f.seek(f.position() + sz); continue; }       // zmieniony interwał – dzień od nowa
-    if (n > t.cap || h >= t.cap || f.read((uint8_t*)t.v, sz) != sz) { clearTier(t); continue; } t.n = n; t.head = h; t.last = l; }
+    if (n > t.cap || h >= t.cap || f.read((uint8_t*)t.v, sz) != sz) { clearTier(t); continue; } if (n && (l < 1700000000UL / t.step || l > 4000000000UL / t.step)) { clearTier(t); for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; continue; } t.n = n; t.head = h; t.last = l; }   // zły czas w pliku = plik uszkodzony
   f.close();
 }
 static bool alloc() {

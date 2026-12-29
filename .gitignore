@@ -6,3 +6,4 @@ __pycache__/
 obudowa/*/step/*_zlozenie.step
 obudowa/*/cad/adafruit_step
 obudowa/*/cad/tools/rast
+firmware/host/b/

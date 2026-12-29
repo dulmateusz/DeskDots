@@ -3,9 +3,29 @@
 static const RGB LY{242,184,0}, LG{138,138,138};
 static String fit3(String s, int w) { while (s.length() && tw3(s) > w) { int sp = s.lastIndexOf(' '); s = sp > 0 ? s.substring(0, sp) : s.substring(0, s.length() - 1); s.trim(); } return s; }
 // wspólny układ: ikona po lewej, tytuł / duża wartość / dwie linie po prawej
-typedef void (*IconFn)(int cx, int cy);
+// trzy panele: poświata w kolorze treści, ikona na całą wysokość, liczba tak duża, jak się da, linie pod nią i pasek przez całą szerokość
+static void glow(int x0, int x1, RGB c, float f) { for (int y = 20; y < H; y++) { float q = (y - 20) / 43.0f; RGB g = mixc(BLK, c, f * q * q); for (int x = x0; x < x1; x++) px(x, y, g); } }
+static bool isUnit(const String& u) { if (!u.length() || tw3(u) > 23) return false; for (size_t i = 0; i < u.length(); i++) if (isdigit(u[i])) return false; return true; }
+static int twN(const String& s, int k) { int n = tw(s, k); for (int i = 1; i + 1 < (int)s.length(); i++) if (s[i] == ' ' && isdigit(s[i - 1]) && isdigit(s[i + 1])) n -= 3 * k; return n; }
+static void textN(const String& s, int x, int y, int k, RGB c) { int a = 0, L = s.length(); for (int i = 1; i <= L; i++) if (i == L || (s[i] == ' ' && i + 1 < L && isdigit(s[i - 1]) && isdigit(s[i + 1]))) { String p = s.substring(a, i); text(p, x, y, k, c); x += tw(p, k) + 4 * k; a = i + 1; } }   // „12 480” z węższym odstępem
+static int iconBig(IconFn icon, int cy, int maxW, int maxH) {   // rysuje ikonę powiększoną do miejsca, zwraca zajętą szerokość
+  if (!icon) return 0; static RGB B[64 * 64]; static uint8_t* bg = nullptr; if (!bg) bg = psArr<uint8_t>(64 * 64 * 3); for (int y = 0; y < 64; y++) memcpy(bg + y * 192, fb + y * W * 3, 192); for (int y = 0; y < 64; y++) memset(fb + y * W * 3, 0, 192);
+  icon(32, 32); int x0 = 64, x1 = -1, y0 = 64, y1 = -1; for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { uint8_t* p = fb + (y * W + x) * 3; B[y * 64 + x] = RGB{p[0], p[1], p[2]}; if (p[0] | p[1] | p[2]) { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); } }
+  for (int y = 0; y < 64; y++) memcpy(fb + y * W * 3, bg + y * 192, 192); if (x1 < 0) return 0; int w = x1 - x0 + 1, h = y1 - y0 + 1, k = max(1, min(4, min(maxW / w, maxH / h))), ox = 3, oy = cy - h * k / 2;
+  for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { RGB c = B[y * 64 + x]; if (c.r | c.g | c.b) rect(ox + (x - x0) * k, oy + (y - y0) * k, k, k, c); } return w * k + 3; }
+static void infoW(const String& title, RGB tc, IconFn icon, const String& big, RGB bc, const String& l1, RGB c1, const String& l2, RGB c2, float bar) {
+  if (c2.r == DIM.r && c2.g == DIM.g && c2.b == DIM.b) c2 = SOFT; RGB gl = bc.r > 200 && bc.g > 200 && bc.b > 200 ? (tc.r > 150 || tc.b > 150 ? tc : RGB{70,110,170}) : bc; glow(0, W, gl); bool b = bar >= 0; int bot = b ? 57 : 62;
+  String v = big, u; int sp = big.lastIndexOf(' '); if (sp > 0 && isUnit(big.substring(sp + 1)) && isdigit(big[sp - 1])) { u = big.substring(sp + 1); v = big.substring(0, sp); }   // „175 DNI” = duża liczba i mniejsza jednostka
+  int iw = iconBig(icon, b ? 28 : 31, 50, b ? 50 : 54), x0 = iw ? iw + 9 : 6, w = W - x0 - 4; bool two = l1.length() && l2.length(), same = two && tw3(l1) + tw3(l2) + 10 <= w; int rows = (l1.length() ? 1 : 0) + (l2.length() ? 1 : 0) - (same ? 1 : 0);
+  int yT = 3, yB = title.length() ? 13 : 5, yL = bot - 6 - (rows == 2 ? 8 : 0), room = yL - yB - 3; if (!rows) room = bot - yB; int uw = u.length() ? tw(u, 2) + 5 : 0, k = 1; for (int q = 5; q > 1; q--) if (twN(v, q) + uw <= w && 7 * q <= room) { k = q; break; }
+  if (u.length() && k < 3) { v = big; u = ""; uw = 0; k = 1; for (int q = 3; q > 1; q--) if (twN(v, q) <= w && 7 * q <= room) { k = q; break; } }
+  if (title.length()) { if (tw(title, 1) <= w) text(title, x0, yT, 1, tc); else text3L(title, w, x0, yT + 1, tc); } int y = yB + (room - 7 * k) / 2; if (twN(v, k) <= w) textN(v, x0, y, k, bc); else textL(v, w, x0, y, bc);
+  if (u.length()) text(u, x0 + twN(v, k) + 5, y + 7 * k - 14, 2, mixc(bc, BLK, .35f));
+  if (l1.length()) text3L(l1, same ? tw3(l1) : w, x0, yL, c1); if (l2.length()) { if (same) text3(l2, W - 4 - tw3(l2), yL, c2); else text3L(l2, w, x0, l1.length() ? yL + 8 : yL, c2); }
+  if (b) { rect(0, 60, W, 3, RGB{34,34,40}); rect(0, 60, lroundf(W * constrain(bar, 0.0f, 1.0f)), 3, bc); } }
 static void info(const String& title, RGB tc, IconFn icon, const String& big, RGB bc, const String& l1, RGB c1, const String& l2, RGB c2, float bar = -1) {
   // blok treści wyśrodkowany w pionie (tytuł, duża wartość, dwie linie, pasek) – jak w symulatorze
+  if (W > 128) { infoW(title, tc, icon, big, bc, l1, c1, l2, c2, bar); return; }
   bool o = one(); int c = o ? 32 : RF(), w = o ? 62 : rwF(), k = fitK(big, o ? 2 : (W > 128 ? 3 : 2), w); if (c2.r == DIM.r && c2.g == DIM.g && c2.b == DIM.b) c2 = SOFT;
   int h = (title.length() ? 5 + (o ? 5 : 6) : 0) + 7 * k + (l1.length() ? (o ? 6 : 7) + 5 : 0) + (l2.length() ? 4 + 5 : 0) + (bar >= 0 ? 5 + 3 : 0), y = max(1, (H - h) / 2);
   if (!o && icon) icon(32, 32);
@@ -14,6 +34,11 @@ static void info(const String& title, RGB tc, IconFn icon, const String& big, RG
   if (l1.length()) { y += o ? 6 : 7; text3CW(l1, w, c, y, c1); y += 5; }
   if (l2.length()) { y += 4; text3CW(l2, w, c, y, c2); y += 5; }
   if (bar >= 0) { y += 5; rect(c - w / 2, y, w, 3, DIM); rect(c - w / 2, y, (int)(w * bar), 3, bc); } }
+// ikony czujników do wspólnego wzoru (rysowane małe, powiększane do miejsca)
+static void icThermo(int cx, int cy) { rect(cx - 2, cy - 9, 5, 14, GRY); rect(cx - 1, cy - 8, 3, 13, BLK); rect(cx, cy - 3, 1, 9, RGB{255,90,50}); disc(cx, cy + 7, 3, GRY); disc(cx, cy + 7, 2, RGB{255,90,50}); }
+static void icDropI(int cx, int cy) { for (int j = 0; j < 7; j++) rect(cx - j * 5 / 7, cy - 9 + j, 2 * (j * 5 / 7) + 1, 1, CY); disc(cx, cy + 2, 6, CY); rect(cx - 4, cy + 1, 1, 3, WHT); }
+static void icAirI(int cx, int cy) { static const int O[] = {0, 1, 1, 0, -1, -1}; for (int k = 0; k < 3; k++) for (int x = 0; x < 18; x++) rect(cx - 9 + x, cy - 6 + k * 6 + O[(x + (int)(t / 180)) % 6], 1, 2, k == 1 ? RGB{120,150,170} : RGB{90,200,220}); }
+static void icManI(int cx, int cy) { RGB c = sens.present ? GRN : RGB{110,110,120}; disc(cx, cy - 6, 3, c); for (int j = 0; j < 9; j++) rect(cx - min(7, 3 + j), cy - 1 + j, 2 * min(7, 3 + j) + 1, 1, c); }
 // ikony
 static void icCar(int cx, int cy) { RGB c{200,200,210}; rect(cx - 12, cy - 1, 24, 7, c); rect(cx - 7, cy - 6, 14, 6, c); rect(cx - 5, cy - 5, 4, 4, BLK); rect(cx + 1, cy - 5, 4, 4, BLK); disc(cx - 7, cy + 6, 3, RGB{60,60,66}); disc(cx + 7, cy + 6, 3, RGB{60,60,66}); px(cx + 11, cy + 1, YEL); px(cx - 12, cy + 1, RED); }
 static void icCarOff(int cx, int cy) { RGB c{60,60,66}; rect(cx - 12, cy - 1, 24, 7, c); rect(cx - 7, cy - 6, 14, 6, c); }
@@ -56,16 +81,12 @@ static void wNight() { for (int i = 0; i < cfg.panels * 20; i++) { float x = hh(
   uint32_t P = 7000; float ph = (t % P) / (float)P; if (ph < 0.14f) { float q = ph / 0.14f; int n = t / P; float sx = hh(n) * W * 0.7f + W * 0.2f, sy = 2 + hh(n + 3) * 10, x = sx - q * 40, y = sy + q * 18;
     for (int k = 0; k < 8; k++) pxf(x + k * 2, y - k * 0.9f, mixc(BLK, RGB{255,240,200}, (1 - k / 8.0f) * (1 - q * 0.6f))); }
   logoDots(W - 16, 52, 2); textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), one() ? 32 : W / 2, one() ? 22 : 24, one() ? 1 : 2, RGB{150,150,160}); }
-static void wPlasma() { for (int y = 0; y < H; y++) for (int x = (y & 1); x < W; x += 2) { float v = sinf(x / 9.0f + t / 900.0f) + sinf(y / 7.0f - t / 1300.0f) + sinf((x + y) / 13.0f + t / 700.0f), q = (v + 3) / 6; px(x, y, mixc(RGB{10,0,40}, RGB{230,110,0}, q * q)); } logoSmall(); }
+static void wPlasma() { for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float v = sinf(x / 9.0f + t / 900.0f) + sinf(y / 7.0f - t / 1300.0f) + sinf((x + y) / 13.0f + t / 700.0f), q = (v + 3) / 6; px(x, y, mixc(RGB{16,0,50}, RGB{225,100,10}, q * q)); } logoSmall(); }
 // deszcz kropek w kolorze pomarańczowym: jasna głowa, gasnący ogon
 static void wCode() { for (int k = 0; k < W / 3; k++) { int x = k * 3 + 1, L = 8 + (int)(hh(k + 4) * 10); float sp = 0.5f + hh(k) * 1.1f, y0 = fmodf(t / 70.0f * sp + hh(k + 2) * 200, H + L * 2) - L;
     for (int j = 0; j < L; j++) { int y = lroundf(y0) - j * 2; if (y < 0 || y >= H) continue; px(x, y, j == 0 ? RGB{255,215,140} : mixc(BLK, OR, powf(1 - (float)j / L, 1.6f))); } } }
 // żar: tlące się węgielki u dołu, iskry unoszą się i gasną
-static void wFire() { for (int x = 0; x < W; x += 2) { float b = 0.45f + 0.55f * sinf(x * 0.9f + t / 420.0f + sinf(x * 0.37f) * 3);
-    for (int j = 0; j < 6; j++) { RGB c = mixc(BLK, j < 2 ? LY : j < 4 ? OR : OR2, max(0.0f, b - j * 0.15f) * (1 - j / 7.0f)); px(x, H - 1 - j, c); px(x + 1, H - 1 - j, mixc(BLK, c, 0.6f)); } }
-  for (int i = 0; i < cfg.panels * 42; i++) { float P = 3500 + hh(i) * 3500, ph = fmodf(t + hh(i + 7) * P, P) / P, x0 = hh(i + 3) * W, x = x0 + sinf(ph * 6 + i) * 4 * ph, y = H - 4 - ph * H * 0.85f;
-    RGB c = ph < 0.25f ? mixc(LY, RGB{255,230,140}, 1 - ph * 4) : ph < 0.6f ? mixc(OR, LY, (0.6f - ph) / 0.35f) : mixc(BLK, OR2, (1 - ph) / 0.4f);
-    pxf(x, y, c); if (ph < 0.6f) pxf(x, y + 1, mixc(BLK, c, 0.35f)); } }
+static void wFire() { wFireN(); }
 static void wSnowfall() { for (int k = 0; k < cfg.panels * 30; k++) { int x = (k * 53 + (int)roundf(4 * sinf(t / 900.0f + k)) + W) % W, y = (int)fmodf(t / (70.0f + (k % 5) * 20) + k * 7, H); px(x, y, k % 3 ? RGB{200,215,255} : WHT); }
   for (int x = 0; x < W; x++) rect(x, H - 2 - (int)roundf(1.5f + sinf(x / 6.0f)), 1, 3, RGB{230,240,255}); logoSmall(); }
 // lot przez gwiazdy: smugi z głębi, jaśniejsze bliżej
@@ -90,7 +111,7 @@ static void wLife() { const int cw = W / 3, ch = H / 3, n = cw * ch; if (!LIFE) 
   for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { uint8_t a = A[y * cw + x], p = Pv[y * cw + x]; if (!a && !p) continue;
     RGB c = a ? (a < 3 ? LY : a < 8 ? mixc(LG, LY, (8 - a) / 6.0f) : LG) : RGB{45,45,48}; rect(x * 3, y * 3, 2, 2, c); } }
 // sześć kropek logo odbija się od krawędzi; przy każdym odbiciu kolory się zamieniają, za logo krótka smuga
-static void wBounce() { int r = one() ? 2 : 3, g = r * 2 + 2, bw = 3 * g, bh = 2 * g, sx = W - bw, sy = H - bh;
+static void wBounce() { int r = one() ? 3 : 5, g = r * 2 + 2, bw = 3 * g, bh = 2 * g, sx = W - bw, sy = H - bh;
   for (int k = 4; k >= 0; k--) { float tt = (float)t - k * 70, a = tt / 28, b = tt / 38, x = fabsf(fmodf(a, 2 * sx) - sx), y = fabsf(fmodf(b, 2 * sy) - sy); int sw = ((int)(a / sx) + (int)(b / sy)) % 2; float fade = k ? 0.25f * (1 - k / 5.0f) : 1;
     for (int i = 0; i < 6; i++) { RGB c = ((i % 3 + i / 3) % 2 == sw) ? LY : LG; disc(lroundf(x + r + (i % 3) * g), lroundf(y + r + (i / 3) * g), r, mixc(BLK, c, fade)); } } }
 // korektor z kropek: płynne słupki szary→żółty, pomarańczowa kropka szczytu opada powoli
@@ -109,17 +130,17 @@ static void cWord() { static const char* NOM[] = {"DWUNASTA","PIERWSZA","DRUGA",
   if (R == 0 || R == 60) l2 = NOM[R == 60 ? nx : h]; else if (R < 30) { l1 = (R == 15 ? String("KWADRANS") : String(R)) + " PO"; l2 = GEN[h]; }
   else if (R == 30) { l1 = "WPÓŁ DO"; l2 = GEN[nx]; } else { l1 = "ZA " + (R == 45 ? String("KWADRANS") : String(60 - R)); l2 = NOM[nx]; }
   if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); }
-static void cFlip() { String d = pad2(now.tm_hour) + pad2(now.tm_min); int cw = one() ? 13 : W > 128 ? 32 : 24, gap = one() ? 2 : W > 128 ? 6 : 4, mid = one() ? 4 : 10, tot = 4 * cw + 3 * gap + mid, x0 = W / 2 - tot / 2;
+static void cFlip() { if (W > 128) { cFlipW(); return; } String d = pad2(now.tm_hour) + pad2(now.tm_min); int cw = one() ? 13 : W > 128 ? 32 : 24, gap = one() ? 2 : W > 128 ? 6 : 4, mid = one() ? 4 : 10, tot = 4 * cw + 3 * gap + mid, x0 = W / 2 - tot / 2;
   for (int i = 0; i < 4; i++) { int x = x0 + i * (cw + gap) + (i > 1 ? mid : 0); rect(x, 14, cw, 32, RGB{38,38,44}); rect(x, 29, cw, 1, BLK); textC(String(d[i]), x + cw / 2, one() ? 25 : 20, one() ? 1 : 3, WHT); }
   if (!one()) text3C(DN(now.tm_wday), W / 2, 52, GRY); }
-static void cDayBar() { int mins = now.tm_hour * 60 + now.tm_min; float p = mins / 1440.0f; textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 6, one() ? 1 : 2, WHT); int y = one() ? 26 : 34, w = W - 8;
+static void cDayBar() { if (W > 128) { cDayW(); return; } int mins = now.tm_hour * 60 + now.tm_min; float p = mins / 1440.0f; textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 6, one() ? 1 : 2, WHT); int y = one() ? 26 : 34, w = W - 8;
   for (int h = 0; h < 24; h++) { int x = 4 + w * h / 24; RGB c = h < 6 || h >= 22 ? RGB{40,40,80} : h < 9 ? RGB{200,120,40} : h < 17 ? RGB{220,180,40} : RGB{200,90,40}; rect(x, y, (w + 23) / 24 - 1, 6, mixc(c, BLK, h * 60 > mins ? 0.7f : 0)); }
   rect(4 + (int)(w * p), y - 3, 1, 12, WHT); text3C(String((int)roundf(p * 100)) + T("% DNIA","% OF DAY"), W / 2, y + 12, GRY); }
 static void cDots() { for (int i = 0; i < 24; i++) { int x = (i % 12) * (W / 12) + W / 24, y = i < 12 ? 14 : 24; disc(x, y, one() ? 1 : 2, i < now.tm_hour ? AMB : RGB{40,40,46}); }
   for (int i = 0; i < 60; i++) { int x = (i % 20) * (W / 20) + W / 40, y = 38 + (i / 20) * 7; disc(x, y, 1, i < now.tm_min ? CY : RGB{40,40,46}); } text3C(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 2, GRY); }
 
 // ---------- data (+6) ----------
-static void dTwoWeeks() { int dn = (now.tm_wday + 6) % 7, cw = W / 7; time_t base = time(nullptr) - dn * 86400L; static const char* D[] = {"PN","WT","ŚR","CZ","PT","SO","ND"};
+static void dTwoWeeks() { if (W > 128) { d3wW(); return; } int dn = (now.tm_wday + 6) % 7, cw = W / 7; time_t base = time(nullptr) - dn * 86400L; static const char* D[] = {"PN","WT","ŚR","CZ","PT","SO","ND"};
   for (int i = 0; i < 7; i++) text3C(D[i], i * cw + cw / 2, 1, i > 4 ? RED : GRY);
   for (int w = 0; w < 2; w++) for (int i = 0; i < 7; i++) { time_t x = base + (w * 7 + i) * 86400L; struct tm a; localtime_r(&x, &a); bool td = w == 0 && i == dn; int cx = i * cw + cw / 2, y = 12 + w * 26;
     if (td) rect(cx - (one() ? 5 : 9), y - 2, one() ? 10 : 18, one() ? 10 : 18, AMB); if (one()) text3C(String(a.tm_mday), cx, y, td ? BLK : i > 4 ? RED : WHT); else textC(String(a.tm_mday), cx, y + 2, 1, td ? BLK : i > 4 ? RED : WHT); } }
@@ -127,13 +148,13 @@ static void dQuote() { static const char* Q[] = {"PROSTOTA JEST SZCZYTEM WYRAFIN
   String q = Q[now.tm_mday % 4] + String(" "); text3C(T("MYŚL DNIA","THOUGHT OF THE DAY"), W / 2, 2, AMB); String L[6]; int n = 0; String cur;
   while (q.length() && n < 6) { int sp = q.indexOf(' '); String w = q.substring(0, sp); q = q.substring(sp + 1); String c2 = cur.length() ? cur + " " + w : w; if (tw(c2, 1) > W - 6 && cur.length()) { L[n++] = cur; cur = w; } else cur = c2; }
   if (cur.length() && n < 6) L[n++] = cur; int y0 = (H + 8) / 2 - n * 5; for (int i = 0; i < n && i < 5; i++) textC(L[i], W / 2, y0 + i * 10, 1, WHT); }
-static void dMprog() { int dim = (now.tm_mon == 1) ? 28 + isLeap(now.tm_year + 1900) : (now.tm_mon == 3 || now.tm_mon == 5 || now.tm_mon == 8 || now.tm_mon == 10) ? 30 : 31; float p = (now.tm_mday - 1 + now.tm_hour / 24.0f) / dim;
+static void dMprog() { if (W > 128) { dMprogW(); return; } int dim = (now.tm_mon == 1) ? 28 + isLeap(now.tm_year + 1900) : (now.tm_mon == 3 || now.tm_mon == 5 || now.tm_mon == 8 || now.tm_mon == 10) ? 30 : 31; float p = (now.tm_mday - 1 + now.tm_hour / 24.0f) / dim;
   info(T("POSTĘP MIESIĄCA","MONTH PROGRESS"), GRY, icCal, String((int)roundf(p * 100)) + "%", AMB, String(dim - now.tm_mday) + T(" DNI DO KOŃCA"," DAYS LEFT"), WHT, "", DIM, p); }
-static void dWeek() { int wk = isoWeek(); info(T("TYDZIEŃ","WEEK"), GRY, icCal, String(wk), WHT, T("Z 52","OF 52"), GRY, DN(now.tm_wday), DIM, wk / 52.0f); }
-static void dWeekend() { int wd = now.tm_wday, left = (wd == 0 || wd == 6) ? 0 : (5 - wd) * 24 + 24 - now.tm_hour; String s = left ? String(left / 24) + T(" DNI "," D ") + String(left % 24) + "H" : String(T("WEEKEND!","WEEKEND!"));
+static void dWeek() { if (W > 128) { dWkW(); return; } int wk = isoWeek(); info(T("TYDZIEŃ","WEEK"), GRY, icCal, String(wk), WHT, T("Z 52","OF 52"), GRY, DN(now.tm_wday), DIM, wk / 52.0f); }
+static void dWeekend() { if (W > 128) { dWkndW(); return; } int wd = now.tm_wday, left = (wd == 0 || wd == 6) ? 0 : (5 - wd) * 24 + 24 - now.tm_hour; String s = left ? String(left / 24) + T(" DNI "," D ") + String(left % 24) + "H" : String(T("WEEKEND!","WEEKEND!"));
   text3C(T("DO WEEKENDU","TO THE WEEKEND"), W / 2, 4, GRY); int k = fitK(s, 3, W - 4); textC(s, W / 2, (int)roundf(29.5f - 3.5f * k), k, left ? AMB : GRN);
   static const char* D[] = {"PN","WT","ŚR","CZ","PT"}; int cw = (W - 8) / 5; for (int i = 0; i < 5; i++) { rect(4 + i * cw + 1, 48, cw - 2, 4, i < wd - 1 ? GRN : i == wd - 1 ? AMB : DIM); text3C(D[i], 4 + i * cw + cw / 2, 55, GRY); } }
-static void dSeason() { int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIMA","WINTER") : m < 5 ? T("WIOSNA","SPRING") : m < 8 ? T("LATO","SUMMER") : T("JESIEŃ","AUTUMN"); RGB c = m == 11 || m < 2 ? BLU : m < 5 ? GRN : m < 8 ? YEL : AMB;
+static void dSeason() { if (W > 128) { dSeasonW(); return; } int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIMA","WINTER") : m < 5 ? T("WIOSNA","SPRING") : m < 8 ? T("LATO","SUMMER") : T("JESIEŃ","AUTUMN"); RGB c = m == 11 || m < 2 ? BLU : m < 5 ? GRN : m < 8 ? YEL : AMB;
   info(T("PORA ROKU","SEASON"), GRY, icSun, s, c, dateShort(), WHT, "", DIM); }
 
 // ---------- garaż (GaragePilot – odległość z czujnika, reszta z ustawień) ----------
@@ -154,8 +175,9 @@ static void gBike() { info(T("ROWERY","BIKES"), GRY, icBike, X()["bikes"] | "2 /
 
 // ---------- odliczanie (+5) ----------
 static int daysTo(int m, int d) { long a = today(), b = dayNum(now.tm_year + 1900, m, d); if (b < a) b = dayNum(now.tm_year + 1901, m, d); return b - a; }
-static void oSummer() { int n = daysTo(6, 21); info(T("DO LATA","TO SUMMER"), GRY, icSun, String(n) + T(" DNI"," DAYS"), YEL, "21.06", WHT, T("NAJDŁUŻSZY DZIEŃ","LONGEST DAY"), DIM); }
-static void oFriday() { int wd = now.tm_wday, left = wd == 5 ? max(0, 15 - now.tm_hour) : ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour; if (wd == 6 || wd == 0) left = ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour;
+static void oSummerW(); static void oFriW();
+static void oSummer() { if (W > 128) { oSummerW(); return; } int n = daysTo(6, 21); info(T("DO LATA","TO SUMMER"), GRY, icSun, String(n) + T(" DNI"," DAYS"), YEL, "21.06", WHT, T("NAJDŁUŻSZY DZIEŃ","LONGEST DAY"), DIM); }
+static void oFriday() { if (W > 128) { oFriW(); return; } int wd = now.tm_wday, left = wd == 5 ? max(0, 15 - now.tm_hour) : ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour; if (wd == 6 || wd == 0) left = ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour;
   info(T("DO PIĄTKU 15:00","TO FRIDAY 15:00"), GRY, icCal, String(left) + " H", AMB, wd == 5 && left > 0 ? T("JUŻ DZIŚ!","TODAY!") : "", WHT, "", DIM, max(0.0f, 1 - left / 120.0f)); }
 // ---------- połączenie (+5) ----------
 static void nRssi() { int r = WiFi.RSSI(); float q = max(0.0f, min(1.0f, (r + 90) / 50.0f)); info("WIFI", GRY, icWifi, String(r) + " dBm", q > 0.6f ? GRN : q > 0.3f ? AMB : RED, cfg.ssid + T(" · KANAŁ "," · CH ") + String(WiFi.channel()), WHT, String(T("JAKOŚĆ ","QUALITY ")) + String((int)(q * 100)) + "%", DIM, q); }
@@ -175,6 +197,7 @@ static void depKind(const char* title, int kind) {   // 0 pociągi, 1 autobusy, 
   if (kind == 5 && !n && deps.ok) { textC(T("BEZ OPÓŹNIEŃ","NO DELAYS"), W / 2, 22, one() ? 1 : 2, GRN); text3C(deps.stop, W / 2, 44, GRY); return; }
   if (depEmpty(n)) return;
   if (one()) { text3CW(title, 62, 32, 2, GRY); for (int i = 0; i < n && i < 3; i++) { int y = 12 + i * 17, bw = badgeS(1, y, D[i].line); String m = String((int)D[i].at) + "'"; text3(m, 63 - tw3(m), y + 1, GRN); text3L(D[i].dest, 60, 2, y + 8, GRY); } return; }
+  if (W > 128) { depListW(D, n, kind); return; }
   text3C(title, W / 2, 2, GRY); for (int i = 0; i < n; i++) { int y = 12 + i * 13, bw = badgeB(4, y, D[i].line); String m = String((int)D[i].at) + "'" + (kind == 5 ? " +" + String(D[i].delay / 60) : String("")); text(m, W - tw(m, 1) - 4, y + 1, 1, kind == 5 ? AMB : D[i].at <= 2 ? AMB : GRN);
     String ds = D[i].dest; int room = W - bw - 8 - tw(m, 1) - 10; if (tw(ds, 1) <= room) text(ds, bw + 8, y + 1, 1, WHT); else text3L(ds, room, bw + 8, y + 2, WHT); } }
 static void tNight() { depKind(T("LINIE NOCNE","NIGHT LINES"), 3); }
@@ -184,6 +207,7 @@ static void tTrain() { depKind(T("POCIĄGI SKM / PKM","TRAINS"), 0); }
 static void tBus() { depKind(T("AUTOBUSY","BUSES"), 1); }
 static void tTrolley() { depKind(T("TROLEJBUSY","TROLLEYBUSES"), 2); }
 static void tLeave() {   // „wyjdź z domu za X min” (depList już odejmuje czas dojścia)
+  if (W > 128) { tNextW(true); return; }
   Dep D[1]; int n = depList(D, 1); if (depEmpty(n)) return; int lv = D[0].at, walk = walkMin(); RGB col = lv <= 1 ? (blink() ? RED : BLK) : lv <= 3 ? AMB : GRN;
   if (one()) { text3C(T("WYJDŹ ZA","LEAVE IN"), 32, 2, GRY); textC(String(lv), 32, 12, 3, col); text3C("MIN", 32, 36, GRY); int bw = badgeS(14, 48, D[0].line); text3(String(lv + walk) + "'", 18 + bw, 49, WHT); return; }
   text3C(T("WYJDŹ Z DOMU ZA","LEAVE HOME IN"), 32, 3, GRY); textC(String(lv), 32, 14, 3, col); text3C("MIN", 32, 40, GRY); int c = RF(), w = rwF(), bw = badgeB(c - w / 2, 10, D[0].line);

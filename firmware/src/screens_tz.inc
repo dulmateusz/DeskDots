@@ -21,10 +21,16 @@ static const char* tzRuleAt(const char* p, int y, long& s) {   // „,Mm.w.d/cza
 static long tzOff(const char* r, long long t) { long so, dof; const char* p = tzHms(tzName_(r), so); so = -so; if (!*p) return so; p = tzName_(p); if (*p && *p != ',') { p = tzHms(p, dof); dof = -dof; } else dof = so + 3600; if (*p != ',') return so;
   long dd = (long)((t + so) / 86400) + 719468L; long era = dd / 146097; unsigned de = dd - era * 146097, ye = (de - de / 1460 + de / 36524 - de / 146096) / 365, dy = de - (365 * ye + ye / 4 - ye / 100), mp = (5 * dy + 2) / 153; int y = (int)(ye + era * 400) + (mp >= 10 ? 1 : 0);
   long a, b; p = tzRuleAt(p, y, a); tzRuleAt(p, y, b); long long ua = (long long)a - so, ub = (long long)b - dof; bool dst = ua < ub ? t >= ua && t < ub : t >= ua || t < ub; return dst ? dof : so; }
+#ifdef HOST
+time_t utcNow();
+#define UTCNOW utcNow()
+#else
+#define UTCNOW time(nullptr)
+#endif
 struct Zt { String lab; int h, m; bool ok; };
 static Zt zoneNow(const String& e0) { Zt z{"", 0, 0, false}; String iana = e0, nam, rule; int b1 = e0.indexOf('|'); if (b1 > 0) { iana = e0.substring(0, b1); int b2 = e0.indexOf('|', b1 + 1); if (b2 > 0) { nam = e0.substring(b1 + 1, b2); rule = e0.substring(b2 + 1); rule.replace(";", ","); } } int sl = iana.lastIndexOf('/'); z.lab = iana.substring(sl + 1); z.lab.replace("_", " "); if (nam.length()) z.lab = nam; z.lab.toUpperCase();
   const char* px_ = nullptr; for (auto& e : TZMAP) if (iana == e[0]) px_ = e[1]; if (rule.length()) px_ = rule.c_str(); if (!px_) return z;
-  time_t s = time(nullptr); s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
+  time_t s = UTCNOW; s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
 static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { String c = X()["tzCity"] | ""; c.toUpperCase(); if (!c.length()) c = cityU(); out[n++] = {c.substring(0, 10), now.tm_hour, now.tm_min, true}; }
   String l = cfg.zones + ","; while (l.length() && n < mx) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (z.length()) { Zt q = zoneNow(z); if (q.ok) out[n++] = q; } } return n; }
 static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else { disc(cx, cy, 4, RGB{220,220,200}); disc(cx + 2, cy - 1, 3, BLK); } }
@@ -37,6 +43,3 @@ static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if 
   if (pages > 1) for (int i = 0; i < pages; i++) px(W - 3 - i * 3, 62, i == pg ? WHT : DIM); }
 static void cWorld() { zoneScreen(true); }
 static void cZones() { zoneScreen(false); }
-static void worldW(int x, int y) {   // kafelek dashboardu 64×32: dwie pierwsze strefy
-  Zt Z[2]; int n = zoneList(Z, 2, false); if (!n) { text3C(T("STREFY –","ZONES –"), x + 32, y + 13, GRY); return; }
-  for (int i = 0; i < n; i++) { int yy = y + 2 + i * 15; text3L(Z[i].lab, 30, x + 2, yy + 1, GRY); String hm = pad2(Z[i].h) + ":" + pad2(Z[i].m); text(hm, x + 62 - tw(hm, 1), yy, 1, AMB); } }

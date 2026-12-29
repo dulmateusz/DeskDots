@@ -111,6 +111,7 @@ void webBegin() {
   server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
   server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
+  server.on("/api/planes/days", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", plDaysJson()); });
   server.on("/api/history", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); String m = r->hasParam("m") ? r->getParam("m")->value() : "co2"; int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; r->send(200, "application/json", histJson(m, h)); });
   server.on("/api/history/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); histClear(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/history.csv", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; char* buf = nullptr; size_t len = histCsv(h, &buf);
@@ -126,7 +127,7 @@ void webBegin() {
    
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    previewSet(r->hasParam("id") ? r->getParam("id")->value().c_str() : "", r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", r->hasParam("theme") ? r->getParam("theme")->value().c_str() : ""); r->send(200, "application/json", "{\"ok\":true}"); });
+    previewSet(r->hasParam("id") ? r->getParam("id")->value().c_str() : "", r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", r->hasParam("theme") ? r->getParam("theme")->value().c_str() : "", r->hasParam("s") ? constrain((int)r->getParam("s")->value().toInt(), 5, 1800) : 30); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     if (r->hasParam("z")) {                                                                // skompresowany; bez zmian od „s” = 204
       uint32_t sq = frameSeq; if (strtoul(r->getParam("z")->value().c_str(), nullptr, 10) == sq) { r->send(204); return; }
@@ -144,7 +145,7 @@ void webBegin() {
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
   auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
-  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt1.webp", NT1, NT1_LEN); thumb("/nt2.webp", NT2, NT2_LEN); thumb("/nt3.webp", NT3, NT3_LEN);
+  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt1.webp", NT1, NT1_LEN); thumb("/nt2.webp", NT2, NT2_LEN); thumb("/nt3.webp", NT3, NT3_LEN); thumb("/dt.webp", DTW, DT_LEN);
   server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
   server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });

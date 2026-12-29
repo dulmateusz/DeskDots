@@ -1,41 +1,40 @@
-# DeskDots: miniatury ekranów do panelu (web/th1.webp, th2.webp, th3.webp) robione z symulatora z przykładowymi danymi.
-# Uruchamiać po dodaniu ekranów: python3 tools/miniatury.py  (wymaga: playwright, Pillow, Chrome)
-import json, os, re, subprocess, time
+# DeskDots: miniatury ekranów i powiadomień do panelu – rysuje je prawdziwy kod urządzenia (host/), więc zawsze zgadzają się z matrycą.
+# python3 tools/miniatury.py  (potrzebne: g++, node, Pillow; najpierw zwykła kompilacja firmware)
+import hashlib, json, os, re, subprocess, sys
 from PIL import Image
-from playwright.sync_api import sync_playwright
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); COLS = 8
-src = open(os.path.join(R, "..", "sim", "index.html")).read()
-fw = "".join(open(os.path.join(R, "src", f)).read() for f in ("screens.cpp",))
-dev = re.findall(r'\{"(\w+)","\w+","[^"]+","[^"]+",\w+\}', fw)
-extra = r"""
-ITEM.d_wk={id:'d_wk',fn(){info('TYDZIEŃ',GRY,icCal,'53',WHT,'Z 53',GRY,'PONIEDZIAŁEK',DIM,1)}};
-ITEM.w_multi={id:'w_multi',fn(){const Q=[['GDYNIA','cloud','4°','1/5'],['ZAKOPANE','snow','-6°','-11/-3'],['LIZBONA','sun','17°','11/18']],cw=S.n==1?64:64;for(let i=0;i<S.n;i++){const q=Q[i],c=i*cw+32;if(i)for(let y=4;y<60;y+=2)px(i*cw,y,DIM);text3C(q[0],c,3,GRY);wxIcon(q[1],c,20,1);textC(q[2],c,32,2,q[2][0]=='-'?[170,215,255]:[255,200,120]);text3C(q[3],c,55,GRY)}}};
-"""
-qr = open(os.environ.get("QRJS", "/tmp/q/np/package/qrcode.js")).read()   # npm: qrcode-generator 1.4.4
-hook = extra + "window.__ids=Object.keys(ITEM);window.__th=(id,n)=>{S.n=n;S.scr=id;S.theme='none';S.tr='none';S.gar=id[0]=='g'&&id[1]=='_';S.lang='pl';snow=[];for(const k in VCC)delete VCC[k];let best=null,bl=-1;for(let i=0;i<14;i++){window.__now=1798453800000+i*730;S.n=n;S.scr=id;render();let l=0;for(let j=0;j<buf.length;j+=3)if(buf[j]+buf[j+1]+buf[j+2]>60)l++;if(l>bl*1.02){bl=l;best=Array.from(buf)}}return best};\n"
-a = "(function loop(now)"; assert src.count(a) == 1
-page = src.replace(a, hook + a)
-clock = "window.__now=1798453800000;(()=>{const D=Date;window.Date=class extends D{constructor(...a){a.length?super(...a):super(window.__now)}static now(){return window.__now}}})()"
-idx = open(os.path.join(R, "web", "index.html")).read(); i = idx.index("const NTF=[") + 10; NTF = idx[i:idx.index("\n", idx.index("]]]];" if "]]]];" in idx[i:i+40000] else "\n];", i))].rstrip(";")
-hook = hook.replace("window.__th=", "window.__ntA=null;window.__th=").replace("S.n=n;S.scr=id;render();", "S.n=n;S.scr=id;if(window.__ntA)UNI.alert=window.__ntA;render();")
-page = src.replace(a, hook + a)
-with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"]); g = b.new_context(timezone_id="Europe/Warsaw").new_page()
-    g.add_init_script(clock); g.route("http://sim/", lambda r: r.fulfill(body=page, content_type="text/html")); g.route("**/*", lambda r: r.fallback() if r.request.url == "http://sim/" else r.fulfill(body=qr, content_type="text/javascript") if "qrcode" in r.request.url else r.abort())
-    g.goto("http://sim/"); g.wait_for_timeout(1200); ids = g.evaluate("__ids"); print("symulator:", len(ids), "urządzenie:", len(dev), "bez miniatury:", [i for i in dev if i not in ids])
-    nt = g.evaluate("(" + NTF + ").flatMap(g=>g[4].map(a=>[g[0]+'.'+a[0],{k:a[1],title:a[4],text:a[5],src:g[3],time:'12:30',c:a[0]=='rain'?[50,180,255]:undefined}]))"); print("powiadomienia:", len(nt)); nr = (len(nt) + COLS - 1) // COLS
-    with open(os.path.join(R, "src", "nt_kinds.h"), "w") as f: f.write("// wygenerowane przez tools/miniatury.py z listy powiadomień w panelu: rodzaj, grafika\n#pragma once\nstatic const char* const NTK[][2] = {\n" + "".join('  {"%s","%s"},\n' % (k, a["k"]) for k, a in nt) + "};\n")
-    for n in (1, 2, 3):
-        w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * nr))
-        for i, (k, al) in enumerate(nt): g.evaluate("a=>{window.__ntA=a}", al); S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("n=>__th('u_alert',n)", n))), (i % COLS * w, i // COLS * 64))
-        f = os.path.join(R, "web", f"nt{n}.webp"); S.save(f, lossless=True, quality=100, method=6); print(f"nt{n}.webp", os.path.getsize(f) // 1024, "KB")
-    g.evaluate("()=>{window.__ntA=null}")
-    rows = (len(ids) + COLS - 1) // COLS
-    for n in (1, 2, 3):
-        w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * rows))
-        for i, k in enumerate(ids): S.paste(Image.frombytes("RGB", (w, 64), bytes(min(255, max(0, int(v))) for v in g.evaluate("([i,n])=>__th(i,n)", [k, n]))), (i % COLS * w, i // COLS * 64))
-        f = os.path.join(R, "web", f"th{n}.webp"); S.save(f, lossless=True, quality=100, method=6); print(f"th{n}.webp", os.path.getsize(f) // 1024, "KB")
-h = os.path.join(R, "web", "index.html"); s = open(h).read(); s = re.sub(r"const THI='[^']*'", "const THI='" + " ".join(ids) + "'", s); s = re.sub(r"const NTI='[^']*'", "const NTI='" + " ".join(k for k, _ in nt) + "'", s); open(h, "w").write(s)
-import hashlib   # nowe obrazki = nowy adres, inaczej przeglądarka pokazuje stare z pamięci
-h = hashlib.md5(b"".join(open(os.path.join(R, "web", f"{a}{n}.webp"), "rb").read() for a in ("th", "nt") for n in (1, 2, 3))).hexdigest()[:8]
-P = os.path.join(R, "web", "index.html"); s = open(P).read(); s, k = re.subn(r"const THV='[^']*'", f"const THV='{h}'", s); assert k == 1; open(P, "w").write(s); print("THV", h)
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = os.path.join(R, "web"); COLS = 8
+sys.path.insert(0, os.path.join(R, "host")); from render import screens, frames
+P = os.path.join(W, "index.html"); idx = open(P).read(); i = idx.index("const NTF=[") + 10; end = idx.index("\nconst UNG=", i); ntf = idx[i:end].rstrip().rstrip(";")
+nt = json.loads(subprocess.run(["node", "-e", "console.log(JSON.stringify((" + ntf + ").flatMap(g=>g[4].map(a=>[g[0]+'.'+a[0],a[1],a[4],a[5],g[3]]))))"], capture_output=True, text=True, check=True).stdout)
+with open(os.path.join(R, "src", "nt_kinds.h"), "w") as f: f.write("// wygenerowane przez tools/miniatury.py z listy powiadomień w panelu: rodzaj, grafika\n#pragma once\nstatic const char* const NTK[][2] = {\n" + "".join('  {"%s","%s"},\n' % (k, g) for k, g, *_ in nt) + "};\n")
+subprocess.run([sys.executable, os.path.join(R, "host", "build.py")], check=True)
+def sheet(im, n, name):
+    w = 64 * n; S = Image.new("RGB", (w * COLS, 64 * -(-len(im) // COLS)))
+    for i, f in enumerate(im): S.paste(f, (i % COLS * w, i // COLS * 64))
+    S = S.point(lambda v: round(v / 17) * 17)   # 16 poziomów na kanał: przejścia tonalne nie zajmują pół pamięci programu
+    p = os.path.join(W, name); S.save(p, lossless=True, quality=100, method=6); print(name, len(im), os.path.getsize(p) // 1024, "KB")
+lit = lambda f: sum(1 for p in f.convert("L").getdata() if p > 40)
+ids = [s[0] for s in screens() if s[1] != "gar"]
+for n in (1, 2, 3):
+    K = 8; q = []   # z ośmiu chwil wybieramy pierwszą, na której widać wyraźnie najwięcej (mruganie, animacje, przewijanie)
+    for i, s in enumerate(ids):
+        q += [(s, n, 60000 + i * 40)] * 2 + [(s, n, 60200 + i * 40 + j * 733) for j in range(K)]
+    F = frames(q); assert len(F) == len(q); out = []
+    for i in range(len(ids)):
+        c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(c[next(j for j in range(K) if v[j] >= max(v) * .985)])
+    sheet(out, n, f"th{n}.webp")
+    q = [("!" + json.dumps(dict(kind=k, title=t, text=a, src=s), ensure_ascii=False), n, 10000000 + i * 20000) for i, (k, g, t, a, s) in enumerate(nt)]; F = frames(q); assert len(F) == len(q); sheet(F, n, f"nt{n}.webp")
+# kafelki dashboardów do edytora: 12 w rzędzie, komórka 62×95 (duży 62×64, pod nim mały 62×31)
+i = idx.index("const DWL=[") + 10; dwl = idx[i:idx.index("\nconst DWF=", i)].rstrip().rstrip(";")
+tk = json.loads(subprocess.run(["node", "-e", "console.log(JSON.stringify((" + dwl + ").flatMap(g=>g[2].map(x=>x[0]))))"], capture_output=True, text=True, check=True).stdout)
+D = Image.new("RGB", (62 * 12, 95 * -(-len(tk) // 12))); q = []
+for lay, k in (("3", 3), ("6", 6)):
+    for a in range(0, len(tk), k): c = "=" + json.dumps(dict(dashL=lay, dashW=",".join((tk[a:a + k] + ["-"] * k)[:k]))); q += [c, ("x_custom", 3, 200000 + a * 400), ("x_custom", 3, 201000 + a * 400)]
+F = frames(q)[1::2]; B, S6 = F[:-(-len(tk) // 3)], F[-(-len(tk) // 3):]
+for a in range(len(tk)):
+    x, y = a % 12 * 62, a // 12 * 95; f = B[a // 3]; c = a % 3 * 64 + 1; D.paste(f.crop((c, 0, c + 62, 64)), (x, y)); f = S6[a // 6]; c = a % 6 // 2 * 64 + 1; r = a % 2 * 33; D.paste(f.crop((c, r, c + 62, r + 31)), (x, y + 64))
+p = os.path.join(W, "dt.webp"); D = D.point(lambda v: round(v / 17) * 17); D.save(p, lossless=True, quality=100, method=6); print("dt.webp", len(tk), os.path.getsize(p) // 1024, "KB")
+h = hashlib.md5(open(p, "rb").read() + b"".join(open(os.path.join(W, f"{a}{n}.webp"), "rb").read() for a in ("th", "nt") for n in (1, 2, 3))).hexdigest()[:8]
+s = open(P).read()
+for k, v in (("THI", " ".join(ids)), ("NTI", " ".join(k for k, *_ in nt)), ("THV", h)): s, c = re.subn(rf"const {k}='[^']*'", f"const {k}='{v}'", s); assert c == 1, k
+open(P, "w").write(s); print("ekrany:", len(ids), "powiadomienia:", len(nt), "THV", h)

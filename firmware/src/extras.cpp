@@ -8,12 +8,8 @@ Extras ext;
 static const char* DEF_UPD = "https://github.com/dulmateusz/DeskDots/releases/latest/download/deskdots.json";   // wydania z GitHuba (Actions)
 static JsonDocument& XE() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 static bool onScr(const char* id) { return (onList()).indexOf(String(",") + id) >= 0; }
-static void names() {
-  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://nameday.abalin.net/api/V2/today?country=pl&timezone=Europe%2FWarsaw"); h.setTimeout(8000);
-  if (hGET(h, "Imieniny") == 200) { JsonDocument f; f["data"]["pl"] = true; JsonDocument d; if (!hJson(h, d, &f)) { ext.names = d["data"]["pl"] | ""; ext.names.toUpperCase();
-      time_t s = time(nullptr); struct tm a; localtime_r(&s, &a); ext.namesDay = a.tm_yday; } } h.end(); }
 static void bikes() {   // station_status.json ma ~270 KB – czytamy strumieniem i wyciągamy tylko nasze stacje
-  JsonDocument t; deserializeJson(t, String(XE()["mevo"] | "[]")); ext.bikeN = 0; for (JsonObject o : t.as<JsonArray>()) { if (ext.bikeN >= 3) break; auto& b = ext.bike[ext.bikeN++]; b.id = o["id"] | ""; b.n = o["n"] | ""; b.n.toUpperCase(); b.bikes = -1; }
+  JsonDocument t; deserializeJson(t, String(XE()["mevo"] | "[]")); ext.bikeN = 0; for (JsonObject o : t.as<JsonArray>()) { if (ext.bikeN >= 3) break; auto& b = ext.bike[ext.bikeN++]; b.id = o["id"] | ""; b.n = o["n"] | ""; b.n.toUpperCase(); b.a = o["a"] | ""; b.a.toUpperCase(); b.bikes = -1; }
   if (!ext.bikeN) return; WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://gbfs.urbansharing.com/rowermevo.pl/station_status.json"); h.setTimeout(10000);
   if (hGET(h, "MEVO") != 200) { h.end(); return; } WiFiClient* st = h.getStreamPtr(); String buf; uint32_t t0 = millis(); int found = 0;
   auto num = [](const String& r, const char* k) { int p = r.indexOf(k); if (p < 0) return 0; p = r.indexOf(':', p) + 1; return (int)r.substring(p, p + 8).toInt(); };
@@ -49,9 +45,8 @@ void updCheckNow(bool install) {
 volatile bool updBusy = false; volatile int updReq = 0;   // 1 = sprawdź, 2 = sprawdź i zainstaluj (z panelu)
 void extrasLoop() {
   if (updReq && WiFi.status() == WL_CONNECTED) { int r = updReq; updReq = 0; updCheckNow(r == 2); updBusy = false; return; }
-  static uint32_t tN = 0, tB = 0, tA = 0, tU = 0; uint32_t m = millis(); if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
+  static uint32_t tB = 0, tA = 0, tU = 0; uint32_t m = millis(); if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
   time_t s = time(nullptr); struct tm a; localtime_r(&s, &a);
-  if ((onScr("d_names") || onScr("x_main") || onScr("x_family")) && ext.namesDay != a.tm_yday && (!tN || m - tN > 600000UL)) { tN = m; names(); return; }
   if (onScr("t_bike") && (!tB || m - tB > 120000UL)) { tB = m; bikes(); return; }
   if (onScr("t_alert") && (!tA || m - tA > 600000UL)) { tA = m; alerts(); return; }
   if (String(XE()["updUrl"] | "") != "off" && ((!tU && m > 60000UL) || (tU && m - tU > 86400000UL))) { tU = m; updCheckNow(XE()["updAuto"] | false); return; }
