@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0108.001
+- Czujniki Protect w panelu: na karcie tylko najważniejsze odczyty po polsku, reszta pod „Wszystkie parametry”.
+- UniFi: usunięty powtórzony napis „Połączono”.
+
 ## 26.002912.0058.001
 - Powiadomienia UniFi zbudowane od nowa według triggerów z Alarm Managera: Network (Monitoring, Internet, Zasilanie, Bezpieczeństwo, System), Protect (Kamery, Drzwi, Czujniki, Obiekt) i UniFi OS. Razem 107 z nowymi grafikami; stare grupy i UniFi Access usunięte.
 - Urządzenie czyta sygnały z UniFi Network (nazwa zdarzenia, urządzenie, punkt WiFi). Nierozpoznany sygnał też się pokazuje, pod nazwą nadaną przez UniFi.
