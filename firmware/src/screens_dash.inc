@@ -10,7 +10,7 @@ static void dDays(DTile& o, int d) { if (d == 0) { o.v = T("DZIŚ","TODAY"); } e
 static const CalItem* calNext() { time_t nw = time(nullptr); for (int i = 0; i < calItN; i++) if (calIt[i].s > nw || (!calIt[i].all && !over(calIt[i]))) return &calIt[i]; return nullptr; }
 // treść kafelka: nazwa, wartość, jednostka, dopisek, kolor
 static bool dGet(const String& k0, const char* a, DTile& o) { const char* k = k0.c_str(); auto is = [&](const char* q) { return !strcmp(k, q); }; const RGB NO{90,90,98}; auto na = [&](const char* s) { o.v = "--"; o.c = NO; o.s = s; }; const char* WT_ = T("CZEKAM","WAITING"); long td = today(); auto dd = [&](int m, int d) { long dn = dayNum(now.tm_year + 1900, m, d); if (dn < td) dn = dayNum(now.tm_year + 1901, m, d); return (int)(dn - td); };
-  if (is("clock")) { o = {'c', DN(now.tm_wday), tHM(), "", String(now.tm_mday) + " " + MN(now.tm_mon), T2, GRY, now.tm_sec / 60.0f}; }
+  if (is("clock")) { o = {'c', DN(now.tm_wday), tHM(false), "", String(now.tm_mday) + " " + MN(now.tm_mon), T2, GRY, now.tm_sec / 60.0f}; }
   else if (is("date")) { o = {'d', DN(now.tm_wday), String(now.tm_mday), MS(now.tm_mon), String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), now.tm_wday % 6 ? WHT : WK}; }
   else if (is("week")) { o = {'d', T("TYDZIEŃ","WEEK"), String(isoWeek()), "", String(T("ROK ","YEAR ")) + (now.tm_year + 1900), WHT}; }
   else if (is("doy")) { int tot = isLeap(now.tm_year + 1900) ? 366 : 365; o = {'d', T("DZIEŃ ROKU","DAY OF YEAR"), String(now.tm_yday + 1), "", String(T("ZOSTAŁO ","LEFT ")) + (tot - now.tm_yday - 1), WHT, GRY, (float)(now.tm_yday + 1) / tot}; }

@@ -38,7 +38,7 @@ static String statusJson() {
   if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; h["e"] = hookKind; }
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
   { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
-  d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
+  d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused(); { extern int rotLive; if (rotLive) d["rot"] = rotLive; }
   d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
   String s; serializeJson(d, s); return s;
 }

@@ -886,6 +886,7 @@ static const Thm* thmNow() {   // wybrany motyw; „auto” według daty (liczon
 static const char* SNOWY = "c_big,c_sec,c_ana,c_ampm,d_day,d_card,w_now,w_big,w_fc,h_temp,f_fx";
 
 // ---------- sterowanie bez telefonu (przyciski, gesty, stuknięcia) ----------
+int rotLive = 0;   // ile pozycji ma teraz pętla (bez ukrytych i pustych; pogoda, kalendarz i samoloty mogą mieć po kilka)
 static uint32_t rBase = 0, rT0 = 0, rCur = 0; static int rN = 1; static bool rPaused = false, rBack = false;
 uint8_t forceDim = 0; static uint32_t ovT = 0; static char ovKind = 0; static String ovName;
 bool rotPaused() { return rPaused; }
@@ -1049,6 +1050,7 @@ void screensLoop() {
       rCur = slot; rN = n; s = rot[slot % n]; lS = s; lP = rotP[slot % n]; kPgNow = lP; { uint8_t pl[MAX_LOC]; wxOwn = false; int pc = wxCyc(s->id) ? wxPlaces(s->id, pl) : 1; wxi = wxCyc(s->id) ? pl[lP % pc] : 0; if (wxCyc(s->id)) kPgNow = -1; }   // pogoda: jedna strona na każde wybrane miejsce; pozostałe ekrany zawsze z głównego
       const Thm* th0 = thmNow(); xmasOn = th0 == &THM[0]; currentId = s->id; eF = false; cityOwn = false; s->fn(); bool x = s->id[0] == 'x'; hidS(hidE, s, eF && !x); if (!eF || x) { drawn = true; rBack = false; break; }
       gClear(); slot = rBase = slot + (rBack ? n - 1 : 1); rT0 = millis(); } if (!drawn) allE = millis() | 1; }
+    { int c = 0; for (int i = 0; i < n; i++) { int q = rot[i] - SCREENS; if (q < 0 || q >= 384 || !(hidE[q >> 3] >> (q & 7) & 1)) c++; } rotLive = c; }
     if (!drawn) { none(true); return; }
   } else { uint8_t pl[MAX_LOC]; wxOwn = false; wxi = 0; if (wxCyc(s->id)) { int pc = wxPlaces(s->id, pl); wxi = pl[millis() / (max(3, (int)cfg.dur) * 1000UL) % pc]; } kPgNow = -1; }   // podgląd: miejsca tego ekranu po kolei
   const Thm* th = thmNow(); xmasOn = th == &THM[0];

@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1327.001
+- Dashboard: godzina w małym kafelku nie zmienia już wielkości co sekundę.
+- Podgląd na żywo: czas całej pętli ekranów, liczony z tego, co urządzenie naprawdę pokazuje.
+
 ## 26.002912.1319.001
 - Powiadomienia z UniFi i systemu w stylu powiadomień z czujników: tło w kolorze zdarzenia, duża ikona, pasek pozostałego czasu.
 - Ekran startowy: pasek ładowania biegnie raz, od początku do końca. Dziennik zapisuje, gdy urządzenie uruchamia się kilka razy z rzędu, i podaje powody.
