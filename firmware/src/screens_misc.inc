@@ -30,7 +30,7 @@ static void oList() { Ev E[12]; int n = evAll(E, 12), lim = X()["listDays"] | 60
   for (int r = 0; r < 4 && pg * 4 + r < m; r++) { Ev& e = E[pg * 4 + r]; int y = 2 + r * 15; RGB c = evCol(e.k); rect(2, y + 1, 3, 10, c); int yy, mm, dd, wd; dateOf(e.dn, yy, mm, dd, wd);
     if (one()) { text3L(e.n, 40, 8, y + 1, WHT); String s = String(e.days); text3(s, 62 - tw3(s), y + 1, c); text3(pad2(dd) + "." + pad2(mm), 8, y + 8, RGB{100,100,108}); continue; }
     String d = e.days == 0 ? String(T("DZIŚ","TODAY")) : String(e.days) + T(" DNI","D"); text(d, W - tw(d, 1) - 3, y + 2, 1, c);
-    String nm = e.n + (e.age && cfg.panels > 2 ? " (" + String(e.age) + ")" : ""); int room = W - tw(d, 1) - 18; if (tw(nm, 1) <= room) text(nm, 9, y + 2, 1, WHT); else text3L(nm, room, 9, y + 3, WHT); } }
+    String nm = e.n + (e.age && cfg.panels > 2 ? " (" + String(e.age) + ")" : ""); int room = W - tw(d, 1) - 18; textL(nm, room, 9, y + 2, WHT); } }
 static void oFiltered(char k, const char* head, const char* pl, const char* e_) { Ev E[12]; int n = evAll(E, 12); for (int i = 0; i < n; i++) if (E[i].k == k) { evBig(E[i], head); return; } noEv(pl, e_); }
 static void oBday() { oFiltered('b', T("URODZINY","BIRTHDAY"), "BRAK URODZIN","NO BIRTHDAYS"); }
 static void oTrip() { oFiltered('t', T("WYJAZD","TRIP"), "BRAK WYJAZDÓW","NO TRIPS"); }

@@ -24,7 +24,7 @@ bool nightActive() {
   return byHours();                                                   // "time" albo brak danych (pogody / czujnika)
 }
 
-volatile int briLive = -1; uint32_t briLiveAt = 0;
+volatile int briOut = -1; volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
   if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, 1000 lx → „Najjaśniej”, płynnie i bez migania
@@ -42,6 +42,7 @@ static void applyBrightness() {
   else if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
   if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
+  briOut = b;
 }
 void setup() {
   Serial.begin(115200); Serial.setTxTimeoutMs(0); wdtRelax(); String crumb = crumbText();

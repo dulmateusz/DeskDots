@@ -58,7 +58,13 @@ static const uint8_t* glyph3(char ch) {
   if (ch >= '0' && ch <= '9') return F3[ch - '0']; if (ch >= 'A' && ch <= 'Z') return F3[10 + ch - 'A']; if (ch >= 'a' && ch <= 'z') return F3[10 + ch - 'a'];
   const char* p = strchr(F3SC, ch); return p && ch ? F3S[p - F3SC] : F3S[4]; }
 int tw(const String& s0, int k) { String s = norm(s0); return s.length() * 6 * k - k; }
-void text(const String& s0, int x, int y, int k, RGB c) {
+#ifdef HLOG
+#include <stdio.h>
+#define HL(s) fprintf(stderr, "L|%s|%s\n", currentId.c_str(), s.c_str())
+#else
+#define HL(s)
+#endif
+void text(const String& s0, int x, int y, int k, RGB c) { HL(s0);
   String s = norm(s0);
   for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; bool pl = ch >= 2 && ch <= 10; const uint8_t* g = pl ? FPL[ch - 2] : glyph5(s[n]);
     for (int j = 0; j < (pl ? 8 : 7); j++) for (int i = 0; i < 5; i++) if (g[j] & (16 >> i)) rect(x + n * 6 * k + i * k, y + j * k, k, k, c); }
@@ -69,7 +75,7 @@ static void roll(int n, int cx, int w, const std::function<void(int)>& dr) { int
 #include "font_gruba.h"
 static const GlB* glyphB(uint8_t ch) { if (ch == 5) return &FBL; char c = ch >= 2 && ch <= 10 ? PLBASE[ch - 2] : (char)toupper(ch); const GlB* sp = nullptr; for (const GlB& q : FB) { if (q.c == c) return &q; if (q.c == ' ') sp = &q; } return sp; }
 int twM(const String& s0) { String s = norm(s0); int w = 0; for (size_t i = 0; i < s.length(); i++) w += glyphB(s[i])->w + 2; return max(0, w - 2); }
-void textM(const String& s0, int x, int y, RGB c) {   // krój pogrubiony; znaki 2–10: Ą Ć Ę Ł Ń Ó Ś Ź Ż
+void textM(const String& s0, int x, int y, RGB c) { HL(s0);   // krój pogrubiony; znaki 2–10: Ą Ć Ę Ł Ń Ó Ś Ź Ż
   String s = norm(s0); for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; const GlB* q = glyphB(ch); for (int j = 0; j < 10; j++) for (int i = 0; i < q->w; i++) if (q->r[j] & (128 >> i)) px(x + i, y + j, c);
     int m = x + q->w / 2; if (ch == 2 || ch == 4) { rect(x + q->w - 3, y + 10, 2, 1, c); rect(x + q->w - 2, y + 11, 2, 1, c); } else if (ch == 10) rect(m - 1, y - 3, 2, 2, c); else if (ch >= 3 && ch <= 9 && ch != 5) { rect(m, y - 3, 2, 1, c); rect(m - 1, y - 2, 2, 1, c); }
     x += q->w + 2; } }
@@ -80,7 +86,7 @@ void textC(const String& s, int cx, int y, int k, RGB c) {
   roll(tw(s, 1), cx, av - 2, [&](int x) { text(s, x, y2, 1, c); }); }
 int fitK(const String& s, int maxk, int w) { for (int k = maxk; k > 1; k--) if (tw(s, k) <= w) return k; return 1; }
 int tw3(const String& s0) { String s = norm(s0); return s.length() * 4 - 1; }
-void text3(const String& s0, int x, int y, RGB c) { String s = norm(s0);
+void text3(const String& s0, int x, int y, RGB c) { HL(s0); String s = norm(s0);
   for (size_t n = 0; n < s.length(); n++) { uint8_t ch = s[n]; const uint8_t* g = glyph3(ch >= 2 && ch <= 10 ? PLBASE[ch - 2] : s[n]); for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g[j] & (4 >> i)) px(x + n * 4 + i, y + j, c); } }
 void text3C(const String& s, int cx, int y, RGB c) { int av = avail(cx), n = tw3(s); if (n <= av || av < 40) { text3(s, cx - n / 2, y, c); return; } roll(n, cx, av - 2, [&](int x) { text3(s, x, y, c); }); }
 // napis w polu o szerokości w: mieści się – stoi, za długi – przewija się wewnątrz pola

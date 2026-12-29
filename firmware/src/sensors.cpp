@@ -165,7 +165,7 @@ String sensorsJson() {
   d["ina"] = sens.ina; if (sens.ina) { d["pw"] = roundf(sens.pw * 100) / 100; d["vbus"] = roundf(sens.vbus * 1000) / 1000; d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
-  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)sens.lux;
+  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; }
   if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
   if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }

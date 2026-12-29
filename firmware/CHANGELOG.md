@@ -1,5 +1,15 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1231.001
+- Kalendarze: czytelne cyfry w soboty, niedziele i minione dni (jaśniejsze, na ciemnym tle).
+- Zegary i daty: jeden kolor (biały) zamiast przejścia tonalnego, ta sama czcionka.
+- Mniejsze obrazki i napisy: Pora roku, Niedziela handlowa i inne ekrany w tym układzie.
+- Listy: wszystkie wiersze tą samą czcionką, za długi tekst się przewija.
+- Jasność auto: panel pokazuje jasność ustawioną naprawdę przez urządzenie oraz zakres (najciemniej–najjaśniej).
+- Kartka z kalendarza i „Trzy tygodnie” wyśrodkowane w pionie.
+- Panel wyśrodkowany na szerokim ekranie. Wykres historii bez danych pokazuje, że trwa ich zbieranie.
+- Wersja angielska: uzupełnione tłumaczenia w panelu i na ekranach.
+
 ## 26.002912.1212.001
 - Kolejność ekranów: każdy ekran w osobnej ramce, z ikoną grupy, nazwą i godzinami.
 - Kierunki świata zawsze po angielsku (N, NE, E…). „Gdzie patrzeć”: kąt nad linią, nie na niej.

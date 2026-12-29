@@ -173,8 +173,8 @@ static void dCard() {
   int cw = one() ? 52 : 56, x = one() ? 6 : 4, y = one() ? 3 : 4;
   if (W > 128) { glow(0, W, RGB{200,60,60}, .13f); }
   rect(x, y, cw, 14, RGB{200,30,30}); text3C(MS(now.tm_mon) + " " + String(now.tm_year + 1900), x + cw / 2, y + 5, WHT);
-  rect(x, y + 14, cw, one() ? 44 : 52, RGB{28,28,32}); textC(String(now.tm_mday), x + cw / 2, y + 19, one() ? 3 : 4, WHT);
-  text3C(DS(now.tm_wday), x + cw / 2, y + (one() ? 50 : 52), now.tm_wday % 6 == 0 ? RGB{255,90,90} : GRY);
+  rect(x, y + 14, cw, one() ? 44 : 42, RGB{28,28,32}); textC(String(now.tm_mday), x + cw / 2, y + (one() ? 19 : 17), one() ? 3 : 4, WHT);
+  text3C(DS(now.tm_wday), x + cw / 2, y + (one() ? 50 : 48), now.tm_wday % 6 == 0 ? RGB{255,90,90} : GRY);
   if (W > 128) { int x0 = 70, w = W - x0 - 4, tot = isLeap(now.tm_year + 1900) ? 366 : 365; String d = DN(now.tm_wday); int k = fitK(d, 3, w); text(d, x0, k == 3 ? 5 : 9, k, now.tm_wday % 6 == 0 ? RGB{255,90,90} : WHT); text(String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), x0, 33, 1, AMB); String s = String(T("DZIEŃ ","DAY ")) + (now.tm_yday + 1) + "/" + tot; text3(s, x0, 47, GRY); String p = String((now.tm_yday + 1) * 100 / tot) + "%"; text3(p, W - 5 - tw3(p), 47, GRY); rect(x0, 56, w, 4, RGB{34,34,40}); rect(x0, 56, w * (now.tm_yday + 1) / tot, 4, AMB); return; }
   if (!one()) { int c = RF(), w = rwF(); textC(DN(now.tm_wday), c, 6, fitK(DN(now.tm_wday), 2, w), now.tm_wday % 6 == 0 ? RGB{255,90,90} : WHT);
     textC(String(T("TYDZIEŃ ","WEEK ")) + isoWeek(), c, 30, 1, AMB);
@@ -648,7 +648,7 @@ static void tLines() {  // odjazdy pogrupowane wg linii i kierunku
   for (int i = 0; i < show; i++) { G& g = Gs[i]; String ts; for (int k = 0; k < g.k && k < nt; k++) { if (k) ts += ", "; ts += g.m[k] <= 0 ? String(">>") : String(g.m[k]); } ts += " MIN"; RGB c = g.m[0] <= 2 ? AMB : GRN;
     if (one()) { int y = 2 + i * 21, bw = badgeS(1, y, g.l); text3L(g.d, 61 - bw, bw + 3, y + 1, GRY); text3(ts, 2, y + 10, c); continue; }
     int y = 3 + i * 15, bw = badgeB(4, y, g.l), tW = W > 128 ? tw(ts, 1) : tw3(ts); if (W > 128) text(ts, W - tW - 4, y + 1, 1, c); else text3(ts, W - tW - 4, y + 2, c);
-    int room = W - bw - 8 - tW - 8; if (tw(g.d, 1) <= room) text(g.d, bw + 8, y + 1, 1, WHT); else text3L(g.d, room, bw + 8, y + 2, WHT); } }
+    int room = W - bw - 8 - tW - 8; textL(g.d, room, bw + 8, y + 1, WHT); } }
 // ---------- DASHBOARD: kafelki 64×32, dwa na panel ----------
 static String nextEvent(int& days, RGB& col) {   // najbliższe wydarzenie z cfg.events
   JsonDocument d; if (deserializeJson(d, cfg.events)) return ""; long td = today(), best = 100000; String nm;
