@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2248.001
+
+- **Integracje → Samoloty:** klucz FlyItalyADSB, źródło danych i własny odbiornik są teraz obok TomTom. W ustawieniach ekranów zostało, co i jak pokazywać.
+- **Ustawienia ekranów → Ogólne:** czas jednego ekranu, miganie na ekranach (osobno od powiadomień) i ramka na ekranie samolotów.
+- **RSS:** nowy adres wczytuje się od razu (wcześniej czekał do 30 minut), po błędzie urządzenie próbuje co minutę i pokazuje powód. Kanał z wiadomościami pokazuje pięć najnowszych nagłówków.
+- Samoloty: ramka na ekranie „Powiadomienia” może migać, świecić stale albo zniknąć. Wyłącznik „Miganie” działa też na tym ekranie.
+- Czuwanie: na kafelku „W wybranych godzinach” widać ustawione godziny zamiast przykładu.
+
 ## 26.002912.2227.001
 
 - **„Wyłącz” od nowa:** urządzenie zapisuje dane i przechodzi w tryb bez WiFi i pobierania. Wcześniej wyłączanie WiFi w trakcie połączeń mogło skończyć się ponownym startem.

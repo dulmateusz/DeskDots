@@ -13,5 +13,12 @@ static void mGame() { if (!(X()["steamId"] | "")[0]) { needKey("STEAM", T("MEDIA
     info(String("STEAM · ") + soc.stName, sb, icPad, soc.stGame, WHT, T("GRASZ TERAZ","PLAYING NOW"), GRN, mins ? String(mins / 60) + " H " + String(mins % 60) + " MIN" : String(""), GRY); return; }
   const char* st = soc.stState == 0 ? T("OFFLINE","OFFLINE") : soc.stState == 1 ? T("ONLINE","ONLINE") : soc.stState == 3 ? T("ZARAZ WRACAM","AWAY") : T("ONLINE","ONLINE");
   info("STEAM", sb, icPad, soc.stName, WHT, st, soc.stState ? GRN : GRY, T("NIE GRASZ","NOT PLAYING"), GRY); }
-static void mPod() { if (!(X()["podRss"] | "")[0]) { needKey("PODCAST", T("MEDIA → PODCAST W PANELU","MEDIA → PODCAST IN PANEL")); return; } if (!soc.podOk) { needKey("PODCAST", T("CZYTAM KANAŁ RSS...","READING RSS...")); return; }
+// wiadomości z kanału RSS: źródło, godzina i cały nagłówek; za każdym razem następny z pięciu
+static void mNews() { static int i = 0; static uint32_t la = 0, t0 = 0; if (!la || t - la > 600) { i++; t0 = t; } la = t; if (t - t0 > max(8000UL, (unsigned long)cfg.dur * 1000)) { i++; t0 = t; } int k = i % soc.newsN; const RGB C{242,184,0};
+  text3L(soc.podShow, W - 34, 4, 3, C); text3(soc.newsT[k], W - 4 - tw3(soc.newsT[k]), 3, WHT); if (!one()) for (int j = 0; j < soc.newsN; j++) rect(4 + j * 7, 61, 5, 1, j == k ? C : RGB{52,52,60});
+  String s = soc.news[k], L[7]; int n = 0, w = W - 8; bool big = !one(); auto wid = [&](const String& q) { return big ? tw(q, 1) : tw3(q); }; int mx = big ? 4 : 6;
+  for (int pass = 0; pass < 2; pass++) { n = 0; String ln; int a = 0, len = s.length(); bool over_ = false; while (a < len) { int b = s.indexOf(' ', a); if (b < 0) b = len; String wd = s.substring(a, b), z = ln.length() ? ln + " " + wd : wd; if (wid(z) > w && ln.length()) { if (n < mx) L[n++] = ln; else over_ = true; ln = wd; } else ln = z; a = b + 1; } if (ln.length()) { if (n < mx) L[n++] = ln; else over_ = true; } if (!over_ || !big) break; big = false; mx = 6; }
+  int st = big ? 11 : 8, y = 12 + (47 - (n * st - (big ? 4 : 2))) / 2; for (int j = 0; j < n; j++) { if (big) text(L[j], 4, y + j * st, 1, WHT); else text3(L[j], 4, y + j * st, WHT); } }
+static void mPod() { if (!(X()["podRss"] | "")[0]) { needKey("PODCAST", T("MEDIA → PODCAST W PANELU","MEDIA → PODCAST IN PANEL")); return; } if (!soc.podOk) { needKey("RSS", soc.podErr.length() ? soc.podErr.c_str() : T("CZYTAM KANAŁ RSS...","READING RSS...")); return; }
+  if (soc.newsN) { mNews(); return; }
   info(soc.podShow, RGB{180,90,255}, icMic, T("NOWY ODCINEK","LATEST EPISODE"), WHT, soc.podTitle, CY, soc.podDate + (soc.podMin ? " · " + String(soc.podMin) + " MIN" : String("")), GRY); }

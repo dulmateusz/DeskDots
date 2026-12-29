@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.002912.2227.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.2248.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -260,7 +260,7 @@ void metStart(int i); void metLoop(); bool dayOff(time_t t);   // zapasowa pogod
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
-  bool podOk = false; String podShow, podTitle, podDate; int podMin = 0; };
+  bool podOk = false; String podShow, podTitle, podDate, podErr, news[5], newsT[5]; int podMin = 0, newsN = 0; };
 
 extern Social (*soc_p);
 #define soc (*soc_p)
