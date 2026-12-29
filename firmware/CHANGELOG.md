@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1416.001
+- Ekran ostrzeżeń pogodowych (np. „Deszcz za ok. 50 min”) w stylu powiadomień.
+- Podgląd na żywo w panelu zawsze w pełnej jasności, niezależnie od przyciemnienia wyświetlacza.
+
 ## 26.002912.1407.001
 - Naprawione restarty zaraz po uruchomieniu: otwarty panel pytał o wykres, zanim historia czujników była gotowa.
 - Panel i wyświetlacz nie sięgają już do ustawień w tej samej chwili.
