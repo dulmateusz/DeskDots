@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1814.001
+- Czujniki: pasek z osobną zakładką dla każdego czujnika; w „Ogólne” zostają ustawienia wspólne, historia, wykresy, przyciski i katalog.
+- Moduł garażowy przeniesiony do Integracji.
+- Ekran startowy, aktualizacji i uruchomienia: miniatura każdej opcji po rozwinięciu.
+- Format 12-godzinny w karcie „Źródło czasu”.
+
 ## 26.002912.1735.001
 - Kopia ustawień od nowa: jeden plik z ustawieniami, kontami, hasłem panelu i historią. Klucze szyfruje samo urządzenie Twoim hasłem. Wczytanie przywraca wszystko naraz i uruchamia DeskDots ponownie.
 - Menu: „Czujniki” i „Integracje” to dwie osobne pozycje.
