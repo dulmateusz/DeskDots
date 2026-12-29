@@ -29,9 +29,9 @@ volatile int briOut = -1; volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
   if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, abLx (domyślnie 300 lx) → „Najjaśniej”, płynnie i bez migania
-    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300; static float lf = -1, bs = -1;
-    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); full = constrain((int)(x["abLx"] | 300), 50, 2000); }
-    float lk = constrain(log10f(max(0.0f, sens.lux) + 1) / log10f(full + 1), 0.0f, 1.0f);
+    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300, lo = 0; static float lf = -1, bs = -1;
+    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); lo = constrain((int)(x["abLo"] | 0), 0, 5000); full = max(lo * 1.3f + 5, (float)constrain((int)(x["abLx"] | 300), 5, 50000)); }
+    float lk = constrain((log10f(max(0.0f, sens.lux) + 1) - log10f(lo + 1)) / (log10f(full + 1) - log10f(lo + 1)), 0.0f, 1.0f);
     lf = lf < 0 ? lk : lf + (lk - lf) * (fabsf(lk - lf) > 0.06f ? 0.18f : 0.04f);                       // duża zmiana (lampa) – ok. pół sekundy, małe wahania – spokojnie
     float k = lf, tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
@@ -68,12 +68,15 @@ void setup() {
 volatile uint8_t fpsNow = 0; volatile uint16_t lagMax = 0;
 static void perf(bool frame) { static uint32_t t0 = 0, last = 0; static uint16_t n = 0, a = 0, b = 0; static uint8_t k = 0; uint32_t m = millis(); if (last) a = max((uint32_t)a, min(m - last, 60000UL)); last = m; if (frame) n++;
   if (m - t0 >= 2000) { fpsNow = min(255UL, n * 1000UL / (m - t0)); n = 0; t0 = m; lagMax = max(a, b); if (++k >= 5) { k = 0; b = a; a = 0; } } }
+SemaphoreHandle_t bigLock = nullptr;   // panel WWW działa na innym zadaniu – bez blokady mógł zmienić tekst ustawień w chwili, gdy ekran go czytał
 void loop() {
+  if (bigLock) xSemaphoreTakeRecursive(bigLock, portMAX_DELAY);
   static uint32_t lastFrame = 0;
   netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0; dayLoop();
     if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
     sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
   { static bool ok1 = false; if (!ok1 && millis() > 60000) { ok1 = true; Preferences p; p.begin("boots", false); p.putString("b", p.getString("b", "") + "."); p.end(); } }
   bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); crumbFrame(); } perf(fr);
+  if (bigLock) xSemaphoreGiveRecursive(bigLock);
   delay(1);
 }

@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1407.001
+- Naprawione restarty zaraz po uruchomieniu: otwarty panel pytał o wykres, zanim historia czujników była gotowa.
+- Panel i wyświetlacz nie sięgają już do ustawień w tej samej chwili.
+- Jasność auto: zamiast skali w luksach dwa punkty do zapamiętania, „Ciemny pokój” i „Jasny pokój”, oraz krótki test czujnika.
+- Kalendarz w panelu: wielkość liter jak w menu. Mniej pustego miejsca nad tytułem strony.
+
 ## 26.002912.1354.001
 - Jasność: procenty odpowiadają temu, co widzi oko (63 % jest wyraźnie ciemniejsze niż 100 %). Przełącznik „Jasność auto” działa od razu, bez „Zapisz”. Nowe ustawienie „Pełna jasność od” (domyślnie 300 lx, wcześniej na stałe 1000 lx).
 - Ciemniejsze tła z przejściem tonalnym, najbardziej na zegarach, datach i w pogodzie.

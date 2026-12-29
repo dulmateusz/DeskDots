@@ -66,12 +66,13 @@ void histLoop() {
 
 // ---------- odpowiedzi dla panelu ----------
 static int tierFor(int hours) { return hours <= 1 ? 4 : hours <= 24 ? 0 : hours <= 168 ? 1 : hours <= 744 ? 2 : 3; }
-static int pointsFor(int ti, int hours) { const Tier& t = TR[ti]; int want = ti == 3 ? 365 : (int)((uint32_t)hours * 3600 / t.step); return constrain(want, 1, (int)t.cap); }
+static int pointsFor(int ti, int hours) { const Tier& t = TR[ti]; if (!t.step || !t.cap) return 1; int want = ti == 3 ? 365 : (int)((uint32_t)hours * 3600 / t.step); return constrain(want, 1, (int)t.cap); }
 // i = 0 najstarszy … N-1 najnowszy; zwraca indeks w buforze albo -1 (brak)
 static int at(const Tier& t, int N, int i) { int back = N - 1 - i; if (back >= t.n) return -1; return (t.head + t.cap - 1 - back) % t.cap; }
 static uint32_t lastSlot(const Tier& t) { return t.n ? t.last : (ts.synced ? (uint32_t)time(nullptr) / t.step : 0); }
 static void num(String& o, int m, int16_t v) { if (v == MISS) { o += "null"; return; } if (m == 1 || m == 2 || m == 4 || m == 5) o += String(v / 10.0f, 1); else o += String((int)v); }
 String histJson(const String& metricId, int hours) {
+  if (!ready) return "{\"step\":60,\"every\":5,\"t0\":0,\"v\":[]}";   // pierwsze sekundy po starcie: krok = 0, a dzielenie przez zero restartowało urządzenie
   int m = metricId == "co2" ? 0 : metricId == "t" ? 1 : metricId == "h" ? 2 : metricId == "mot" ? 4 : metricId == "pw" ? 5 : 3, ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours);
   uint32_t ls = lastSlot(t); String o; o.reserve(N * 7 * (t.ch == 3 ? 3 : 1) + 80);
   o = "{\"step\":" + String(t.step) + ",\"every\":" + String(every) + ",\"t0\":" + String((long)((int64_t)(ls - (N - 1)) * t.step)) + ",\"v\":[";
@@ -94,6 +95,7 @@ void histBins(int m, int hours, float* out, int n) {
   if (c) out[b0] = sum / c; }
 // CSV z czterema czujnikami (dla roku: min;śr.;maks.) – w PSRAM, wysyłany kawałkami
 size_t histCsv(int hours, char** out) {
+  if (!ready) { *out = nullptr; return 0; }
   int ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours); uint32_t ls = lastSlot(t); size_t cap = (size_t)N * (t.ch == 3 ? 170 : 72) + 200;
   char* b = (char*)ps_malloc(cap); if (!b) { *out = nullptr; return 0; } size_t p = 0;
   const char* nm[NM] = {"co2_ppm", "temp_C", "hum_pct", "light_lx", "presence_pct", "power_W"}; static const int ord[NM] = {1, 2, 0, 3, 4, 5};

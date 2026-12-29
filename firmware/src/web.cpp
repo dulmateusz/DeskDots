@@ -55,7 +55,10 @@ static void onBody(AsyncWebServerRequest* r, uint8_t* data, size_t len, size_t i
 }
 static String body(AsyncWebServerRequest* r) { String o; if (r->_tempObject) { String* b = (String*)r->_tempObject; o = std::move(*b); delete b; r->_tempObject = nullptr; } return o; }
 
+extern SemaphoreHandle_t bigLock;
 void webBegin() {
+  bigLock = xSemaphoreCreateRecursiveMutex();
+  server.addMiddleware([](AsyncWebServerRequest* r, ArMiddlewareNext next) { const String& u = r->url(); bool lk = u.startsWith("/api/") && !u.startsWith("/api/frame") && bigLock && xSemaphoreTakeRecursive(bigLock, pdMS_TO_TICKS(600)); next(); if (lk) xSemaphoreGiveRecursive(bigLock); });
   auto index = [](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "text/html", WEB_INDEX_GZ, WEB_INDEX_GZ_LEN);
     res->addHeader("Content-Encoding", "gzip"); res->addHeader("Cache-Control", "no-cache"); r->send(res); };
   server.on("/", HTTP_GET, index);
