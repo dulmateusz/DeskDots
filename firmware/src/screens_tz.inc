@@ -25,7 +25,7 @@ struct Zt { String lab; int h, m; bool ok; };
 static Zt zoneNow(const String& e0) { Zt z{"", 0, 0, false}; String iana = e0, nam, rule; int b1 = e0.indexOf('|'); if (b1 > 0) { iana = e0.substring(0, b1); int b2 = e0.indexOf('|', b1 + 1); if (b2 > 0) { nam = e0.substring(b1 + 1, b2); rule = e0.substring(b2 + 1); rule.replace(";", ","); } } int sl = iana.lastIndexOf('/'); z.lab = iana.substring(sl + 1); z.lab.replace("_", " "); if (nam.length()) z.lab = nam; z.lab.toUpperCase();
   const char* px_ = nullptr; for (auto& e : TZMAP) if (iana == e[0]) px_ = e[1]; if (rule.length()) px_ = rule.c_str(); if (!px_) return z;
   time_t s = time(nullptr); s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
-static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { out[n++] = {cityU().substring(0, 10), now.tm_hour, now.tm_min, true}; }
+static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { String c = X()["tzCity"] | ""; c.toUpperCase(); if (!c.length()) c = cityU(); out[n++] = {c.substring(0, 10), now.tm_hour, now.tm_min, true}; }
   String l = cfg.zones + ","; while (l.length() && n < mx) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (z.length()) { Zt q = zoneNow(z); if (q.ok) out[n++] = q; } } return n; }
 static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else { disc(cx, cy, 4, RGB{220,220,200}); disc(cx + 2, cy - 1, 3, BLK); } }
 static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if (!n) { eF = true; textC(T("DODAJ STREFY","ADD TIME ZONES"), W / 2, 22, 1, GRY); text3C(T("USTAWIENIA EKRANÓW → CZAS","SCREEN SETTINGS → TIME"), W / 2, 38, SOFT); return; }

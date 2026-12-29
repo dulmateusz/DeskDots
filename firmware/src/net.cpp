@@ -59,7 +59,7 @@ void netLoop() {
 // ---------- pamięć ----------
 // Szybkiej pamięci wewnętrznej jest mało (obraz paneli, WiFi, TLS); duże dane i stosy zadań pobierających są w PSRAM.
 void trashMem(); void logMem();
-void memBegin() { heap_caps_malloc_extmem_enable(64); logMem(); WX = psArr<Weather>(MAX_LOC); mktP = psArr<Mkt>(1); uniP = psArr<Uni>(1); umoreP = psArr<UniMore>(1); trashMem(); }
+void memBegin() { heap_caps_malloc_extmem_enable(64); logMem(); WX = psArr<Weather>(MAX_LOC); planes.p = psArr<Plane>(PL_MAX); planes.ap = psArr<Plane>(PL_MAX); mktP = psArr<Mkt>(1); uniP = psArr<Uni>(1); umoreP = psArr<UniMore>(1); trashMem(); }
 
 // ---------- pobieranie w tle ----------
 // Uwaga: stos w PSRAM, więc w tych zadaniach nie wolno zapisywać ani czytać pamięci flash (Preferences, LittleFS).

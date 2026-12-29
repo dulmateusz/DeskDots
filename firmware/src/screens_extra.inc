@@ -5,13 +5,6 @@ static void dNames() { if (!ext.names.length()) { noMkt("IMIENINY","NAME DAYS");
   String s = ext.names + ","; int y = 14, k = 0; String line; while (s.length() && y < 60) { int p = s.indexOf(','); String nm = s.substring(0, p); nm.trim(); s = s.substring(p + 1); if (!nm.length()) continue;
     String t2 = line.length() ? line + " " + nm : nm; if (tw(t2, 1) > w && line.length()) { textC(line, c, y, 1, k ? WHT : AMB); y += 11; k++; line = nm; } else line = t2; }
   if (line.length() && y < 60) textC(line, c, y, 1, k ? WHT : AMB); }
-static void dFree() { Hol A[30]; int n = hols(now.tm_year + 1900, A); n += hols(now.tm_year + 1901, A + n); long td = today(); int i = 0; while (i < n && A[i].dn < td) i++;
-  long lw = -1; int len = 0;   // najbliższy długi weekend: ciąg ≥3 dni wolnych (soboty, niedziele, święta)
-  auto off = [&](long dn) { int y, m, d, wd; dateOf(dn, y, m, d, wd); if (wd == 0 || wd == 6) return true; for (int k = 0; k < n; k++) if (A[k].dn == dn && strcmp(A[k].pl, "WIGILIA") != 0) return true; return false; };
-  for (long dn = td; dn < td + 200 && lw < 0; dn++) { if (!off(dn)) continue; int l = 0; while (off(dn + l)) l++; if (l >= 3) { lw = dn; len = l; } else dn += l; }
-  int leave = X()["leaveDays"] | -1; int y, m, d, wd; String l2; if (lw >= 0) { dateOf(lw, y, m, d, wd); l2 = String(T("DŁUGI WEEKEND ","LONG WEEKEND ")) + pad2(d) + "." + pad2(m) + " · " + len + T(" DNI"," D"); }
-  String l1 = i < n ? String(T("ŚWIĘTO: ","HOLIDAY: ")) + T(A[i].pl, A[i].en) + " " + inDays(A[i].dn - td) : String("");
-  info(T("DNI WOLNE","DAYS OFF"), GRY, icCal, leave >= 0 ? String(leave) + T(" DNI URLOPU"," LEAVE DAYS") : (lw >= 0 ? inDays(lw - td) : String("--")), GRN, l1, WHT, l2, AMB); }
 static void bikeI(int cx, int cy) { icBike(cx, cy); }
 static void tBike() { if (!ext.bikeN) { eF = true; info(T("ROWERY MEVO","MEVO BIKES"), GRY, bikeI, "--", GRY, T("WYBIERZ STACJE W PANELU","PICK STATIONS IN PANEL"), WHT, T("ODJAZDY → MEVO","DEPARTURES → MEVO"), GRY); return; }
   int pages, pg = pageOf(ext.bikeN, one() ? 1 : min(ext.bikeN, (int)cfg.panels), &pages), per = one() ? 1 : min(ext.bikeN, (int)cfg.panels), cw = W / per;

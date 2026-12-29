@@ -144,10 +144,10 @@ static char kindOf(String s) { s = foldK(s); if (s.indexOf("urodzin") >= 0 || s.
   if (s.indexOf("wakacje") >= 0 || s.indexOf("urlop") >= 0 || s.indexOf("wyjazd") >= 0 || s.indexOf("trip") >= 0 || s.startsWith("w ")) return 't'; return 'e'; }
 static void add(const String& n, long dn, char k, JsonDocument& ov) { for (int i = 0; i < calN; i++) if (calEv[i].dn == dn && calEv[i].o == n) return;
   if (calN == 24 && dn >= calEv[23].dn) return; int i = calN < 24 ? calN++ : 23; calEv[i] = {n, dn, k, n, false};
-  time_t s = (time_t)dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); JsonObject o = ov[n + "|" + b];   // poprawki z panelu: nazwa, rodzaj, ukrycie
+  time_t s = (time_t)dn * 86400 + 43200; struct tm a; gmtime_r(&s, &a); char b[11]; strftime(b, sizeof b, "%Y-%m-%d", &a); JsonObject o = ov[n + "|" + b]; if (o.isNull()) o = ov[n + "|*"];   /* „*” = wszystkie terminy o tej nazwie */   // poprawki z panelu: nazwa, rodzaj, ukrycie
   if (!o.isNull()) { String nn = o["n"] | ""; nn.toUpperCase(); if (nn.length()) calEv[i].n = nn; const char* kk = o["k"] | ""; if (*kk) calEv[i].k = kk[0]; calEv[i].hid = o["h"] | false; }
   for (int j = i; j > 0 && calEv[j].dn < calEv[j - 1].dn; j--) { CalEv t = calEv[j]; calEv[j] = calEv[j - 1]; calEv[j - 1] = t; } }
-static void countdown(JsonDocument& x) { calN = 0; JsonDocument ov; deserializeJson(ov, String(x["calOv"] | "{}"));
+static void countdown(JsonDocument& x) { calN = 0; if (!(x["cdCal"] | true)) return;   /* odliczanie wydarzeń z kalendarzy wyłączone w panelu */ JsonDocument ov; deserializeJson(ov, String(x["calOv"] | "{}"));
   String raw0 = x["calOnly"] | ""; for (int i = 0; i < cdN; i++) { String n = cd[i].t, f = foldK(n); if (raw0.length()) { bool hit = false; String o = raw0 + ","; while (o.length()) { int p = o.indexOf(','); String w = foldK(o.substring(0, p)); w.trim(); o = o.substring(p + 1); if (w.length() && f.indexOf(w) >= 0) hit = true; } if (!hit) continue; }
     char k = kindOf(n); if (n.length() > 2 && n[1] == ':') n = n.substring(2); n.trim(); n.toUpperCase(); add(n, cd[i].dn, k, ov); } }
 

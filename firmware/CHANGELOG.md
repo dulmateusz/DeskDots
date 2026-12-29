@@ -1,5 +1,18 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0925.001
+- Samoloty: nowa grafika wszystkich ekranów. Doszły karta lotu, dane lotu (12 wartości), tablica przylotów i odlotów oraz pogoda lotniska (METAR, pas według wiatru).
+- Radar: dom w środku, lotnisko, wszystkie samoloty z kursem, śladem i kolorem wysokości, ruch między odczytami.
+- Ile samolotów pokazywać (1–8): każdy dostaje własne miejsce w pętli.
+- Ile samolotów dziś: opisana skala, wartość najwyższego słupka.
+- Dokładne położenie domu: współrzędne, „Moja lokalizacja”, wybór na mapie. Serwisy dostają je zaokrąglone do ok. 1 km.
+- Dane: FlyItalyADSB z własnym darmowym kluczem, zapasowo adsb.fi i adsb.lol. Pobieranie w tle, co 15 s, bez zatrzymywania obrazu.
+- Nieznana trasa lotu (404 z adsbdb.com) nie trafia już do dziennika jako błąd „Finanse”.
+- Kalendarz: agenda na tydzień, 2 tygodnie albo miesiąc, podział na tygodnie, wyróżnione soboty i niedziele. Odliczanie wydarzeń z kalendarzy można wyłączyć, a powtarzające się wydarzenia są jedną pozycją.
+- Ustawienia ekranów: grupa Czas z wyborem głównego czasu, nowa grupa Transport (MEVO, odjazdy, dojazd do pracy), grupa Dom.
+- Usunięte ekrany: Do urlopu, Do wypłaty, Rocznica, Dni wolne.
+- Ekrany: własna kolejność w grupach (Ustawienia → Wygląd → Układanie ekranów).
+
 ## 26.002912.0848.001
 - Stabilność: watchdog czeka 30 s zamiast 5 s, bo kilka szyfrowanych połączeń naraz mogło zająć rdzeń na dłużej. Po zawieszeniu lub błędzie dziennik podaje, co działało tuż przed restartem.
 - Ostrzeżenia pogodowe: przy kilku miejscach widać nazwę miejsca, którego dotyczą (głównego).

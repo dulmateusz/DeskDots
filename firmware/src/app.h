@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.0848.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.0925.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -114,8 +114,12 @@ extern Mkt* mktP;
 #define mkt (*mktP)
  void finLoop(); float portfolioValue(float* dayChg);
 // samoloty nad domem: adsb.lol (bez klucza)
-struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
-struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; String rc[3]; float rv[3] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie
+enum { PL_MAX = 12 };
+struct Plane { String cs, type, reg, route, fr, to; int alt = 0, spd = 0, trk = 0, vs = 0; float dist = 0, brg = 0, la = 0, lo = 0, prog = -1, togo = -1, adist = 999, tx[6] = {0}, ty[6] = {0}; uint8_t tn = 0; char st = 0; };   // vs: 0,1 m/s; st: a przylot, f na podejściu, d odlot; tx/ty: ślad w km od domu
+struct PlMove { String cs, rt; bool arr = false; time_t at = 0; };
+struct Planes { bool ok = false; int n = 0, an = 0, ln = 0, mvA = 0, mvD = 0; Plane *p = nullptr, *ap = nullptr; PlMove lg[4]; const char* src = ""; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; String rc[3]; float rv[3] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie; ap: ruch przy lotnisku
+struct Metar { bool ok = false; int wd = -1, ws = 0, wg = 0, vis = -1, ceil = -1, t = 0, q = 0; String sky; uint32_t at = 0; }; extern Metar metar;
+struct Apt { const char *c, *ic, *n; float la, lo; int el, rw; }; extern const Apt* apt; void plHome(float& la, float& lo); float plHav(float a, float b, float c, float d); float plBrg(float a, float b, float c, float d);
 void crumbJob(int q, const char* n); void crumbFrame(); String crumbText(); void wdtRelax();   // crash.cpp
 extern Planes planes; void planesLoop(); enum { PL_SEEN = 2000 }; extern uint32_t* plSeen; void dayLoop(); void daySave();   // liczniki dnia w pliku (daystore.cpp)
 String onList();   // ",ekrany w rotacji,ekran z podglądu,"

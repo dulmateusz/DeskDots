@@ -26,11 +26,9 @@ static void icUmb(int cx, int cy) { for (int y = -9; y <= 0; y++) for (int x = -
 static void icTmrw(int cx, int cy) { if (wx.ok) wxIcon(wxKind(wx.dcode[1], true), cx, cy - 2, 2); }
 static void icPress(int cx, int cy) { ring(cx, cy, 10, GRY); for (int a = -120; a <= 120; a += 30) { float q = (a - 90) * PI / 180; px(cx + lroundf(cosf(q) * 8), cy + lroundf(sinf(q) * 8), GRY); }
   float d = wx.ok ? constrain(wx.hpress[12] - wx.hpress[0], -4.0f, 4.0f) : 0; float q = (d * 25 - 90) * PI / 180; line(cx, cy, cx + cosf(q) * 7, cy + sinf(q) * 7, AMB, 2); disc(cx, cy, 1, WHT); }
-static void plane(int cx, int cy, float trk, int s, RGB c) {   // samolot obrócony zgodnie z kursem (0 = północ)
-  float q = trk * PI / 180, dx = sinf(q), dy = -cosf(q), nx = -dy, ny = dx;
-  line(cx - dx * 5 * s, cy - dy * 5 * s, cx + dx * 5 * s, cy + dy * 5 * s, c, s > 1 ? 2 : 1);
-  line(cx + dx * s - nx * 5 * s, cy + dy * s - ny * 5 * s, cx + dx * s + nx * 5 * s, cy + dy * s + ny * 5 * s, c, s > 1 ? 2 : 1);
-  line(cx - dx * 4 * s - nx * 2 * s, cy - dy * 4 * s - ny * 2 * s, cx - dx * 4 * s + nx * 2 * s, cy - dy * 4 * s + ny * 2 * s, c); }
+static const char* PLI[2][9] = {{"....#....","....#....","....#....","...###...",".#######.","#...#...#","....#....","...###...","..#...#.."},{"........#",".......#.",".######..","...####..","....###..","...#.##..","###...#..","..#...#..","..#......"}};   // na północ i na północny wschód
+static void plane(int cx, int cy, float trk, int s, RGB c) {   // samolot z góry, osiem kierunków (0 = północ), s = wielkość
+  int d = ((int)lroundf(trk / 45) % 8 + 8) % 8; for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++) if (PLI[d % 2][y][x] == '#') { int a = x - 4, b = y - 4; for (int k = 0; k < d / 2; k++) { int z = a; a = -b; b = z; } rect(cx + a * s - (s > 1), cy + b * s - (s > 1), s, s, c); } }
 static void icPlane(int cx, int cy) { plane(cx, cy, planes.ok && planes.n ? planes.p[0].trk : 45, 2, WHT); }
 
 // ---------- pogoda ----------
@@ -135,25 +133,3 @@ static void fFuel() { const char* K[3] = {"PB95","ON","LPG"}; const char* KK[3] 
 
 // ---------- samoloty ----------
 static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; static const char* P[] = {"PN","PN-WSCH","WSCH","PD-WSCH","PD","PD-ZACH","ZACH","PN-ZACH"}; int i = ((int)lroundf(b / 45)) % 8; return en() ? N[i] : P[i]; }
-static void tPlane() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; }
-  int r = X()["plR"] | 40; if (!planes.n) { eF = true; info(T("NIEBO","THE SKY"), GRY, icPlane, T("PUSTO","EMPTY"), GRY, String(T("BRAK SAMOLOTÓW DO ","NO PLANES WITHIN ")) + r + " KM", WHT, "", GRY); return; }
-  Plane& p = planes.p[0]; String rt = p.route, iata, city; if (rt.length()) { int a = rt.indexOf('|'), b = rt.indexOf('|', a + 1); iata = rt.substring(0, a); city = rt.substring(a + 1, b); }
-  String title = p.cs + (p.type.length() ? " · " + p.type : ""), big = iata.length() ? iata : p.cs;
-  String l1 = nf(p.alt, 0) + " M" + (cfg.panels < 3 ? String("") : " · " + String(p.spd) + " KM/H"), l2 = nf(p.dist, 1) + " KM " + cdir(p.brg) + (city.length() && cfg.panels > 2 ? " · " + city : "");
-  info(title, AMB, icPlane, big, WHT, l1, CY, l2, GRY); }
-static void tPlanes() { if (!planes.ok) { noMkt("ADS-B","ADS-B"); return; } text3C(String(T("SAMOLOTY · ","PLANES · ")) + planes.n, W / 2, 2, GRY);
-  if (!planes.n) { eF = true; textC(T("NIEBO PUSTE","SKY IS EMPTY"), W / 2, 28, 1, GRY); return; } int rows = min(planes.n, 5);
-  for (int i = 0; i < rows; i++) { Plane& p = planes.p[i]; int y = 11 + i * 10; plane(5, y + 2, p.trk, 1, i ? GRY : AMB); text3(p.cs, 13, y, i ? WHT : AMB);
-    if (one()) { String d = nf(p.dist, 0) + "KM"; text3(d, 62 - tw3(d), y, GRY); continue; }
-    String a = nf(p.alt, 0) + " M", d = nf(p.dist, 1) + " KM"; text3(a, W / 2 - (cfg.panels > 2 ? 20 : 4), y, CY); text3(d, W - 2 - tw3(d), y, GRY);
-    if (cfg.panels > 2 && p.type.length()) text3(p.type, 54, y, RGB{140,140,150}); } }
-static void tPlRadar() { if (!planes.ok || !planes.n) eF = true;   /* puste niebo – pomiń */ int cx = one() ? 32 : 32, cy = 32, R = 29, r = X()["plR"] | 40;
-  ring(cx, cy, R, RGB{30,70,40}); ring(cx, cy, R / 2, RGB{20,50,30}); for (int i = -R; i <= R; i += 2) { px(cx + i, cy, RGB{20,45,28}); px(cx, cy + i, RGB{20,45,28}); }
-  float sw = (t % 3000) / 3000.0f * 2 * PI; for (int d = 2; d < R; d++) px(cx + lroundf(sinf(sw) * d), cy - lroundf(cosf(sw) * d), RGB{40,140,70});
-  rect(cx - 2, cy - 1, 5, 4, GRY); rect(cx - 1, cy - 2, 3, 1, GRY); px(cx, cy - 3, GRY); text3("N", cx - 1, 0, GRY);
-  if (planes.ok) for (int i = 0; i < planes.n; i++) { Plane& p = planes.p[i]; float q = p.brg * PI / 180, d = min(1.0f, p.dist / r) * (R - 3);
-    int x = cx + lroundf(sinf(q) * d), y = cy - lroundf(cosf(q) * d); plane(x, y, p.trk, 1, i ? WHT : AMB); }
-  if (one()) return; int c = (64 + W) / 2, w = W - 68; text3C(String(T("PROMIEŃ ","RADIUS ")) + r + " KM", c, 3, GRY);
-  if (!planes.ok) { eF = true; text3C(T("CZEKAM NA ADS-B","WAITING FOR ADS-B"), c, 28, SOFT); return; } if (!planes.n) { eF = true; text3C(T("NIEBO PUSTE","SKY IS EMPTY"), c, 28, GRY); return; }
-  Plane& p = planes.p[0]; textC(p.cs, c, 14, fitK(p.cs, 2, w), AMB); String rt = p.route; if (rt.length()) text3C(rt.substring(0, rt.indexOf('|')), c, 32, WHT);
-  text3C(nf(p.alt, 0) + " M" + (cfg.panels > 2 ? " · " + String(p.spd) + " KM/H" : String("")), c, 42, CY); text3C(nf(p.dist, 1) + " KM " + cdir(p.brg), c, 52, GRY); }

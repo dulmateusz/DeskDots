@@ -157,12 +157,6 @@ static int daysTo(int m, int d) { long a = today(), b = dayNum(now.tm_year + 190
 static void oSummer() { int n = daysTo(6, 21); info(T("DO LATA","TO SUMMER"), GRY, icSun, String(n) + T(" DNI"," DAYS"), YEL, "21.06", WHT, T("NAJDŁUŻSZY DZIEŃ","LONGEST DAY"), DIM); }
 static void oFriday() { int wd = now.tm_wday, left = wd == 5 ? max(0, 15 - now.tm_hour) : ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour; if (wd == 6 || wd == 0) left = ((5 - wd + 7) % 7) * 24 + 15 - now.tm_hour;
   info(T("DO PIĄTKU 15:00","TO FRIDAY 15:00"), GRY, icCal, String(left) + " H", AMB, wd == 5 && left > 0 ? T("JUŻ DZIŚ!","TODAY!") : "", WHT, "", DIM, max(0.0f, 1 - left / 120.0f)); }
-static void oCustom(const char* key, const char* title, const char* defDate, IconFn ic) { String d = X()[key] | defDate; int m = d.substring(5, 7).toInt(), dd = d.substring(8, 10).toInt(); if (!m) { m = d.substring(3, 5).toInt(); dd = d.substring(0, 2).toInt(); }
-  int n = (m && dd) ? daysTo(m, dd) : -1; info(title, GRY, ic, n >= 0 ? String(n) + T(" DNI"," DAYS") : String("--"), AMB, n >= 0 ? pad2(dd) + "." + pad2(m) : String(T("USTAW W PANELU","SET IN PANEL")), WHT, "", DIM); }
-static void oVac() { oCustom("dVac", T("DO URLOPU","TO HOLIDAYS"), "2027-01-24", icSun); }
-static void oPay() { oCustom("dPay", T("DO WYPŁATY","TO PAYDAY"), "2026-12-28", icCal); }
-static void oAnniv() { oCustom("dAnniv", T("ROCZNICA","ANNIVERSARY"), "2026-12-27", icCal); }
-
 // ---------- połączenie (+5) ----------
 static void nRssi() { int r = WiFi.RSSI(); float q = max(0.0f, min(1.0f, (r + 90) / 50.0f)); info("WIFI", GRY, icWifi, String(r) + " dBm", q > 0.6f ? GRN : q > 0.3f ? AMB : RED, cfg.ssid + T(" · KANAŁ "," · CH ") + String(WiFi.channel()), WHT, String(T("JAKOŚĆ ","QUALITY ")) + String((int)(q * 100)) + "%", DIM, q); }
 static void nDns() { info("DNS", GRY, icShield, WiFi.dnsIP().toString(), GRN, T("SERWER NAZW","NAME SERVER"), GRY, "", DIM); }

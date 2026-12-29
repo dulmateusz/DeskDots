@@ -87,7 +87,7 @@ void saveSettings() {
 
 String settingsJson(bool withSecrets) {
   JsonDocument d; deserializeJson(d, cfg.extra); if (!d.is<JsonObject>()) d.to<JsonObject>();
-  d["trashDates"] = trashJson(); d["ntCfg"] = serialized(ntCfgStr); { Preferences p2; p2.begin("tt", true); d["hasTt"] = p2.getString("k", "").length() > 0; p2.end(); p2.begin("yt", true); d["hasYt"] = p2.getString("k", "").length() > 0; p2.end(); }
+  d["trashDates"] = trashJson(); d["ntCfg"] = serialized(ntCfgStr); { Preferences p2; p2.begin("tt", true); d["hasTt"] = p2.getString("k", "").length() > 0; p2.end(); p2.begin("pl", true); d["hasFi"] = p2.getString("k", "").length() > 0; p2.end(); p2.begin("yt", true); d["hasYt"] = p2.getString("k", "").length() > 0; p2.end(); }
   d["lang"] = cfg.lang; d["panels"] = cfg.panels; d["bri"] = cfg.bri; d["dur"] = cfg.dur; d["xmas"] = cfg.xmas;
   d["on"] = cfg.on; d["goff"] = cfg.goff; d["city"] = cfg.city; d["lat"] = cfg.lat; d["lon"] = cfg.lon;
   d["reverse"] = cfg.reverse; d["rot180"] = cfg.rot180; d["fm6126"] = cfg.fm6126;
@@ -176,10 +176,11 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["ntCfg"].is<JsonObject>()) { String o; serializeJson(d["ntCfg"], o); if (o.length() < 6000) { ntCfgStr = o; Preferences p2; p2.begin("ntc", false); p2.putString("c", o); p2.end(); } }
   if (d["ytKey"].is<const char*>() && strlen(d["ytKey"] | "")) { Preferences p2; p2.begin("yt", false); p2.putString("k", d["ytKey"].as<const char*>()); p2.end(); }
   if (d["ttKey"].is<const char*>() && strlen(d["ttKey"] | "")) { Preferences p2; p2.begin("tt", false); p2.putString("k", d["ttKey"].as<const char*>()); p2.end(); }   // klucz TomTom – nigdy nie wraca do przeglądarki   // terminy osobno – nie mieszczą się w extra
+  if (d["fiKey"].is<const char*>() && strlen(d["fiKey"] | "")) { Preferences p2; p2.begin("pl", false); p2.putString("k", d["fiKey"].as<const char*>()); p2.end(); }   // klucz FlyItalyADSB – nigdy nie wraca do przeglądarki
   // klucze, których firmware jeszcze nie obsługuje osobno, zapisujemy w "extra", żeby panel je zachował
   { JsonDocument known; deserializeJson(known, settingsJson(false)); JsonDocument x; deserializeJson(x, cfg.extra); if (!x.is<JsonObject>()) x.to<JsonObject>();
-    static const char* skip[] = {"pass","newPin","ssid","pin","extra","trashDates","ttKey","ytKey","ntCfg"}; for (const char* k : {"haToken","haUrl","haEnt","haHeat","haLights","haDoors","haAlarm","haVac","haPv","haPow","haTt","haIg","haX","haLi"}) x.remove(k);   // pozostałości po Home Assistant
-    x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey");
+    static const char* skip[] = {"pass","newPin","ssid","pin","extra","trashDates","ttKey","ytKey","fiKey","ntCfg"}; for (const char* k : {"haToken","haUrl","haEnt","haHeat","haLights","haDoors","haAlarm","haVac","haPv","haPow","haTt","haIg","haX","haLi"}) x.remove(k);   // pozostałości po Home Assistant
+    x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey"); x.remove("fiKey");
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }
     String o; serializeJson(x, o); if (o.length() < 16000) cfg.extra = o; else devLog(2, "Ustawienia", "Za dużo danych – nie zapisano"); }
