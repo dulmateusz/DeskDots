@@ -51,7 +51,11 @@ static void cityFit(int w, int cx, int y, RGB c, bool big) {   // cała nazwa �
   if (big && tw(n, 1) <= w) textCW(n, w, cx, y, c); else if (tw3(n) <= w) text3CW(n, w, cx, y + big, c); else if (big && tw(s, 1) <= w) textCW(s, w, cx, y, c); else text3CW(s, w, cx, y + big, c); }
 static String cityU() { cityOwn = true; String c = LOCS[wxi].name; c.toUpperCase(); return c; }
 static bool wxCyc(const char* id) { return (id[0] == 'w' && id[1] == '_') || !strcmp(id, "x_wx"); }
-static bool cityOn() { return locN > 1 && cfg.wxCycle; }
+// miejsca pogody wybrane dla ekranu: wxSel = "w_24:Gdańsk;Dubaj|w_hour:Dubaj"; brak wpisu = wszystkie (gdy przełączanie jest włączone) albo główne
+static bool wxOwn = false;   // rysowany ekran ma własny wybór – wtedy zawsze podpisujemy miejsce
+static int wxPlaces(const char* id, uint8_t* o) { wxOwn = false; const char* s = X()["wxSel"] | ""; size_t l = strlen(id); int n = 0; while (*s) { const char* e = strchr(s, '|'); size_t z = e ? e - s : strlen(s); if (z > l && !strncmp(s, id, l) && s[l] == ':') { String v = ";"; for (size_t i = l + 1; i < z; i++) v += s[i]; v += ";"; v.toUpperCase(); for (int i = 0; i < locN; i++) { String q = ";" + LOCS[i].name + ";"; q.toUpperCase(); if (v.indexOf(q) >= 0) o[n++] = i; } break; } if (!e) break; s = e + 1; }
+  if (n) { wxOwn = true; return n; } if (!cfg.wxCycle || locN < 2) { o[0] = 0; return 1; } for (int i = 0; i < locN; i++) o[i] = i; return locN; }
+static bool cityOn() { return locN > 1 && (cfg.wxCycle || wxOwn); }
 static int cityHd(int cx = -1, int w = 0) { if (!cityOn()) return 0; cityFit(w ? w : W - 4, cx < 0 ? W / 2 : cx, 1, AMB, false); return 6; }
 static bool eF = false;   // ekran nie ma nic do pokazania – pętla go pomija
 static void noData() { eF = true; textC(T("BRAK DANYCH","NO DATA"), W / 2, 22, 1, GRY); cityFit(W - 4, W / 2, 36, SOFT, true); }
@@ -819,7 +823,7 @@ const Screen SCREENS[] = {
   
   {"t_logo","wall","Logo i napis","Logo & wordmark",wLogo},{"t_grid","wall","Kropki – fala","Dot wave",wGrid},{"t_pulse","wall","Logo – puls","Logo pulse",wPulse},{"t_rain","wall","Spadające kropki","Falling dots",wRainLogo},{"t_border","wall","Ramka świetlna","Light frame",wBorder},{"t_night","wall","Nocne niebo","Night sky",wNight},{"t_plasma","wall","Plazma","Plasma",wPlasma},{"t_code","wall","Deszcz kodu","Code rain",wCode},{"t_fire","wall","Ogień","Fire",wFire},{"t_snow","wall","Śnieg","Snowfall",wSnowfall},{"t_warp","wall","Gwiazdy – lot","Star warp",wWarp},{"t_aurora","wall","Zorza","Aurora",wAurora},{"t_life","wall","Gra w życie","Game of life",wLife},{"t_bounce","wall","Odbijające się logo","Bouncing logo",wBounce},{"t_lava","wall","Lampa lawa","Lava lamp",wLava},{"t_eq","wall","Korektor – tapeta","Equalizer wallpaper",wEqualizer},
   {"x_custom","dash","Własny dashboard 1","Custom dashboard 1",xCustom},{"x_custom2","dash","Własny dashboard 2","Custom dashboard 2",xCustom2},{"x_custom3","dash","Własny dashboard 3","Custom dashboard 3",xCustom3},{"x_custom4","dash","Własny dashboard 4","Custom dashboard 4",xCustom4},
-  {"x_main","dash","Mój dzień","My day",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sens","dash","Powietrze i czujniki","Air & sensors",xSens},{"x_home","dash","Dom","Home",xHome},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet i UniFi","Internet & UniFi",xNet},{"x_commute","dash","Transport","Transport",xCom},{"x_plane","dash","Samoloty","Planes",xPlane},
+  {"x_main","dash","Mój dzień","My day",xMain},{"x_wx","dash","Pogoda","Weather",xWx},{"x_sens","dash","Powietrze i czujniki","Air & sensors",xSens},{"x_home","dash","Dom","Home",xHome},{"x_fin","dash","Finanse","Finance",xFin},{"x_net","dash","Internet i UniFi","Internet & UniFi",xNet},{"x_commute","dash","Transport","Transport",xCom},{"x_plane","dash","Samoloty i Spotify","Planes & Spotify",xPlane},
   {"k_next","cal","Powiadomienia (gdy zbliża się wydarzenie)","Alerts (when an event is near)",kNext},{"k_first","cal","Najbliższe wydarzenie – duże","Next event – large",kFirst},{"k_agenda","cal","Agenda – kolejne dni","Agenda – next days",kAgenda},{"k_brief","cal","Dzień w skrócie","Day in brief",kBrief},{"k_today","cal","Plan dnia","Today",kToday},{"k_lane","cal","Plan dnia – osoby na osi","Day plan by person",kLane},{"k_free","cal","Wolny czas dziś","Free time today",kFree},{"k_tom","cal","Jutro","Tomorrow",kTom},{"k_two","cal","Dziś i jutro","Today and tomorrow",kTwo},{"k_wknd","cal","Weekend","Weekend",kWknd},{"k_week","cal","Tydzień","Week",kWeek},{"k_load","cal","Zajętość tygodnia","Week load",kLoad},{"k_month","cal","Miesiąc z wydarzeniami","Month with events",kMonth},{"k_count","cal","Za ile dni","Days to go",kCnt},{"k_occ","cal","Urodziny i rocznice","Birthdays & anniversaries",kOcc},{"k_who","cal","Osoby – co kto ma następne","People – what is next",kWho},
   
   
@@ -969,7 +973,7 @@ void previewSet(const char* id, const char* boot, const char* theme, int sec) { 
 void previewTick() { if (!pvNew) return; pvNew = false; previewUntil = millis() + pvSec * 1000UL; previewId = pvId; strlcpy(previewBoot, pvBoot, 12); strlcpy(previewTheme, pvTheme, 12); }
 // dane potrzebne kafelkom dashboardów: 1 odjazdy, 2 dojazd, 4 MEVO, 8 samoloty, 16 Spotify
 static uint8_t dashNeed(const char* id) { static uint8_t M[12] = {0}; static uint32_t rev = 0xFFFFFFFF; static const char* K[12] = {"x_custom","x_custom2","x_custom3","x_custom4","x_main","x_wx","x_sens","x_home","x_fin","x_net","x_commute","x_plane"};
-  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); static const char* D[12] = {"clock,wx,co2,dep,trash,event","","","","","","","commute,spot","","","dep,commute,bike","plnear"}; static const char* O[4] = {"dashW","dashW2","dashW3","dashW4"};
+  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); static const char* D[12] = {"clock,wx,co2,dep,trash,event","","","","","","","commute,spot","","","dep,commute,bike","plnear,spot"}; static const char* O[4] = {"dashW","dashW2","dashW3","dashW4"};
     for (int i = 0; i < 12; i++) { String v = i < 4 ? x[O[i]] | "" : x[String("dashR_") + K[i]] | ""; if (!v.length()) v = D[i]; v.replace('|', ','); v = "," + v; uint8_t m = 0; if (v.indexOf(",dep") >= 0) m |= 1; if (v.indexOf(",commute") >= 0) m |= 2; if (v.indexOf(",bike") >= 0) m |= 4; if (v.indexOf(",pl") >= 0 || v.indexOf(",metar") >= 0) m |= 8; if (v.indexOf(",spot") >= 0) m |= 16; M[i] = m; } }
   for (int i = 0; i < 12; i++) if (!strcmp(id, K[i])) return M[i]; return 0; }
 // ekrany w rotacji i w podglądzie, razem z ekranami, z których danych korzystają włączone dashboardy
@@ -1034,11 +1038,11 @@ void screensLoop() {
     static const Screen* lS = nullptr; static uint8_t lP = 0; if (n != rN && lS && rN > 0) for (int i = 0; i < n; i++) if (rot[i] == lS && rotP[i] == lP) { uint32_t el = rPaused ? 0 : (millis() - rT0) % (cfg.dur * 1000UL); rBase = slot / rN * n + i; rT0 = millis() - el; slot = rBase; break; }   // zmiana liczby ekranów nie przerywa bieżącego
     // ekran, który nie ma nic do pokazania, jest pomijany; gdy żaden nie ma – komunikat
     static uint32_t allE = 0; if (!allE || millis() - allE > 2000) { allE = 0; for (int k = 0; k < n; k++) {
-      rCur = slot; rN = n; s = rot[slot % n]; lS = s; lP = rotP[slot % n]; kPgNow = lP; wxi = cityOn() && wxCyc(s->id) ? (slot / n) % locN : 0;   // każdy obieg rotacji = kolejne miejsce pogody; pozostałe ekrany zawsze z głównego
+      rCur = slot; rN = n; s = rot[slot % n]; lS = s; lP = rotP[slot % n]; kPgNow = lP; { uint8_t pl[MAX_LOC]; wxOwn = false; int pc = wxCyc(s->id) ? wxPlaces(s->id, pl) : 1; wxi = wxCyc(s->id) ? pl[(slot / n) % pc] : 0; }   // każdy obieg rotacji = kolejne miejsce pogody; pozostałe ekrany zawsze z głównego
       const Thm* th0 = thmNow(); xmasOn = th0 == &THM[0]; currentId = s->id; eF = false; cityOwn = false; s->fn(); bool x = s->id[0] == 'x'; hidS(hidE, s, eF && !x); if (!eF || x) { drawn = true; rBack = false; break; }
       gClear(); slot = rBase = slot + (rBack ? n - 1 : 1); rT0 = millis(); } if (!drawn) allE = millis() | 1; }
     if (!drawn) { none(true); return; }
-  } else { wxi = 0; kPgNow = -1; }
+  } else { uint8_t pl[MAX_LOC]; wxOwn = false; wxi = 0; if (wxCyc(s->id)) { int pc = wxPlaces(s->id, pl); wxi = pl[millis() / (max(3, (int)cfg.dur) * 1000UL) % pc]; } kPgNow = -1; }   // podgląd: miejsca tego ekranu po kolei
   const Thm* th = thmNow(); xmasOn = th == &THM[0];
   currentId = s->id; if (!drawn) { eF = false; cityOwn = false; s->fn(); } vCenter(s->id); cityTag(s->id);
   if (th && inList(SNOWY, s->id)) snow(*th);

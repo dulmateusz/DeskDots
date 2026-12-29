@@ -1,5 +1,5 @@
 // ======================= pogoda na całą szerokość trzech paneli: jeden obraz, bez podziału na kolumny po 64 =======================
-static void wxPips() { if (!cityOn() || kPgNow == -2) return; int n = min(locN, 6); for (int i = 0; i < n; i++) { rect(W - 3, 1 + i * 5, 3, 5, BLK); rect(W - 2, 2 + i * 5, 2, 4, i == wxi ? AMB : RGB{58,58,66}); } }   // po prawej: które miejsce z kolei
+static void wxPips() { if (!cityOn() || kPgNow == -2) return; uint8_t pl[MAX_LOC]; int n = wxPlaces(currentId.c_str(), pl); if (n < 2) return; for (int i = 0; i < n; i++) { rect(W - 3, 1 + i * 5, 3, 5, BLK); rect(W - 2, 2 + i * 5, 2, 4, pl[i] == wxi ? AMB : RGB{58,58,66}); } }   // po prawej: które miejsce z kolei
 static void cityL(int x, int y, int w, RGB c = AMB) { String s = cityU(); if (tw(s, 1) <= w) text(s, x, y, 1, c); else { s = cityShort(); if (tw(s, 1) <= w) text(s, x, y, 1, c); else text3L(s, w, x, y + 1, c); } }
 static void textR(const String& s, int x, int y, int k, RGB c) { text(s, x - tw(s, k), y, k, c); }
 static bool isSnow(int c) { return (c >= 71 && c <= 77) || c == 85 || c == 86; }

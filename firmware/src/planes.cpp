@@ -1,6 +1,7 @@
 // Samoloty (ADS-B), trasy, lotnisko i jego pogoda (METAR). Pobieranie w zadaniu w tle, wynik przejmuje pętla główna.
 // Źródła: FlyItalyADSB (darmowy klucz użytkownika; dane CC BY-SA 4.0), adsb.fi, adsb.lol, własny odbiornik; trasy adsbdb.com; METAR aviationweather.gov.
 #include "app.h"
+#include "lotniska.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
@@ -37,7 +38,9 @@ static void askRoute(Fl& q) {   // trasa z adsbdb.com
 static void setRoute(Plane& p, Fl& q, const char* f2, const char* t2) {
   p.route = ""; p.prog = p.togo = -1; if (q.has) { float od = plHav(q.o1, q.o2, q.t1, q.t2), a = plHav(q.o1, q.o2, p.la, p.lo), b = plHav(p.la, p.lo, q.t1, q.t2);
     if (a + b <= od * 1.15f + 150 && (!f2[0] || (q.fr == f2 && q.to == t2))) { p.route = q.route; p.prog = a + b > 1 ? a / (a + b) : -1; p.togo = b; p.fr = q.fr; p.to = q.to; return; } }   // samolot leży po drodze
-  if (f2[0] && t2[0]) { p.fr = f2; p.to = t2; String al = q.has ? q.route.substring(q.route.lastIndexOf('|') + 1) : String(""), c1, c2; for (auto& a : APT) { if (p.fr == a.c) c1 = a.n; if (p.to == a.c) { c2 = a.n; p.togo = plHav(p.la, p.lo, a.la, a.lo); } } if (!c1.length()) c1 = p.fr; if (!c2.length()) c2 = p.to; p.route = p.fr + "-" + p.to + "|" + c1 + " - " + c2 + "|" + al; } }   // trasa z obserwacji FlyItalyADSB
+  if (f2[0] && t2[0]) { p.fr = f2; p.to = t2; String al = q.has ? q.route.substring(q.route.lastIndexOf('|') + 1) : String(""); const ApG *A = apFind(f2), *B = apFind(t2);   // trasa z obserwacji FlyItalyADSB; położenie lotnisk z własnej tabeli
+    if (B) p.togo = plHav(p.la, p.lo, B->la / 100.0f, B->lo / 100.0f); if (A && B) { float a = plHav(A->la / 100.0f, A->lo / 100.0f, p.la, p.lo); if (a + p.togo > 1) p.prog = a / (a + p.togo); }
+    p.route = p.fr + "-" + p.to + "|" + (A ? A->n : f2) + " - " + (B ? B->n : t2) + "|" + al; } }
 static void getMetar() { JsonDocument f; JsonObject o = f.add<JsonObject>(); for (const char* k : {"temp","altim","rawOb","wxString","obsTime"}) o[k] = true; o["clouds"].add<JsonObject>()["cover"] = true; o["clouds"][0]["base"] = true;
   JsonDocument d; mGood = getJ(String("https://aviationweather.gov/api/data/metar?format=json&ids=") + J.a->ic, "", "Lotnisko", d, &f); JsonObject x = d[0]; if (!mGood || x.isNull()) { mGood = false; return; }
   M2 = Metar(); M2.t = lroundf(x["temp"] | 0.0f); M2.q = lroundf(x["altim"] | 0.0f); M2.sky = x["wxString"] | ""; M2.ceil = -1; for (JsonObject c : x["clouds"].as<JsonArray>()) { String v = c["cover"] | ""; if ((v == "BKN" || v == "OVC" || v == "VV") && !c["base"].isNull()) { M2.ceil = lroundf((c["base"] | 0) * .3048f / 10) * 10; break; } }

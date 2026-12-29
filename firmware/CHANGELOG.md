@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1204.001
+- Dashboard „Samoloty i Spotify”: najbliższy samolot, okładka z postępem utworu, liczba samolotów i zegar.
+- Trasa lotu: położenie samolotu także na trasach zagranicznych (własna tabela 1338 lotnisk) i nazwy miast.
+- Pogoda: przy każdym ekranie można wybrać, które miejsca pokazuje (Ustawienia ekranów → Pogoda). Domyślnie wszystkie.
+
 ## 26.002912.1147.001
 - Wszystkie grupy ekranów narysowane od nowa na pełną szerokość trzech paneli: Zegar, Data, Kalendarz, Pogoda, Finanse, Czujniki, Dom, Tapety, Media, Odliczanie, Sport, Transport, Połączenie, Spotify i UniFi. Kropki kolejnych stron zawsze po prawej.
 - Dashboard: 4 własne i 8 gotowych, 6 układów, edytor z obrazkami kafelków.
