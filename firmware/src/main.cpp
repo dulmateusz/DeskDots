@@ -44,7 +44,7 @@ static void applyBrightness() {
   if (b != last) { last = b; displaySetBrightness(b); }
 }
 void setup() {
-  Serial.begin(115200); Serial.setTxTimeoutMs(0);
+  Serial.begin(115200); Serial.setTxTimeoutMs(0); wdtRelax(); String crumb = crumbText();
   mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
   statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
   loadSettings(); trashLoad();
@@ -52,7 +52,7 @@ void setup() {
   parseLocs();
   sensorsBegin(); memLog("po czujnikach");
   { esp_reset_reason_t r = esp_reset_reason(); const char* rs = r == ESP_RST_POWERON ? "włączenie zasilania" : r == ESP_RST_SW ? "restart z panelu / po aktualizacji" : r == ESP_RST_PANIC ? "błąd programu (crash)" : r == ESP_RST_BROWNOUT ? "za niskie napięcie zasilania" : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? "zawieszenie (watchdog)" : "inny powód";
-    devLog(r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 2 : 0, "System", String("Start: ") + rs); }
+    devLog(r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 2 : 0, "System", String("Start: ") + rs + (crumb.length() && r != ESP_RST_SW && r != ESP_RST_POWERON ? " " + crumb : String(""))); }
   netBegin(); memLog("po WiFi");
   webBegin(); memLog("po panelu WWW");
   inputBegin();
@@ -67,6 +67,6 @@ void loop() {
   netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0; dayLoop();
     if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
     sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
-  bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); } perf(fr);
+  bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); crumbFrame(); } perf(fr);
   delay(1);
 }

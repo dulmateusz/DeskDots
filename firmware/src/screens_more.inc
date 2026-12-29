@@ -105,10 +105,10 @@ static void cWord() { static const char* NOM[] = {"DWUNASTA","PIERWSZA","DRUGA",
   int h = now.tm_hour % 12, R = (int)roundf(now.tm_min / 5.0f) * 5, nx = (h + 1) % 12; String l1, l2;
   if (cfg.lang == "en") { static const char* EN[] = {"TWELVE","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN","ELEVEN"}; auto nm = [](int r) -> String { switch (r) { case 5: return "FIVE"; case 10: return "TEN"; case 15: return "QUARTER"; case 20: return "TWENTY"; case 25: return "TWENTY FIVE"; default: return "HALF"; } };
     if (R == 0 || R == 60) { l2 = EN[R == 60 ? nx : h]; } else if (R <= 30) { l1 = nm(R) + " PAST"; l2 = EN[h]; } else { l1 = nm(60 - R) + " TO"; l2 = EN[nx]; }
-    if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WHT); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), GRY); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WHT); return; }
+    if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); return; }
   if (R == 0 || R == 60) l2 = NOM[R == 60 ? nx : h]; else if (R < 30) { l1 = (R == 15 ? String("KWADRANS") : String(R)) + " PO"; l2 = GEN[h]; }
   else if (R == 30) { l1 = "WPÓŁ DO"; l2 = GEN[nx]; } else { l1 = "ZA " + (R == 45 ? String("KWADRANS") : String(60 - R)); l2 = NOM[nx]; }
-  if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WHT); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), GRY); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WHT); }
+  if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); }
 static void cFlip() { String d = pad2(now.tm_hour) + pad2(now.tm_min); int cw = one() ? 13 : W > 128 ? 32 : 24, gap = one() ? 2 : W > 128 ? 6 : 4, mid = one() ? 4 : 10, tot = 4 * cw + 3 * gap + mid, x0 = W / 2 - tot / 2;
   for (int i = 0; i < 4; i++) { int x = x0 + i * (cw + gap) + (i > 1 ? mid : 0); rect(x, 14, cw, 32, RGB{38,38,44}); rect(x, 29, cw, 1, BLK); textC(String(d[i]), x + cw / 2, one() ? 25 : 20, one() ? 1 : 3, WHT); }
   if (!one()) text3C(DN(now.tm_wday), W / 2, 52, GRY); }
