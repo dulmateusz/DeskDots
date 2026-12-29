@@ -416,7 +416,8 @@ static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.d
   { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; if (l.indexOf("," + k + ",") >= 0) return true;
   return uniTitle(k).length() && l.indexOf("," + k.substring(0, k.indexOf('.')) + ".") < 0 && (l.indexOf(",net.") >= 0 || l.indexOf(",protect.") >= 0 || l.indexOf(",access.") >= 0); }   // lista zapisana przed zmianą grup: nowe są włączone
 static bool nightNow() { return nightActive(); }
-static void ntStart(const Ntf& n) { nCur = n; int sec = constrain((int)(X()["uniDur"] | 10), 3, 120); nUntil = millis() + sec * 1000UL; }
+static int ntSec() { int v = X()["uniDur"] | 0; return constrain(v ? v : (int)cfg.dur, 3, 120); }   // 0 = tyle, ile zwykły ekran
+static void ntStart(const Ntf& n) { nCur = n; int sec = ntSec(); nUntil = millis() + sec * 1000UL; }
 bool ntForce = false;   // „Pokaż” w panelu – także gdy rodzaj jest wyłączony albo trwa cisza
 const char* ntWhy = "";   // dlaczego ostatnie powiadomienie nie zostało pokazane
 void notifyShow(const String& title, const String& text, const String& kind0, const String& src, bool imp) {
@@ -487,7 +488,7 @@ static void nAlert() {
     for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); static String nk; static RGB nc; nk = key; nc = ic; iconBig([](int x, int y) { ntIcon(nk, x, y, nc, true); }, 32 + lroundf(sinf(t / 500.0f)), 56, 56, 31);
     int x0 = 62, w = W - x0 - 5; String a = nCur.title, b = ""; int k = 2; if (tw(a, 2) > w) { int bs = -1, bw = 9999; for (int i = 1; i < (int)a.length() - 1; i++) if (a[i] == ' ') { int m = max(tw(a.substring(0, i), 2), tw(a.substring(i + 1), 2)); if (m < bw) { bw = m; bs = i; } } if (bs > 0 && bw <= w) { b = a.substring(bs + 1); a = a.substring(0, bs); } else k = 1; }
     int y = b.length() ? 2 : k == 2 ? 9 : 12; if (k == 2) text(a, x0, y, 2, c); else textL(a, w, x0, y, c); if (b.length()) { y += 15; text(b, x0, y, 2, c); } y += 7 * k + (b.length() ? 7 : 8); textL(nCur.text, w, x0, y, WHT);
-    uint32_t tot = constrain((int)(X()["uniDur"] | 10), 3, 120) * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
+    uint32_t tot = ntSec() * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
   ntIcon(key, 32, 30, ic, true); int cc = RF(), w = rwF(), h; if (W > 128 && tw(nCur.title, 3) <= w) { textC(nCur.title, cc, 4, 3, c); h = 21; } else if (tw(nCur.title, 2) <= w) { textC(nCur.title, cc, 5, 2, c); h = 14; } else h = wrap2(nCur.title, cc, 3, W > 128 ? 2 : 1, c, w);
   int y = min(46, max(30, h + 10)); if (tw(nCur.text, 1) <= w) textC(nCur.text, cc, y, 1, WHT); else text3C(nCur.text, cc, y + 1, WHT); text3C(W > 128 ? src + " · " + tm : tm, cc, 56, GRY);
 }

@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1427.001
+- Czas powiadomienia ustawiany co sekundę, od 3 do 30 s jak ekrany. Domyślnie tyle samo co ekran, przycisk „Jak ekrany” wraca do tego.
+
 ## 26.002912.1416.001
 - Ekran ostrzeżeń pogodowych (np. „Deszcz za ok. 50 min”) w stylu powiadomień.
 - Podgląd na żywo w panelu zawsze w pełnej jasności, niezależnie od przyciemnienia wyświetlacza.
