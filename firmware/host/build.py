@@ -19,6 +19,6 @@ def one(f):
     return o
 with ThreadPoolExecutor(6) as ex: O = list(ex.map(one, src))
 c = [sys.executable, "-m", "ziglang", "cc", "-target", "wasm32-wasi", "-Oz"] if wasm else ["gcc", "-O1"]; subprocess.run(c + ["-c", "b/qrcodegen.c", "-o", d + "/qr.o"], check=True)
-out = "b/ekrany.wasm" if wasm else "b/host"; r = subprocess.run(cc + O + [d + "/qr.o", "-o", out] + (["-mexec-model=reactor", "-s", "-Wl," + ",".join("--export=" + e for e in "init buf put setcfg run cur pv note act park".split())] if wasm else []), capture_output=True, text=True)
+out = "b/ekrany.wasm" if wasm else "b/host"; r = subprocess.run(cc + O + [d + "/qr.o", "-o", out] + (["-mexec-model=reactor", "-s", "-Wl," + ",".join("--export=" + e for e in "init buf put setcfg run cur curwx pv note act park".split())] if wasm else []), capture_output=True, text=True)
 if r.returncode: print("\n".join(sorted(set(re.findall(r"undefined.*|multiple.*", r.stderr))))[:3000] or r.stderr[:2000]); sys.exit(1)
 print(out, os.path.getsize(out) // 1024, "KB")

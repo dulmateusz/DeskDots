@@ -8,6 +8,8 @@ EX void init(int tz, double t0) { demoLive = true; demoInit(tz, (time_t)t0); for
 EX char* put(int n) { if ((size_t)n + 1 > BN) { free(B); BN = n + 4096; B = (char*)malloc(BN); } B[n] = 0; return B; }
 EX uint8_t* buf() { return fb; }
 EX const char* cur() { return currentId.c_str(); }
+extern int wxi;
+EX int curwx() { return wxi; }   // które miejsce pogody (test pętli)
 EX void run(int panels, uint32_t ms) { demoRun(panels, ms); }
 EX void setcfg() { JsonDocument d; if (!deserializeJson(d, (const char*)B)) demoCfg(d); }
 EX void pv() { demoPrev(B); }

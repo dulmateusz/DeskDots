@@ -31,7 +31,7 @@ static bool yahoo(const String& sym, const char* range, const char* intv, Quote&
   q.ok = true; return true;
 }
 static String stkSym(const String& s) { if (s.endsWith(".US")) return s.substring(0, s.length() - 3); if (s.indexOf('.') >= 0 || s.indexOf('=') >= 0 || s.startsWith("^")) return s; return s + ".WA"; }
-static const char* HEAT[12] = {"PKO","PZU","PKN","KGH","PEO","CDR","ALE","LPP","DNP","SPL","MBK","CPS"};
+static const char* HEAT[12] = {"PKO","PZU","PKN","KGH","PEO","CDR","ALE","LPP","DNP","EBP","MBK","CPS"};
 static const float OZ = 31.1035f;
 
 static void nbpGold(Quote& q) {
@@ -61,7 +61,7 @@ void finLoop() {
   if (job < 0) { if (cycleAt && m - cycleAt < 15 * 60000UL) return; if (!wants("f_") && !wants("x_fin")) return; job = 0; cycleAt = m; }
   if (m < nextAt) return; nextAt = m + 2000;
   JsonDocument& X = XF(); String S[6];
-  // 0: USD/PLN, 1: WIG20, 2–7: akcje, 8–10: krypto, 11–14: metale, 15–26: mapa WIG20, 27–30: kursy 30 dni, 31: stopy
+  // 0: USD/PLN, 1: WIG20, 2–7: akcje, 8–10: krypto, 11–14: metale, 15–26: mapa WIG20, 27–30: kursy 30 dni, 31–34: giełdy świata, 35: stopy
   int j = job++;
   if (j == 0) { Quote q; if (yahoo("USDPLN=X", "1d", "1d", q, 1, false)) mkt.usd = q.v; else if (!mkt.usd) mkt.usd = 4.0f; return; }
   if (j == 1) { mkt.wig.sym = "WIG20"; yahoo("WIG20.WA", "1d", "15m", mkt.wig); return; }
@@ -74,22 +74,6 @@ void finLoop() {
       if (!y) sym.replace(".F", "=F"); yahoo(sym, "1mo", "1d", q, y ? mkt.usd / OZ : 1); } return; }
   if (j >= 15 && j < 27) { if (!wants("f_heat") && !wants("f_move")) { job = 27; nextAt = 0; return; } int i = j - 15; mkt.heat[i].sym = HEAT[i]; yahoo(String(HEAT[i]) + ".WA", "1d", "1d", mkt.heat[i], 1, false); mkt.heatN = max(mkt.heatN, i + 1); return; }
   if (j >= 27 && j < 31) { nbpFxHist(j - 27); return; }
-  if (j == 31) { if (!ratesAt || m - ratesAt > 6 * 3600000UL || !mkt.ratesOk) { ratesAt = m; nbpRates(); euInfl(); } mkt.at = m; job = -1; return; }
+  if (j >= 31 && j < 35) { if (!wants("f_world")) { job = 35; nextAt = 0; return; } static const char* I[4][2] = {{"SP 500","%5EGSPC"},{"NASDAQ","%5EIXIC"},{"DAX","%5EGDAXI"},{"NIKKEI","%5EN225"}}; int i = j - 31; mkt.wld[i].sym = I[i][0]; yahoo(I[i][1], "1d", "15m", mkt.wld[i]); mkt.wldN = max(mkt.wldN, i + 1); return; }
+  if (j == 35) { if (!ratesAt || m - ratesAt > 6 * 3600000UL || !mkt.ratesOk) { ratesAt = m; nbpRates(); euInfl(); } mkt.at = m; job = -1; return; }
 }
-
-// portfel: linie „SYMBOL ILOŚĆ”, np. CDR 10, BTC 0.05, XAU 20 (gramy), EUR 500, PLN 2000
-float portfolioValue(float* dayChg) {
-  String p = XF()["portf"] | ""; float tot = 0, prev = 0; p += "\n";
-  while (p.length()) { int e = p.indexOf('\n'); String l = p.substring(0, e); p = p.substring(e + 1); l.trim(); l.toUpperCase(); l.replace(',', '.'); int sp = l.indexOf(' '); if (sp < 1) continue;
-    String s = l.substring(0, sp); float q = l.substring(sp + 1).toFloat(); if (q == 0) continue; float v = 0, v0 = 0;
-    if (s == "PLN") v = v0 = 1;
-    for (int i = 0; i < fx.n && !v; i++) if (fx.code[i] == s) { v = fx.val[i]; v0 = fx.prev[i]; }
-    if (s == "USD" && !v) v = v0 = mkt.usd;
-    for (int i = 0; i < mkt.stkN && !v; i++) if (mkt.stk[i].sym == s && mkt.stk[i].ok) { v = mkt.stk[i].v; v0 = mkt.stk[i].prev; }
-    for (int i = 0; i < mkt.crN && !v; i++) if (mkt.cr[i].sym == s && mkt.cr[i].ok) { v = mkt.cr[i].v; v0 = mkt.cr[i].prev; }
-    for (int i = 0; i < mkt.metN && !v; i++) if (mkt.met[i].sym == s && mkt.met[i].ok) { v = mkt.met[i].v; v0 = mkt.met[i].prev; }
-    for (int i = 0; i < mkt.heatN && !v; i++) if (mkt.heat[i].sym == s && mkt.heat[i].ok) { v = mkt.heat[i].v; v0 = mkt.heat[i].prev; }
-    tot += q * v; prev += q * v0; }
-  if (dayChg) *dayChg = prev > 0 ? (tot - prev) / prev * 100 : 0; return tot;
-}
-

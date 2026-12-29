@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1242.001
+- Pogoda: ekran pokazuje w każdej pętli wszystkie wybrane miejsca, jedno po drugim (wcześniej tylko jedno na całą pętlę).
+- WIG20 – mapa: duże białe skróty i jasne zmiany na ciemnym tle, siła zmiany na pasku. Erste Bank Polska (EBP) zamiast dawnego SPL.
+- Nowy ekran „Giełdy świata” (S&P 500, NASDAQ, DAX, Nikkei). Usunięty „Portfel” wpisywany ręcznie.
+
 ## 26.002912.1231.001
 - Kalendarze: czytelne cyfry w soboty, niedziele i minione dni (jaśniejsze, na ciemnym tle).
 - Zegary i daty: jeden kolor (biały) zamiast przejścia tonalnego, ta sama czcionka.

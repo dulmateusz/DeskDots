@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.1231.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.1242.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -108,11 +108,11 @@ extern Air AIR[MAX_LOC]; extern Fx fx;
 #define air (AIR[wxi])
 // rynki: Yahoo Finance (akcje, WIG20, krypto, metale), NBP (złoto, kursy 30 dni, stopy)
 struct Quote { String sym; bool ok = false; float v = 0, prev = 0; float h[40]; uint8_t hn = 0; float chg() const { return prev > 0 ? (v - prev) / prev * 100 : 0; } };
-struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12]; int stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
+struct Mkt { Quote wig, stk[6], cr[3], met[4], heat[12], wld[4]; int wldN = 0, stkN = 0, crN = 0, metN = 0, heatN = 0; float usd = 0, wk = 0;   // wk = zmiana BTC/1. krypto w 7 dni
   float fxH[4][30]; uint8_t fxHN[4] = {0}; float ref = 0, lom = 0, dep = 0; float infl = 0; String refFrom, inflM; bool ratesOk = false; uint32_t at = 0; };
 extern Mkt* mktP;
 #define mkt (*mktP)
- void finLoop(); float portfolioValue(float* dayChg);
+ void finLoop();
 // samoloty nad domem: adsb.lol (bez klucza)
 enum { PL_MAX = 12 };
 struct Plane { String cs, type, reg, route, fr, to; int alt = 0, spd = 0, trk = 0, vs = 0; float dist = 0, brg = 0, la = 0, lo = 0, prog = -1, togo = -1, adist = 999, tx[6] = {0}, ty[6] = {0}; uint8_t tn = 0; char st = 0; };   // vs: 0,1 m/s; st: a przylot, f na podejściu, d odlot; tx/ty: ślad w km od domu
