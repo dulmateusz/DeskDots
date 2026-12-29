@@ -1,0 +1,122 @@
+@mon|UniFi Network · Monitoring|UniFi Network · Monitoring|UNIFI NETWORK
+new|dev|Nowe urządzenie w sieci|New Client Device Connected|NOWE URZĄDZENIE|NEW DEVICE|GALAXY S24 · SIEĆ GOŚCI|GALAXY S24 · GUEST WIFI|0
+con|devon|Urządzenie połączone|Client Device Connected|POŁĄCZONO|CONNECTED|IPHONE · SALON|IPHONE · LIVING ROOM|0
+dis|devoff|Urządzenie rozłączone|Client Device Disconnected|ROZŁĄCZONO|DISCONNECTED|IPHONE · SALON|IPHONE · LIVING ROOM|0
+traf|traf|Duży ruch w sieci|High Traffic|DUŻY RUCH|HIGH TRAFFIC|APPLE TV · 42 GB|APPLE TV · 42 GB|0
+mcon|mat|Matter: urządzenie połączone|Matter Device Connected|MATTER POŁĄCZONO|MATTER CONNECTED|ŻARÓWKA SALON|LIVING ROOM BULB|0
+mdis|matoff|Matter: urządzenie rozłączone|Matter Device Disconnected|MATTER ROZŁĄCZONO|MATTER OFFLINE|ŻARÓWKA SALON|LIVING ROOM BULB|0
+mbat|batlow|Matter: słaba bateria|Matter Device Battery Low|SŁABA BATERIA|BATTERY LOW|CZUJNIK DRZWI · 10%|DOOR SENSOR · 10%|0
+roam|roam|Urządzenie zmieniło punkt WiFi|WiFi Client Roamed|ZMIANA PUNKTU|ROAMED|IPHONE · BIURO|IPHONE · OFFICE|0
+rep|rep|Raport UniFi Endpoint|UniFi Endpoint Report|RAPORT UNIFI|UNIFI REPORT|ENDPOINT|ENDPOINT|0
+port|port|Nietypowe działanie portu|Port Anomalies|PROBLEM Z PORTEM|PORT ANOMALY|SWITCH SALON · PORT 5|SWITCH · PORT 5|1
+@inet|UniFi Network · Internet|UniFi Network · Internet|UNIFI NETWORK
+down|wan|Internet rozłączony|Internet Disconnected|BRAK INTERNETU|NO INTERNET|BRAMA · WAN 1|GATEWAY · WAN 1|1
+lat|ping|Duże opóźnienie|High Latency Detected|DUŻE OPÓŹNIENIE|HIGH LATENCY|WAN 1 · 180 MS|WAN 1 · 180 MS|0
+loss|loss|Utrata pakietów|Packet Loss Detected|UTRATA PAKIETÓW|PACKET LOSS|WAN 1 · 4%|WAN 1 · 4%|0
+sim|sim|Zmiana stanu karty SIM 5G|5G SIM Status Changed|KARTA SIM 5G|5G SIM CARD|ZMIANA STANU|STATUS CHANGED|0
+ip|ipch|Zmiana publicznego adresu IP|Public IP Changed|NOWY ADRES IP|NEW PUBLIC IP|203.0.113.24|203.0.113.24|0
+cap|gauge|Limit danych|Data Limit|LIMIT DANYCH|DATA LIMIT|WYKORZYSTANO 90%|90% USED|1
+sub|dup|Nakładające się podsieci|Subnet Overlap Detected|KONFLIKT PODSIECI|SUBNET OVERLAP|192.168.1.0/24|192.168.1.0/24|1
+@pow|UniFi Network · Zasilanie|UniFi Network · Power|UNIFI NETWORK
+poe|plug|Za mało mocy PoE|Insufficient PoE Power|ZA MAŁO MOCY POE|NOT ENOUGH POE|SWITCH SALON|LIVING ROOM SWITCH|1
+ups|ups|Stan zasilacza UPS|UPS Power State|ZASILANIE UPS|UPS POWER|ZMIANA STANU|STATE CHANGED|1
+upsx|upsx|UPS przeciążony|UPS Power Capacity Exceeded|ZA DUŻO DLA UPS|UPS OVERLOADED|SZAFA RACK|RACK|1
+cyc|pwr|Urządzenie uruchomione ponownie|Device Power Cycled|PONOWNY START|POWER CYCLED|AP BIURO|OFFICE AP|0
+cycm|pwr|Kilka urządzeń uruchomionych ponownie|Multiple Devices Power Cycled|PONOWNY START|POWER CYCLED|KILKA URZĄDZEŃ|SEVERAL DEVICES|0
+rel|relay|Zadziałał przekaźnik alarmowy|Alarm Relay Triggered|PRZEKAŹNIK ALARMU|ALARM RELAY|SZAFA RACK|RACK|1
+psu|pwroff|Awaria zasilacza|Power Supply Failure|AWARIA ZASILACZA|PSU FAILURE|SWITCH GARAŻ|GARAGE SWITCH|1
+@sec|UniFi Network · Bezpieczeństwo|UniFi Network · Security|UNIFI NETWORK
+fw|shield|Zablokowane przez zaporę|Blocked by Firewall|ZAPORA BLOKUJE|FIREWALL BLOCK|KOMPUTER · 203.0.113.9|LAPTOP · 203.0.113.9|0
+guard|shlock|Zadziałał Device Guard|Device Guard Triggered|DEVICE GUARD|DEVICE GUARD|NIEZNANE URZĄDZENIE|UNKNOWN DEVICE|1
+thr|threat|Wykryto zagrożenie|Threat Detected|WYKRYTO ATAK|THREAT!|KOMPUTER · 203.0.113.9|LAPTOP · 203.0.113.9|1
+@sysn|UniFi Network · System|UniFi Network · System|UNIFI NETWORK
+#VPN
+vcon|vpn|Użytkownik VPN połączony|VPN User Connected|VPN POŁĄCZONY|VPN CONNECTED|TOMEK · TELEFON|TOMEK · PHONE|0
+vdis|vpnoff|Użytkownik VPN rozłączony|VPN User Disconnected|VPN ROZŁĄCZONY|VPN DISCONNECTED|TOMEK · TELEFON|TOMEK · PHONE|0
+s2s|vpnoff|Tunel między sieciami rozłączony|Site-to-Site VPN Tunnel Disconnected|TUNEL VPN PADŁ|VPN TUNNEL DOWN|DOM – BIURO|HOME – OFFICE|1
+#Admin
+acc|admin|Ktoś wszedł do UniFi Network|Network Accessed|LOGOWANIE DO UNIFI|UNIFI LOGIN|ADMINISTRATOR|ADMINISTRATOR|0
+cfg|gearc|Zmieniono konfigurację|Config Modified|ZMIANA USTAWIEŃ|CONFIG CHANGED|ADMINISTRATOR|ADMINISTRATOR|0
+quar|shlock|Urządzenie w kwarantannie|Device Guard Quarantine|URZĄDZENIE W IZOLACJI|QUARANTINE|NIEZNANE URZĄDZENIE|UNKNOWN DEVICE|1
+#Urządzenia|Devices
+fan|fan|Problem z wentylatorem|Fan Issue Detected|WENTYLATOR|FAN ISSUE|SWITCH GARAŻ|GARAGE SWITCH|1
+mac|tbl|Tablica MAC prawie pełna|MAC Address Table Approaching Capacity|TABLICA MAC 90%|MAC TABLE 90%|SWITCH SALON|LIVING ROOM SWITCH|0
+macf|tblf|Tablica MAC pełna|MAC Address Table Critically Full|TABLICA MAC PEŁNA|MAC TABLE FULL|SWITCH SALON|LIVING ROOM SWITCH|1
+adopt|apadd|Dodano urządzenie UniFi|Device Adoption|NOWY SPRZĘT|DEVICE ADOPTED|AP TARAS|TERRACE AP|0
+prof|portset|Zastosowano profil portu|Port Profile Applied|PROFIL PORTU|PORT PROFILE|SWITCH SALON · PORT 5|SWITCH · PORT 5|0
+vsc|stack|Utworzono stos przełączników|Virtual Stack Created|NOWY STOS|STACK CREATED|2 SWITCHE|2 SWITCHES|0
+vse|stack|Rozszerzono stos przełączników|Virtual Stack Extended|WIĘKSZY STOS|STACK EXTENDED|3 SWITCHE|3 SWITCHES|0
+ring|stackx|Niepełny pierścień stosu|Stacking Ring Incomplete|PIERŚCIEŃ NIEPEŁNY|RING INCOMPLETE|STOS RACK|RACK STACK|1
+off|ap|Urządzenie UniFi rozłączone|UniFi Device Disconnected|SPRZĘT OFFLINE|DEVICE OFFLINE|AP SALON|LIVING ROOM AP|1
+mclag|linkx|Łącze Multi-Chassis nie działa|Multi-Chassis Link Not Established|BRAK ŁĄCZA MC-LAG|MC-LAG DOWN|SWITCH RACK|RACK SWITCH|1
+upd|upd|Aktualizacja urządzenia|Device Update|NOWA WERSJA|DEVICE UPDATE|AP BIURO|OFFICE AP|0
+#Sieć|Network
+rad|clockx|Wolne logowanie RADIUS|Slow RADIUS Authentication|WOLNY RADIUS|SLOW RADIUS|SIEĆ FIRMOWA|OFFICE NETWORK|0
+ipc|dup|Konflikt adresów IP|IP Address Conflict|KONFLIKT IP|IP CONFLICT|192.168.1.50|192.168.1.50|1
+gwf|gearx|Błąd konfiguracji bramy|Gateway Configuration Failed|BŁĄD BRAMY|GATEWAY ERROR|KONFIGURACJA|CONFIGURATION|1
+lst|listx|Nieudana aktualizacja listy sieci|Network List Update Failed|BŁĄD LISTY SIECI|LIST UPDATE FAILED|LISTA ADRESÓW|ADDRESS LIST|0
+vlan|vlan|Zastępczy VLAN niedostępny|Override Default VLAN Unavailable|BRAK VLAN|VLAN UNAVAILABLE|SWITCH SALON|LIVING ROOM SWITCH|1
+dhcp|tblf|Brak wolnych adresów DHCP|DHCP Leases Exhausted|BRAK ADRESÓW IP|NO FREE IPS|SIEĆ GOŚCI|GUEST NETWORK|1
+pbs|route|Trasowanie według reguł: start|Policy-Based Routing Started|TRASA: START|ROUTE STARTED|REGUŁA VPN|VPN RULE|0
+pbf|routeok|Trasowanie według reguł: koniec|Policy-Based Routing Finished|TRASA: KONIEC|ROUTE FINISHED|REGUŁA VPN|VPN RULE|0
+perr|port|Błędy transmisji na porcie|Port Transmission Errors|BŁĘDY PORTU|PORT ERRORS|SWITCH SALON · PORT 5|SWITCH · PORT 5|1
+pdrop|port|Port gubi ruch|Port Dropping Traffic|PORT GUBI RUCH|PORT DROPPING|SWITCH SALON · PORT 5|SWITCH · PORT 5|1
+nup|upd|UniFi Network zaktualizowane|Network Updated|UNIFI NETWORK|UNIFI NETWORK|ZAKTUALIZOWANO|UPDATED|0
+loop|loop|Wykryto pętlę w sieci|Network Loop Detected|PĘTLA W SIECI|NETWORK LOOP|SWITCH SALON · PORT 5|SWITCH · PORT 5|1
+stp|portx|Port zablokowany przez STP|STP Port Blocked|BLOKADA PORTU|PORT BLOCKED|STP · PORT 5|STP · PORT 5|1
+#WiFi
+imp|wifiex|Ktoś podszywa się pod Twoje WiFi|WiFi Impersonation Detected|FAŁSZYWE WIFI|FAKE WIFI|DOM 5G|HOME 5G|1
+dfs|radar|Wykryto radar (DFS)|DFS Radar Detected|WYKRYTO RADAR|RADAR DETECTED|AP SALON · KANAŁ 100|AP · CHANNEL 100|0
+afc|wifiex|Problem z AFC (WiFi 6 GHz)|AFC Issues|PROBLEM Z AFC|AFC ISSUE|AP SALON|LIVING ROOM AP|0
+chan|chan|Zmiana kanału WiFi|AP Channel Changed|ZMIANA KANAŁU|CHANNEL CHANGED|AP SALON · 44|AP · 44|0
+drop|wifix|Punkt WiFi gubi ruch|AP Dropped Traffic Detected|AP GUBI RUCH|AP DROPS TRAFFIC|AP SALON|LIVING ROOM AP|1
+mesh|mesh|Połączenie bezprzewodowe punktów|Meshing|POŁĄCZENIE MESH|MESH LINK|AP TARAS|TERRACE AP|0
+@pcam|UniFi Protect · Kamery|UniFi Protect · Cameras|UNIFI PROTECT
+ai|eye|Wyzwalacz AI|AI Trigger|WYZWALACZ AI|AI TRIGGER|KAMERA PODJAZD|DRIVEWAY CAMERA|0
+person|person|Osoba|Person|OSOBA|PERSON|KAMERA PODJAZD|DRIVEWAY CAMERA|0
+car|car|Pojazd|Vehicle|POJAZD|VEHICLE|KAMERA PODJAZD|DRIVEWAY CAMERA|0
+pkg|pkg|Paczka|Package|PACZKA|PACKAGE|KAMERA WEJŚCIE|ENTRANCE CAMERA|0
+animal|paw|Zwierzę|Animal|ZWIERZĘ|ANIMAL|KAMERA OGRÓD|GARDEN CAMERA|0
+line|linecr|Przekroczenie linii|Line Crossing|KTOŚ MINĄŁ LINIĘ|LINE CROSSED|KAMERA PODJAZD|DRIVEWAY CAMERA|1
+loit|loit|Ktoś kręci się w pobliżu|Loitering|KTOŚ SIĘ KRĘCI|LOITERING|KAMERA WEJŚCIE|ENTRANCE CAMERA|1
+idle|idle|Przedmiot stoi zbyt długo|Object Idle Time|COŚ STOI ZA DŁUGO|OBJECT IDLE|KAMERA PODJAZD|DRIVEWAY CAMERA|0
+sound|noise|Dźwięk|Sound|WYKRYTO DŹWIĘK|SOUND|KAMERA SALON|LIVING ROOM CAMERA|0
+motion|motion|Ruch|Motion|RUCH|MOTION|KAMERA OGRÓD|GARDEN CAMERA|0
+din|relayc|Zmiana wejścia cyfrowego|Digital Input Change|WEJŚCIE CYFROWE|DIGITAL INPUT|KAMERA BRAMA|GATE CAMERA|0
+tamp|camx|Ktoś rusza kamerę|Tampering|KTOŚ RUSZA KAMERĘ|CAMERA TAMPERED|KAMERA OGRÓD|GARDEN CAMERA|1
+@pdoor|UniFi Protect · Drzwi|UniFi Protect · Doors|UNIFI PROTECT
+emerg|relay|Wejście alarmowe|Emergency input|ALARM!|EMERGENCY!|DRZWI WEJŚCIOWE|FRONT DOOR|1
+ring|bell|Dzwonek|Ring|DZWONEK|DOORBELL|DRZWI WEJŚCIOWE|FRONT DOOR|1
+open|door|Drzwi otwarte|Door Opened|DRZWI OTWARTE|DOOR OPEN|WEJŚCIOWE|FRONT DOOR|0
+close|doorc|Drzwi zamknięte|Door Closed|DRZWI ZAMKNIĘTE|DOOR CLOSED|WEJŚCIOWE|FRONT DOOR|0
+openl|doorl|Drzwi otwarte od dłuższego czasu|Door Open For|WCIĄŻ OTWARTE|STILL OPEN|WEJŚCIOWE|FRONT DOOR|1
+closel|doorc|Drzwi zamknięte od dłuższego czasu|Door Closed For|WCIĄŻ ZAMKNIĘTE|STILL CLOSED|WEJŚCIOWE|FRONT DOOR|0
+scan|card|Skan karty, kodu lub palca|Scan|SKAN KARTY|CARD SCAN|DRZWI WEJŚCIOWE|FRONT DOOR|0
+@psen|UniFi Protect · Czujniki|UniFi Protect · Sensors|UNIFI PROTECT
+smoke|smoke|Dym|Smoke Detected|DYM!|SMOKE!|KUCHNIA|KITCHEN|1
+co|coal|Czad (CO)|CO Detected|CZAD!|CARBON MONOXIDE!|KOTŁOWNIA|BOILER ROOM|1
+leak|leak|Zalanie|Water Leak|ZALANIE!|WATER LEAK!|ŁAZIENKA|BATHROOM|1
+glass|glass|Tłuczone szkło|Glass Break Detected|TŁUCZONE SZKŁO|GLASS BREAK|SALON|LIVING ROOM|1
+audio|noise|Dźwięk alarmu|Audio Alarm Detected|SŁYCHAĆ ALARM|ALARM SOUND|KUCHNIA|KITCHEN|1
+vape|vape|E-papieros|Vape Detected|E-PAPIEROS|VAPE DETECTED|ŁAZIENKA|BATHROOM|0
+ext|thermo|Wartości poza zakresem|Extreme Values|POZA ZAKRESEM|OUT OF RANGE|TEMPERATURA · TARAS|TEMPERATURE · TERRACE|1
+btn|btn|Przycisk|Button|PRZYCISK|BUTTON|SALON|LIVING ROOM|0
+relay|relayc|Zmiana wejścia przekaźnika|Relay Input Change|PRZEKAŹNIK|RELAY INPUT|GARAŻ|GARAGE|0
+bat|batlow|Słaba bateria|Low Battery|SŁABA BATERIA|LOW BATTERY|CZUJNIK DRZWI|DOOR SENSOR|0
+tamp|sensx|Ktoś rusza czujnik|Tampering|KTOŚ RUSZA CZUJNIK|SENSOR TAMPERED|CZUJNIK DRZWI|DOOR SENSOR|1
+@psite|UniFi Protect · Obiekt|UniFi Protect · Site|UNIFI PROTECT
+geo|pin|Wejście lub wyjście ze strefy|Geofence|STREFA DOMU|GEOFENCE|TELEFON TOMKA|TOMEK'S PHONE|0
+rec|rec|Pobrano lub usunięto nagranie|Recording Downloaded or Deleted|NAGRANIE|RECORDING|POBRANO LUB USUNIĘTO|SAVED OR DELETED|1
+set|gearc|Zmieniono ustawienia|Settings Changed|ZMIANA USTAWIEŃ|SETTINGS CHANGED|UNIFI PROTECT|UNIFI PROTECT|0
+adm|admin|Logowanie administratora|Admin Access|LOGOWANIE|ADMIN ACCESS|UNIFI PROTECT|UNIFI PROTECT|0
+arm|shlock|Uzbrojono|Armed|UZBROJONO|ARMED|DOM|HOME|0
+disarm|disarm|Rozbrojono|Disarmed|ROZBROJONO|DISARMED|DOM|HOME|0
+app|threat|Problem z aplikacją|Application Issue|PROBLEM PROTECT|PROTECT ISSUE|SPRAWDŹ KONSOLĘ|CHECK THE CONSOLE|1
+dev|camdev|Stan urządzenia|Device|STAN URZĄDZENIA|DEVICE STATUS|KAMERA OGRÓD|GARDEN CAMERA|1
+sched|clock|Harmonogram|Schedule|CZAS Z PLANU|SCHEDULE|UNIFI PROTECT|UNIFI PROTECT|0
+@uos|UniFi OS|UniFi OS|UNIFI OS
+crit|threat|Zdarzenie krytyczne|Critical|PILNE: UNIFI OS|CRITICAL: UNIFI OS|SPRAWDŹ KONSOLĘ|CHECK THE CONSOLE|1
+upd|upd|Aktualizacje|Updates|NOWA WERSJA|UPDATE|UNIFI OS|UNIFI OS|0
+adm|admin|Aktywność administratora|Admin Activity|LOGOWANIE|ADMIN ACTIVITY|KONSOLA UNIFI|UNIFI CONSOLE|0
+bak|backup|Kopie zapasowe|Backups|KOPIA ZAPASOWA|BACKUP|KONSOLA UNIFI|UNIFI CONSOLE|0
+shadow|shadow|Tryb zapasowej bramy|Shadow Mode|SHADOW MODE|SHADOW MODE|BRAMA ZAPASOWA|BACKUP GATEWAY|1

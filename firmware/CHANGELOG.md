@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0058.001
+- Powiadomienia UniFi zbudowane od nowa według triggerów z Alarm Managera: Network (Monitoring, Internet, Zasilanie, Bezpieczeństwo, System), Protect (Kamery, Drzwi, Czujniki, Obiekt) i UniFi OS. Razem 107 z nowymi grafikami; stare grupy i UniFi Access usunięte.
+- Urządzenie czyta sygnały z UniFi Network (nazwa zdarzenia, urządzenie, punkt WiFi). Nierozpoznany sygnał też się pokazuje, pod nazwą nadaną przez UniFi.
+- Przy każdym powiadomieniu UniFi jest nazwa triggera i przycisk kopiujący gotowy adres dla tego zdarzenia; w ustawieniach UniFi można podejrzeć treść ostatniego sygnału.
+- Radar samolotów jest pomijany, gdy niebo jest puste, tak jak pozostałe ekrany samolotów.
+- „Najbliżej, najwyżej, najszybciej” i „Ile samolotów dziś” są widoczne zawsze; przy pustym niebie pierwszy pokazuje rekordy dnia.
+- Pulpit: Powietrze przed Walutami.
+
 ## 26.002912.0021.001
 - UniFi: usunięte symulacje i podwójny wybór zdarzeń (wybiera się je w Powiadomieniach). Przełącznik „Cisza nocna” pokazuje faktyczny stan: domyślnie jest włączona.
 

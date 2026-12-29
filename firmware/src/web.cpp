@@ -20,7 +20,7 @@ static bool authed(AsyncWebServerRequest* r) {
 }
 #define NEED_AUTH(r) if (!authed(r)) { r->send(401, "application/json", "{\"auth\":false}"); return; }
 
-static time_t hookAt = 0; static String hookKey; static const char* hookWhy = "";   // ostatni sygnał z Alarm Managera (do sprawdzenia w panelu)
+static time_t hookAt = 0; static String hookKey, hookKind, hookRaw; static const char* hookWhy = "";   // ostatni sygnał z Alarm Managera (do sprawdzenia w panelu)
 static String statusJson() {
   JsonDocument d; d["name"] = FW_NAME; d["ver"] = FW_VERSION; d["mode"] = netState == NS_AP ? "ap" : netState == NS_OK ? "sta" : "connecting";
   d["ssid"] = WiFi.SSID(); d["ip"] = WiFi.localIP().toString(); d["ap"] = apSsid; d["rssi"] = WiFi.RSSI(); d["host"] = cfg.host;
@@ -34,7 +34,7 @@ static String statusJson() {
   if (fx.ok && fx.n) { d["fx1"] = fx.code[0]; d["fx1v"] = fx.val[0]; } if (AIR[0].ok) d["aqi"] = AIR[0].aqi;
   if (lvN) { JsonObject l = d["lv"].to<JsonObject>(); l["n"] = lvN; l["ch"] = lvCh; l["ev"] = lvEv / 10.0f; }
   if (planes.ok) { JsonObject p = d["pl"].to<JsonObject>(); p["n"] = planes.n; p["ago"] = (millis() - planes.at) / 1000; JsonArray l = p["l"].to<JsonArray>(); for (int i = 0; i < min(planes.n, 5); i++) { JsonObject o = l.add<JsonObject>(); o["c"] = planes.p[i].cs; o["d"] = lroundf(planes.p[i].dist); o["a"] = planes.p[i].alt; } }
-  if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; }
+  if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; h["e"] = hookKind; }
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
   { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
   d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused();
@@ -98,17 +98,14 @@ void webBegin() {
   // powiadomienie z zewnątrz (UniFi Alarm Manager, skrypt): POST /api/notify?k=TOKEN  {"title":"…","text":"…"}
   // pokaż przykładowe powiadomienie z panelu (przycisk „Pokaż”); musi być przed /api/notify, bo tamten łapie też podścieżki
   server.on("/api/notify/show", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r));
-    String k = d["kind"] | "protect.bell"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+    String k = d["kind"] | "uni.other"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
+  server.on("/api/notify/raw", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "text/plain; charset=utf-8", hookRaw); });   // treść ostatniego sygnału
   server.on("/api/notify", HTTP_GET | HTTP_POST, [](AsyncWebServerRequest* r) {
     uint8_t m[6]; WiFi.macAddress(m); char tk[8]; snprintf(tk, sizeof tk, "%02x%02x%02x", m[3], m[4], m[5]); hookAt = time(nullptr);
     if (!r->hasParam("k") || r->getParam("k")->value() != tk) { hookWhy = "key"; hookKey = ""; r->send(403, "application/json", "{\"ok\":false}"); return; }
-    JsonDocument d; deserializeJson(d, body(r)); bool al = d["alarm"].is<JsonObject>() || r->method() == HTTP_GET; uniSeNow = true;
-    String nm = d["alarm"]["name"] | "", key = d["alarm"]["triggers"][0]["key"] | "", ti = d["title"] | "", tx2 = d["text"] | "", kind = d["kind"] | "";
-    String kk = key; kk.replace("_", " "); if (!kind.length()) kind = notifyGuessKind(key.length() ? kk : ti.length() ? ti + " " + tx2 : nm);   // {"kind":"access.door"} albo zgadnięte z wyzwalacza alarmu UniFi
-    if (!ti.length() && key.length()) { static const struct { const char *k, *p, *e; } N[] = {{"access.doorc","DRZWI ZAMKNIĘTE","DOOR CLOSED"},{"access.doorl","DRZWI WCIĄŻ OTWARTE","DOOR LEFT OPEN"},{"access.door","DRZWI OTWARTE","DOOR OPEN"},{"protect.ring","DZWONEK","DOORBELL"},{"protect.person","OSOBA","PERSON"},{"protect.car","POJAZD","VEHICLE"},{"protect.pkg","PACZKA","PACKAGE"},{"sens.leak","ZALANIE!","WATER LEAK!"}};
-      for (auto& q : N) if (kind == q.k) ti = T(q.p, q.e); if (!ti.length()) ti = kk; tx2 = nm; }
-    if (!ti.length()) { ti = nm.length() ? nm : String("UNIFI"); if (!tx2.length()) tx2 = T("SYGNAŁ ODEBRANY","SIGNAL RECEIVED"); }
-    hookKey = key.length() ? key : nm; hookKey = hookKey.substring(0, 40); String src = d["src"] | (al ? "UNIFI" : ""); notifyShow(ti, tx2, kind, src, d["important"] | false); hookWhy = ntWhy;
+    JsonDocument d; String b = body(r); deserializeJson(d, b); uniSeNow = true; hookRaw = b.substring(0, 1800);
+    String ti = d["title"] | "", tx2 = d["text"] | "", src = d["src"] | "", kind = r->hasParam("e") ? r->getParam("e")->value() : String(d["kind"] | "");   // „&e=mon.new” w adresie = to konkretne powiadomienie
+    String ev = uniSignal(d, kind, ti, tx2, src); hookKey = ev.substring(0, 60); hookKind = kind; notifyShow(ti, tx2, kind, src, d["important"] | false); hookWhy = ntWhy;
     r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });

@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.0021.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.0058.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -115,7 +115,7 @@ extern Mkt* mktP;
  void finLoop(); float portfolioValue(float* dayChg);
 // samoloty nad domem: adsb.lol (bez klucza)
 struct Plane { String cs, type, reg, route; int alt = 0, spd = 0, trk = 0; float dist = 0, brg = 0; };
-struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie
+struct Planes { bool ok = false; int n = 0; Plane p[8]; uint32_t at = 0; float prog = -1; int today = 0, day = -1; uint16_t hr[24] = {0}; String rc[3]; float rv[3] = {0}; };   // prog: część trasy najbliższego za nim; today/hr: ile różnych dziś i w każdej godzinie
 extern Planes planes; void planesLoop();
 String onList();   // ",ekrany w rotacji,ekran z podglądu,"
 struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk
@@ -177,7 +177,7 @@ void previewSet(const char* id, const char* boot, const char* theme); void previ
 extern String currentId;
 void notifyShow(const String& title, const String& text);
 void notifyShow(const String& title, const String& text, const String& kind, const String& src, bool important);
-String notifyGuessKind(String s);
+String notifyGuessKind(String s); String uniKind(char src, const String& name); String uniTitle(const String& k); bool uniImp(const String& k); String uniSignal(JsonDocument& d, String& kind, String& ti, String& tx, String& src);
 extern bool introOn;          // trwa animacja startu – bez zapytań do sieci, żeby się nie zacinała
 void factoryReset(); extern char pinCode[8]; extern uint32_t pinUntil; extern char testPat[10]; extern int testBri; extern uint32_t testUntil; bool testOn(); extern volatile int briLive; extern uint32_t briLiveAt; void garSimStart(); extern bool ntForce;
 struct PingH { String host; int ms = 0; uint32_t at = 0; String name; }; extern PingH PNG[8]; extern int pngN; String pingJson(); void pingLoop();

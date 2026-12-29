@@ -122,7 +122,9 @@ void planesLoop() {
     int alt = o["alt_baro"]; if (alt < 300) continue; float la = o["lat"], lo = o["lon"]; Plane p; p.dist = hav(cfg.lat, cfg.lon, la, lo); if (p.dist > r) continue;
     p.cs = o["flight"] | ""; p.cs.trim(); p.type = o["t"] | ""; p.reg = o["r"] | ""; if (!p.cs.length()) p.cs = p.reg.length() ? p.reg : String("?");
     p.alt = lroundf(alt * 0.3048f); p.spd = lroundf((o["gs"] | 0.0f) * 1.852f); p.trk = lroundf(o["track"] | 0.0f); p.brg = brg(cfg.lat, cfg.lon, la, lo);
-    { static uint32_t* seen = nullptr; if (!seen) seen = psArr<uint32_t>(600); struct tm z; if (nowTm(&z)) { if (planes.day != z.tm_yday) { planes.day = z.tm_yday; planes.today = 0; memset(planes.hr, 0, sizeof planes.hr); }
+    { static uint32_t* seen = nullptr; if (!seen) seen = psArr<uint32_t>(600); struct tm z; if (nowTm(&z)) { if (planes.day != z.tm_yday) { planes.day = z.tm_yday; planes.today = 0; memset(planes.hr, 0, sizeof planes.hr); for (int i = 0; i < 3; i++) planes.rc[i] = ""; }
+        float v[3] = {p.dist, (float)p.alt, (float)p.spd}; for (int i = 0; i < 3; i++) if (!planes.rc[i].length() || (i ? v[i] > planes.rv[i] : v[i] < planes.rv[i])) { planes.rc[i] = p.cs; planes.rv[i] = v[i]; }   // rekordy dnia: najbliżej, najwyżej, najszybciej
+
         uint32_t h = 5381; for (char c : p.cs) h = h * 33 + c; bool k = false; for (int i = 0; i < min(planes.today, 600) && !k; i++) k = seen[i] == h; if (!k) { if (planes.today < 600) seen[planes.today] = h; planes.today++; planes.hr[z.tm_hour]++; } } }
     if (n == 8 && p.dist >= best[7].dist) continue; int k = n < 8 ? n++ : 7; best[k] = p; if (k == 0 || p.dist < best[0].dist) { bla = la; blo = lo; }
     for (int i = k; i > 0 && best[i].dist < best[i - 1].dist; i--) { Plane tmp = best[i]; best[i] = best[i - 1]; best[i - 1] = tmp; } }

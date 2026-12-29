@@ -30,7 +30,10 @@ static void tPlAlt() { if (plNo()) return; int r = max(3, (int)(X()["plR"] | 40)
   text3C(W > 128 ? String("0") : String(""), x0, 59, SOFT); String e = String(r) + " KM"; text3(e, W - 1 - tw3(e), 59, SOFT); text3(T("DOM","HOME"), 1, 59, SOFT); }
 
 // najbliższy, najwyższy, najszybszy
-static void tPlTop() { if (plNo()) return; int a = 0, h = 0, s = 0; for (int i = 1; i < planes.n; i++) { if (planes.p[i].alt > planes.p[h].alt) h = i; if (planes.p[i].spd > planes.p[s].spd) s = i; } int id[3] = {a, h, s}; const char* L[3] = {T("NAJBLIŻEJ","CLOSEST"), T("NAJWYŻEJ","HIGHEST"), T("NAJSZYBCIEJ","FASTEST")}; RGB C[3] = {AMB, CY, GRN}; int n = cfg.panels, pg = n < 3 ? (t / 4000) % (n == 2 ? 2 : 3) : 0;
+static void tPlTop() {
+  if (planes.ok && !planes.n) { const char* L[3] = {T("NAJBLIŻEJ","CLOSEST"), T("NAJWYŻEJ","HIGHEST"), T("NAJSZYBCIEJ","FASTEST")}, *U[3] = {"KM", "M", "KM/H"}; RGB C[3] = {AMB, CY, GRN}; int n = cfg.panels, pg = n < 3 ? (t / 4000) % (n == 2 ? 2 : 3) : 0;   // puste niebo: rekordy dnia
+    for (int q = 0; q < n; q++) { int k = min(2, pg + q), cx = q * 64 + 32; if (q) plSep(q * 64); text3C(L[k], cx, 3, GRY); plane(cx, 18, 45, 1, C[k]); bool h = planes.rc[k].length(); String v = h ? nf(planes.rv[k], k ? 0 : 1) : String("-"); int kk = fitK(v, 2, 60); textC(v, cx, 27, kk, C[k]); text3C(String(U[k]) + T(" · DZIŚ"," · TODAY"), cx, 27 + 7 * kk + 3, GRY); if (h) text3C(planes.rc[k], cx, 55, WHT); } return; }
+  if (plNo()) return; int a = 0, h = 0, s = 0; for (int i = 1; i < planes.n; i++) { if (planes.p[i].alt > planes.p[h].alt) h = i; if (planes.p[i].spd > planes.p[s].spd) s = i; } int id[3] = {a, h, s}; const char* L[3] = {T("NAJBLIŻEJ","CLOSEST"), T("NAJWYŻEJ","HIGHEST"), T("NAJSZYBCIEJ","FASTEST")}; RGB C[3] = {AMB, CY, GRN}; int n = cfg.panels, pg = n < 3 ? (t / 4000) % (n == 2 ? 2 : 3) : 0;
   for (int q = 0; q < n; q++) { int k = min(2, pg + q); Plane& p = planes.p[id[k]]; int cx = q * 64 + 32; if (q) plSep(q * 64); text3C(L[k], cx, 3, GRY); plane(cx, 18, p.trk, 1, C[k]); String v = k == 0 ? nf(p.dist, 1) : k == 1 ? nf(p.alt, 0) : String(p.spd); int kk = fitK(v, 2, 60); textC(v, cx, 27, kk, C[k]); text3C(k == 0 ? "KM" : k == 1 ? "M" : "KM/H", cx, 27 + 7 * kk + 3, GRY); text3C(p.cs, cx, 55, WHT); } }
 
 // przelot z banerem
@@ -47,7 +50,7 @@ static void tPlRoute() { if (plNo()) return; Plane& p = planes.p[0]; String r = 
   textC(String((int)lroundf(f * 100)) + "%", W / 2, 43, 1, GRN); text3C(T("TRASY ZA NIM","OF THE WAY DONE"), W / 2, 54, SOFT); }
 
 // ile samolotów dziś
-static void tPlDay() { if (!planes.ok && !planes.today) { noMkt("ADS-B","ADS-B"); return; } if (!planes.today) { eF = true; textC(T("NIEBO PUSTE","SKY IS EMPTY"), W / 2, 28, 1, GRY); return; } int mx = 1; for (int i = 0; i < 24; i++) mx = max(mx, (int)planes.hr[i]); String v = String(planes.today); int cx = 32;
+static void tPlDay() { if (!planes.ok && !planes.today) { noMkt("ADS-B","ADS-B"); return; }  int mx = 1; for (int i = 0; i < 24; i++) mx = max(mx, (int)planes.hr[i]); String v = String(planes.today); int cx = 32;
   if (one()) { textC(v, 32, 4, 3, AMB); text3C(T("SAMOLOTÓW DZIŚ","PLANES TODAY"), 32, 29, GRY); } else { text3C(T("DZIŚ","TODAY"), cx, 7, GRY); textC(v, cx, 18, fitK(v, 3, 60), AMB); text3C(T("SAMOLOTÓW","PLANES"), cx, 45, WHT); text3C(String(T("TERAZ ","NOW ")) + planes.n, cx, 54, GRY); plSep(64); }
   int x0 = one() ? 8 : 68, bw = one() ? 2 : max(2, (W - 72) / 24), h = one() ? 16 : 44, yb = 54; for (int i = 0; i < 24; i++) { int b = planes.hr[i] ? max(1, (int)lroundf((float)planes.hr[i] / mx * h)) : 0, x = x0 + i * bw; rect(x, yb - b, max(1, bw - 1), b, i == now.tm_hour ? AMB : RGB{60,120,180}); px(x, yb, RGB{50,50,60}); } if (!one()) for (int i = 0; i < 24; i += 6) text3(String(i), x0 + i * bw, 57, SOFT); }
 
