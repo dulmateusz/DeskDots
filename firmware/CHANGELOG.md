@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2123.001
+- Kolejność ekranów: przycisk „Ukryj nieaktywne” zostawia tylko ekrany, które teraz się pokazują.
+- Powiadomienia o drzwiach: skrzydło raz się otwiera albo zamyka, bez skakania.
+
 ## 26.002912.2112.001
 - DeskDots jak aplikacja na telefonie: własna ikona i pełny ekran po dodaniu do ekranu początkowego.
 - Logowanie raz na urządzenie: „Nie wylogowuj na tym urządzeniu”, działa też po restarcie i aktualizacji. Zmiana hasła wylogowuje pozostałe urządzenia.

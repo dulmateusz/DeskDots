@@ -431,7 +431,8 @@ static const char* ntPair(const String& k) { static const char* P[][5] = {{"pdoo
 static bool ntSame(const Ntf& a, const Ntf& b) { const char *p = ntPair(a.kind), *q = ntPair(b.kind); return p && p == q && (a.dev == b.dev && a.dev.length() || (!a.dev.length() || !b.dev.length()) && strncmp(p, "mon.", 4) && strcmp(p, "sysn.off")); }   // bez nazwy urządzenia łączymy tylko to, co w domu jest jedno
 String ntDev;   // urządzenie z ostatniego sygnału (ustawia web.cpp przed notifyShow)
 static int ntSec(char c) { int v = c == 'q' ? (int)(X()["ntQ"] | 3) : c == 'i' ? (int)(X()["ntI"] | 15) : (int)(X()["uniDur"] | 0); return constrain(v ? v : (int)cfg.dur, c == 'q' ? 1 : 3, 120); }   // zwykłe: 0 = tyle, ile ekran
-static void ntStart(const Ntf& n) { nCur = n; nUntil = millis() + ntSec(n.cls) * 1000UL; }
+static uint32_t nAt = 0;   // kiedy pojawił się komunikat (animacje)
+static void ntStart(const Ntf& n) { nCur = n; nAt = millis(); nUntil = millis() + ntSec(n.cls) * 1000UL; }
 static void ntDrop(int i) { for (nQn--; i < nQn; i++) nQ[i] = nQ[i + 1]; }
 String ntName() { return millis() < nUntil ? nCur.title : String(""); }
 bool ntForce = false;   // „Pokaż” w panelu – także gdy rodzaj jest wyłączony albo trwa cisza
@@ -459,6 +460,12 @@ void notifyShow(const String& title, const String& text) { notifyShow(title, tex
 #include "nt_ikony.h"
 #include "nt_kinds.h"   // rodzaj → grafika, z listy w panelu (tools/miniatury.py)
 static const NtIk* ntIk(const String& k) { for (const NtIk& q : NTIK) if (k == q.k) return &q; return nullptr; }
+// drzwi: skrzydło na zawiasie po lewej; p = 0 zamknięte, 1 otwarte. Framuga stoi w miejscu, rusza się tylko skrzydło
+static void doorArt(int cx, int cy, int fw, int fh, const String& k, RGB c, float p) { const RGB L{255,225,150}; int x0 = cx - fw / 2, y0 = cy - fh / 2, b = fw > 20 ? 3 : 2; float a = p * 1.22f; int lw = max(2, (int)lroundf(fw * cosf(a))); float dip = fh * .13f * sinf(a);
+  rect(x0 - b, y0 - b, fw + 2 * b, b, GRY); rect(x0 - b, y0, b, fh, GRY); rect(x0 + fw, y0, b, fh, GRY); if (p > .01f) rect(x0, y0, fw, fh, L);
+  RGB m = mixc(c, BLK, .22f + .2f * sinf(a)); for (int i = 0; i < lw; i++) { int d = lroundf(dip * i / max(1, lw - 1)); rect(x0 + i, y0 + d, 1, fh - 2 * d, i == lw - 1 && p > .01f ? mixc(c, WHT, .35f) : m); }
+  int hs = fw > 20 ? 4 : 2; if (lw > hs + 3) rect(x0 + lw - hs - (fw > 20 ? 4 : 2), cy - hs / 2, max(1, (int)lroundf(hs * cosf(a) + .3f)), hs, k == "doorc" ? WHT : RGB{40,26,14}); }
+static float doorP(const String& k) { if (k == "doorl") return 1; float q = constrain(((int32_t)(millis() - nAt) - 250) / 900.0f, 0.0f, 1.0f); q = q * q * (3 - 2 * q); return k == "doorc" ? 1 - q : q; }   // jedno spokojne otwarcie albo zamknięcie
 static String ntKey(const String& k) { if (k.endsWith(".back")) return "ok"; String id = k.substring(k.indexOf('.') + 1); for (const auto& q : NTK) if (k == q[0]) return q[1]; for (const auto& q : NTK) if (id == q[1]) return id; return id == "ring" ? "bell" : id == "power" ? "coal" : "bell"; }
 static RGB ntCol(const String& k) { if (const NtIk* q = ntIk(k)) return RGB{q->r, q->g, q->b}; static const struct { const char* k; RGB c; } C[] = {{"co2",RED},{"window",CY},{"leak",RED},{"coal",RED},{"noise",AMB},{"storm",YEL},{"plant",GRN},{"water",CY},{"wash",GRN},{"trash",AMB},{"desk",AMB},{"upd",CY},{"wifi",GRN},{"wifioff",RED},{"clock",AMB},{"sensor",AMB},{"denied",RED},{"entry",GRN},{"parcel",{230,160,70}},{"door",{255,150,60}},{"doorc",GRN},{"doorl",RED},{"bell",AMB},{"person",CY},{"car",{120,170,255}},{"pkg",{230,160,70}},{"home",GRN},{"wan",RED},{"dev",{200,140,255}},{"ap",RED},{"slow",AMB},{"ok",GRN}};
   for (auto& q : C) if (k == q.k) return q.c; return AMB; }
@@ -484,9 +491,7 @@ static void ntIcon(const String& k, int cx, int cy, RGB c, bool big) {
   else if (is("denied")) { ring(cx, cy, 11, c); ring(cx, cy, 10, c); line(cx - 6, cy - 6, cx + 6, cy + 6, c, 2); line(cx + 6, cy - 6, cx - 6, cy + 6, c, 2); }
   else if (is("entry")) { rect(cx - 8, cy - 12, 16, 24, RGB{90,70,50}); disc(cx + 4, cy, 1, YEL); rect(cx + 10, cy - 4, 4, 8, c); }
   else if (is("parcel") || is("pkg")) { rect(cx - R(11), cy - R(7), R(22), R(17), c); rect(cx - R(2), cy - R(7), R(4), R(17), mixc(c, WHT, .5f)); rect(cx - R(11), cy - R(7), R(22), 2, mixc(c, BLK, .3f)); }
-  else if (k.startsWith("door")) { const RGB L{255,225,150}; int fw = R(16), fh = R(26), x0 = cx - fw / 2, y0 = cy - fh / 2; rect(x0 - 2, y0 - 2, fw + 4, 2, GRY); rect(x0 - 2, y0, 2, fh, GRY); rect(x0 + fw, y0, 2, fh, GRY);
-    if (is("doorc")) { rect(x0, y0, fw, fh, mixc(c, BLK, .25f)); disc(x0 + fw - 4, cy, 1, WHT); } else { int g = lroundf(fw * .45f), lw = lroundf(fw * .55f); rect(x0, y0, fw, fh, RGB{120,100,60}); rect(x0 + g, y0, fw - g, fh, L);
-      for (int i = 0; i < lw; i++) { int d = lroundf(i * .45f); rect(x0 - lroundf(lw * .35f) + i, y0 + d, 1, fh - 2 * d, i == lw - 1 ? mixc(c, WHT, .4f) : c); } disc(x0 + lroundf(lw * .4f), cy, 1, BLK); for (int j = 0; j < 5; j++) rect(x0 + fw + 3, cy + fh / 2 - 1 - j, 6 - j, 1, mixc(L, BLK, j / 5.0f)); } }
+  else if (k.startsWith("door")) doorArt(cx, cy, R(16), R(26), k, c, is("doorc") ? 0 : 1);
   else if (is("person")) { disc(cx, cy - R(9), R(5), c); for (int j = 0; j < R(12); j++) { int w = lroundf((5 + j * .6f) * s); rect(cx - w, cy - R(2) + j, 2 * w + 1, 1, c); } }
   else if (is("car")) { rect(cx - R(13), cy - 1, R(26), R(8), c); for (int j = 0; j < R(6); j++) rect(cx - R(8) + j / 2, cy - 1 - j, R(16) - j, 1, c); for (int q : {-1, 1}) disc(cx + q * R(7), cy + R(8), R(3), RGB{40,40,48}); rect(cx - R(6), cy - R(5), R(5), R(3), BLK); rect(cx + 1, cy - R(5), R(5), R(3), BLK); }
   else if (is("home")) houseB(cx, cy + R(12));
@@ -505,14 +510,14 @@ static void nAlert() {
   String key = ntKey(nCur.kind); { int ns = nsIdx(key); if (ns >= 0) { nsDraw(ns, nCur.imp); return; } int nm = nmIdx(key); if (nm >= 0) { nmDraw(nm, nCur.imp); return; } int sq = syIdx(key); if (sq >= 0) { syDraw(sq, nCur.title, nCur.text, nCur.imp); return; } } RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = bl5();
   if (nCur.imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
   RGB ic = nCur.imp && !on ? mixc(c, BLK, .5f) : c; String src = nCur.src.length() ? nCur.src : String("DESKDOTS"), tm = pad2(now.tm_hour) + ":" + pad2(now.tm_min);
-  if (one()) { ntIcon(key, 32, key == "bell" ? 16 : 13, ic, false); int h = wrap2(nCur.title, 32, 28, 1, c, 62); int y = min(48, 31 + h); if (tw(nCur.text, 1) <= 62) textC(nCur.text, 32, y, 1, WHT); else text3C(nCur.text, 32, y + 1, WHT); text3C(tm, 32, 58, GRY); return; }
+  bool dr = key.startsWith("door"); if (one()) { if (dr) doorArt(32, 14, 15, 22, key, c, doorP(key)); else ntIcon(key, 32, key == "bell" ? 16 : 13, ic, false); int h = wrap2(nCur.title, 32, 28, 1, c, 62); int y = min(48, 31 + h); if (tw(nCur.text, 1) <= 62) textC(nCur.text, 32, y, 1, WHT); else text3C(nCur.text, 32, y + 1, WHT); text3C(tm, 32, 58, GRY); return; }
   if (W > 128) {   // ten sam układ co powiadomienia z czujników: tło w kolorze zdarzenia, duża ikona, treść od lewej, na dole pasek czasu
-    for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); static String nk; static RGB nc; nk = key; nc = ic; iconBig([](int x, int y) { ntIcon(nk, x, y, nc, true); }, 32 + lroundf(sinf(t / 500.0f)), 56, 56, 31);
+    for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); static String nk; static RGB nc; nk = key; nc = ic; if (dr) doorArt(32, 32, 34, 52, key, c, doorP(key)); else iconBig([](int x, int y) { ntIcon(nk, x, y, nc, true); }, 32 + lroundf(sinf(t / 500.0f)), 56, 56, 31);
     int x0 = 62, w = W - x0 - 5; String a = nCur.title, b = ""; int k = 2; if (tw(a, 2) > w) { int bs = -1, bw = 9999; for (int i = 1; i < (int)a.length() - 1; i++) if (a[i] == ' ') { int m = max(tw(a.substring(0, i), 2), tw(a.substring(i + 1), 2)); if (m < bw) { bw = m; bs = i; } } if (bs > 0 && bw <= w) { b = a.substring(bs + 1); a = a.substring(0, bs); } else k = 1; }
     int y = b.length() ? 2 : k == 2 ? 9 : 12; if (k == 2) text(a, x0, y, 2, c); else textL(a, w, x0, y, c); if (b.length()) { y += 15; text(b, x0, y, 2, c); } y += 7 * k + (b.length() ? 7 : 8); textL(nCur.text, w, x0, y, WHT);
     if (nCur.cls == 'q') { text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }   // szybkie: bez paska czasu
     uint32_t tot = ntSec(nCur.cls) * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
-  ntIcon(key, 32, 30, ic, true); int cc = RF(), w = rwF(), h; if (W > 128 && tw(nCur.title, 3) <= w) { textC(nCur.title, cc, 4, 3, c); h = 21; } else if (tw(nCur.title, 2) <= w) { textC(nCur.title, cc, 5, 2, c); h = 14; } else h = wrap2(nCur.title, cc, 3, W > 128 ? 2 : 1, c, w);
+  if (dr) doorArt(32, 32, 34, 52, key, c, doorP(key)); else ntIcon(key, 32, 30, ic, true); int cc = RF(), w = rwF(), h; if (W > 128 && tw(nCur.title, 3) <= w) { textC(nCur.title, cc, 4, 3, c); h = 21; } else if (tw(nCur.title, 2) <= w) { textC(nCur.title, cc, 5, 2, c); h = 14; } else h = wrap2(nCur.title, cc, 3, W > 128 ? 2 : 1, c, w);
   int y = min(46, max(30, h + 10)); if (tw(nCur.text, 1) <= w) textC(nCur.text, cc, y, 1, WHT); else text3C(nCur.text, cc, y + 1, WHT); text3C(W > 128 ? src + " · " + tm : tm, cc, 56, GRY);
 }
 // powiadomienia z czujników i systemu (raz na 30 min dla tego samego rodzaju)

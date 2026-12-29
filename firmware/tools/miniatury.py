@@ -25,7 +25,10 @@ for n in (1, 2, 3):
         c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(c[next(j for j in range(K) if v[j] >= max(v) * .985)])
     for b, k in enumerate(BOOT): out.append(frames(["=" + json.dumps(dict(boot=k))] + [("s_boot", n, 90000 + j * 400) for j in range({'plain': 3, 'fade': 8}.get(k, 5))])[-1])
     sheet(out, n, f"th{n}.webp")
-    q = [("!" + json.dumps(dict(kind=k, title=t, text=a, src=s), ensure_ascii=False), n, 10000000 + i * 20000) for i, (k, g, t, a, s) in enumerate(nt)]; F = frames(q); assert len(F) == len(q); sheet(F, n, f"nt{n}.webp")
+    q = [("!" + json.dumps(dict(kind=k, title=t, text=a, src=s), ensure_ascii=False), n, 10000000 + i * 20000) for i, (k, g, t, a, s) in enumerate(nt)]; F = frames(q); assert len(F) == len(q)
+    for i, x in enumerate(nt):   # drzwi: miniatura po zakończonym ruchu skrzydła
+        if x[1].startswith("door"): F[i] = frames([q[i], ("n_alert", n, q[i][2] + 1600)])[-1]
+    sheet(F, n, f"nt{n}.webp")
 # kafelki dashboardów do edytora: 12 w rzędzie, komórka 62×95 (duży 62×64, pod nim mały 62×31)
 i = idx.index("const DWL=[") + 10; dwl = idx[i:idx.index("\nconst DWF=", i)].rstrip().rstrip(";")
 tk = json.loads(subprocess.run(["node", "-e", "console.log(JSON.stringify((" + dwl + ").flatMap(g=>g[2].map(x=>x[0]))))"], capture_output=True, text=True, check=True).stdout)
