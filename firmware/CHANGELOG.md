@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1436.001
+- „Długość dnia” zawsze pokazuje nazwę miejsca.
+
 ## 26.002912.1427.001
 - Czas powiadomienia ustawiany co sekundę, od 3 do 30 s jak ekrany. Domyślnie tyle samo co ekran, przycisk „Jak ekrany” wraca do tego.
 
