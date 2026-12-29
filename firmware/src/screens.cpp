@@ -25,7 +25,7 @@ static const char* MS_PL[] = {"STY","LUT","MAR","KWI","MAJ","CZE","LIP","SIĘ","
 static const char* MS_EN[] = {"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};
 static bool en() { return cfg.lang == "en"; }
 static void mYt(); static void mYtV(); static void mGoal(); static void sUpd1(); static void sUpd2(); static void sUpd3(); static void sUpd4(); static void sUpd5(); static void sUpd6(); static void sUpd7(); static void sUpd8();
-static JsonDocument& X(); static long dayNum(int y, int m, int d); static bool isHandl(long dn); static void binI(int x, int y, int w, int h, RGB c);
+static void binS(int x, int y, int w, int h, RGB c); static RGB trTc(const char* id); static void trNames(const char* const* f, int n, int w, int x, int y); static JsonDocument& X(); static long dayNum(int y, int m, int d); static bool isHandl(long dn); static void binI(int x, int y, int w, int h, RGB c);
 static String DN(int i) { return en() ? DN_EN[i] : DN_PL[i]; }
 static String DS(int i) { return en() ? DS_EN[i] : DS_PL[i]; }
 static String MN(int i) { return en() ? MN_EN[i] : MN_PL[i]; }
@@ -543,8 +543,8 @@ static void cKid() {
 
 // ---------- wywóz śmieci: frakcje w kolorach pojemników ----------
 struct Frac { const char* id; const char* pl; const char* en; RGB c; };
-static const Frac FR[] = {{"pap","PAPIER","PAPER",{40,110,235}},{"plas","TWORZYWA","PLASTIC",{245,205,0}},{"szk","SZKŁO","GLASS",{40,175,70}},{"zm","ZMIESZANE","MIXED",{140,140,146}},
-  {"bio","BIO","BIO",{160,95,40}},{"bioz","BIO ZIELONE","GARDEN",{120,150,50}},{"gab","GABARYTY","BULKY",{150,105,210}},{"pop","POPIÓŁ","ASH",{220,60,150}}};
+static const Frac FR[] = {{"pap","PAPIER","PAPER",{40,110,255}},{"plas","TWORZYWA","PLASTIC",{255,210,0}},{"szk","SZKŁO","GLASS",{0,190,70}},{"zm","ZMIESZANE","MIXED",{150,150,156}},
+  {"bio","BIO","BIO",{225,95,0}},{"bioz","BIO ZIELONE","GARDEN",{130,78,48}},{"gab","GABARYTY","BULKY",{145,95,230}},{"pop","POPIÓŁ","ASH",{240,30,140}}};   // jak w legendzie wyrzucamto.pl, dopasowane do LED
 static const Frac& frac(const char* id) { for (auto& f : FR) if (id && !strcmp(id, f.id)) return f; return FR[3]; }
 struct Pick { long dn; uint8_t n; const char* f[4]; };
 static int trashUpcoming(Pick* P, int maxN, int loc = -1) {   // loc -1 = wszystkie adresy
@@ -566,31 +566,36 @@ struct TrV { Pick P[16]; int n = 0, NL = 1, loc = 0; String LN; };
 static bool trView(TrV& v, int maxN) { static int nl = 1; static uint32_t at = 0; if (!at || t - at > 10000) { nl = max(1, trashLocCount()); at = t; } v.NL = nl; v.loc = (t / 8000) % nl; if (nl > 1) v.LN = trashLocName(v.loc);
   v.n = trashUpcoming(v.P, maxN, nl > 1 ? v.loc : -1); if (!v.n) { eF = true; textC(T("USTAW ODBIORY","SET COLLECTIONS"), W / 2, 22, 1, GRY); text3C(T("W PANELU","IN THE PANEL"), W / 2, 36, SOFT); return false; } return true; }
 static String trNm(const char* id) { return en() ? frac(id).en : frac(id).pl; }
+static RGB trTc(const char* id) { return mixc(frac(id).c, WHT, !strcmp(id, "bioz") ? .4f : .2f); }   // napis: jaśniejszy, żeby był czytelny
+static void binS(int x, int y, int w, int h, RGB c) { rect(x + w / 2 - (w > 6), y - 1, w > 6 ? 3 : 1, 1, c); rect(x, y, w, 2, c); rect(x, y + 3, w, h - 3, c); }   // wąski kosz, gdy stoi ich kilka obok siebie
+static void trNames(const char* const* f, int n, int w, int x, int y) { String s[8]; RGB c[8]; n = min(n, 8); for (int i = 0; i < n; i++) { s[i] = trNm(f[i]); c[i] = trTc(f[i]); } textM(s, c, n, w, x, y); }
+static void binsC(const char* const* f, int n, int cx, int y, int w, int h, float dim = 0) { int g = n > 1 ? (w > 30 ? 4 : 2) : 0, b = (w - g * (n - 1)) / n, x = cx - (b * n + g * (n - 1)) / 2; for (int i = 0; i < n; i++) { RGB c = dim > 0 ? mixc(frac(f[i]).c, BLK, dim) : frac(f[i]).c; if (b > 9) binI(x + i * (b + g) + 1, y, b - 2, h, c); else binS(x + i * (b + g), y, b, h, c); } }
 static void trPages(const TrV& v, int cx, int y) { if (v.NL > 1) for (int k = 0; k < v.NL; k++) rect(cx - v.NL * 3 + k * 6, y, 3, 2, k == v.loc ? WHT : DIM); }
-static void hTrash() {   // kosz w kolorze frakcji + dwa następne odbiory
-  TrV v; if (!trView(v, 3)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c, c0 = u.dn - today() <= 1 && !blink() ? mixc(c, BLK, .3f) : c; String nm = trNm(u.f[fi]);
-  if (one()) { if (v.NL > 1) { text3C(v.LN, 32, 0, SOFT); binI(23, 8, 18, 24, c0); } else binI(22, 6, 20, 26, c0); textC(trWhen(u.dn), 32, 37, 1, GRY); textC(nm, 32, 48, fitK(nm, 1, 62), c);
+static void hTrash() {   // kosze w kolorach frakcji + następne odbiory; dwie frakcje = dwa kosze i dwa napisy
+  TrV v; if (!trView(v, 3)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; float dm = u.dn - today() <= 1 && !blink() ? .3f : 0; String nm = trNm(u.f[fi]);
+  if (one()) { if (v.NL > 1) text3C(v.LN, 32, 0, SOFT); binsC(u.f, u.n, 32, v.NL > 1 ? 8 : 6, u.n > 1 ? 44 : 22, v.NL > 1 ? 24 : 26, dm); textC(trWhen(u.dn), 32, 36, 1, GRY);
+    if (u.n == 2) { for (int i = 0; i < 2; i++) text3C(trNm(u.f[i]), 32, 47 + i * 8, trTc(u.f[i])); return; } textC(nm, 32, 48, fitK(nm, 1, 62), trTc(u.f[fi]));
     for (int i = 0; i < u.n && u.n > 1; i++) rect(32 - u.n * 3 + i * 6, 59, 4, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); return; }
-  binI(21, v.NL > 1 ? 16 : 14, 22, 36, c0); if (v.NL > 1) { text3CW(v.LN, 59, 32, 4, GRY); trPages(v, 32, 58); }
-  int x = 70, w = W - x - 4, k = fitK(nm, 2, w); text(trWhen(u.dn), x, 4, 1, u.dn - today() <= 1 ? WHT : GRY); text(nm, x, k == 2 ? 15 : 18, k, c);
-  for (int i = 0; i < u.n && u.n > 1; i++) rect(x + i * 8, 32, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f));
-  for (int q = 1; q < v.n; q++) { int y = 27 + q * 12, xx = x; for (int j = 0; j < v.P[q].n; j++, xx += 5) rect(xx, y, 4, 7, frac(v.P[q].f[j]).c); String s2 = trWhen(v.P[q].dn), full = s2; for (int j = 0; j < v.P[q].n; j++) full += (j ? "+" : " ") + trNm(v.P[q].f[j]);
-    xx += 3; if (tw(full, 1) <= W - xx - 2) text(full, xx, y, 1, WHT); else if (tw3(full) <= W - xx - 2) text3(full, xx, y + 1, WHT); else text3(s2, xx, y + 1, WHT); } }
+  binsC(u.f, u.n, 32, v.NL > 1 ? 16 : 14, u.n > 1 ? 50 : 24, 36, dm); if (v.NL > 1) { text3CW(v.LN, 59, 32, 4, GRY); trPages(v, 32, 58); }
+  int x = 70, w = W - x - 4; bool two = u.n == 2; text(trWhen(u.dn), x, 3, 1, u.dn - today() <= 1 ? WHT : GRY);
+  if (two) for (int i = 0; i < 2; i++) { String a = trNm(u.f[i]); int k = fitK(a, 2, w); text(a, x, 14 + i * 17 + (k < 2 ? 4 : 0), k, trTc(u.f[i])); }
+  else { int k = fitK(nm, 2, w); text(nm, x, k == 2 ? 15 : 18, k, trTc(u.f[fi])); for (int i = 0; i < u.n && u.n > 1; i++) rect(x + i * 8, 32, 6, 2, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); }
+  for (int q = 1; q < v.n; q++) { int y = 27 + q * 12 + (two ? 12 : 0); if (y > 56) break; Pick& p = v.P[q]; String s2 = trWhen(p.dn); text3(s2, x, y + 1, GRY); int xx = x + tw3(s2) + 5; trNames(p.f, p.n, W - xx - 2, xx, y); } }
 static void hTrash2() {   // duży napis w kolorowej ramce
   TrV v; if (!trView(v, 1)) return; Pick& u = v.P[0]; int fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c; String nm = trNm(u.f[fi]); bool soon = u.dn - today() <= 1; RGB b = soon && !blink() ? mixc(c, BLK, .6f) : c;
   rect(0, 0, W, 2, b); rect(0, 62, W, 2, b); rect(0, 0, 2, 64, b); rect(W - 2, 0, 2, 64, b); textC((soon ? String(T("WYSTAW ","PUT OUT ")) : String("")) + trWhen(u.dn), W / 2, 7, 1, soon ? WHT : GRY); int k = fitK(nm, 4, W - 12); textC(nm, W / 2, 32 - 7 * k / 2 + 2, k, c);
   if (v.NL > 1) text3C(v.LN, W / 2, 54, SOFT); else for (int i = 0; i < u.n && u.n > 1; i++) rect(W / 2 - u.n * 5 + i * 10, 55, 8, 3, i == fi ? frac(u.f[i]).c : mixc(frac(u.f[i]).c, BLK, .6f)); }
 static void hTrash3() {   // lista najbliższych odbiorów
   TrV v; if (!trView(v, 4)) return; int y0 = v.NL > 1 ? 10 : 3, rh = (64 - y0) / 4; if (v.NL > 1) { text3C(v.LN, W / 2, 1, GRY); }
-  for (int q = 0; q < v.n; q++) { Pick& u = v.P[q]; int y = y0 + q * rh + (rh - 7) / 2, fi = (t / 2000) % u.n; RGB c = frac(u.f[fi]).c; long d = u.dn - today(); String nm = trNm(u.f[fi]), dd = d == 0 ? String(T("DZIŚ","TODAY")) : d == 1 ? String(T("JUTRO","TOMOR.")) : String((int)d) + T(" DNI"," DAYS");
-    if (one()) { rect(1, y, 3, 7, c); text3L(nm, 35, 6, y + 1, WHT); String s = d < 2 ? dd.substring(0, 4) : String((int)d) + "D"; text3(s, 63 - tw3(s), y + 1, d < 2 ? AMB : GRY); continue; }
-    rect(4, y, 6, 7, c); if (W > 128) { text(nm, 15, y, 1, c); String w = trWhen(u.dn); if (d > 1) text3(w, W - 50 - tw3(w), y + 1, GRY); text(dd, W - 4 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT); } else { if (tw(nm, 1) <= 68) text(nm, 14, y, 1, c); else text3(nm, 14, y + 1, c); text(dd, W - 3 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT); }
+  for (int q = 0; q < v.n; q++) { Pick& u = v.P[q]; int y = y0 + q * rh + (rh - 7) / 2; long d = u.dn - today(); String dd = d == 0 ? String(T("DZIŚ","TODAY")) : d == 1 ? String(T("JUTRO","TOMOR.")) : String((int)d) + T(" DNI"," DAYS");
+    if (one()) { for (int k = 0; k < u.n; k++) rect(1, y + k * 7 / u.n, 3, (k + 1) * 7 / u.n - k * 7 / u.n, frac(u.f[k]).c); trNames(u.f, u.n, 38, 6, y); String s = d < 2 ? dd.substring(0, 4) : String((int)d) + "D"; text3(s, 63 - tw3(s), y + 1, d < 2 ? AMB : GRY); continue; }
+    int bx = 3 + max(11, u.n * 6 + 2); if (u.n > 1) for (int k = 0; k < u.n; k++) binS(4 + k * 6, y, 5, 8, frac(u.f[k]).c); else rect(4, y, 6, 7, frac(u.f[0]).c); int rx = W - 3 - tw(dd, 1); if (W > 128 && d > 1) { String wn = trWhen(u.dn); rx = W - 50 - tw3(wn); text3(wn, rx, y + 1, GRY); } trNames(u.f, u.n, rx - bx - 4, bx, y); text(dd, W - 3 - tw(dd, 1), y, 1, d < 2 ? AMB : WHT);
     if (q) for (int x = 4; x < W - 4; x += 3) px(x, y0 + q * rh - 1, DIM); } }
 static void hTrash4() {   // tydzień: kolorowe kosze przy dniach
   TrV v; if (!trView(v, 8)) return; int cw = W / 7, x0 = (W - cw * 7) / 2; long td = today(); if (v.NL > 1 && !one()) text3C(v.LN, W / 2, 58, SOFT);
   for (int i = 0; i < 7; i++) { int y, m, d, wd; dateOf(td + i, y, m, d, wd); int cx = x0 + i * cw + cw / 2; Pick* p = nullptr; for (int q = 0; q < v.n; q++) if (v.P[q].dn == td + i) p = &v.P[q];
     text3C(DS(wd), cx, 3, i == 0 ? AMB : wd == 0 ? RED : GRY); if (one()) text3C(String(d), cx, 11, p ? WHT : SOFT); else textC(String(d), cx, 11, 1, p ? WHT : SOFT);
-    if (p) { RGB c = frac(p->f[(t / 1500) % p->n]).c; if (one()) { rect(cx - 3, 24, 7, 2, c); rect(cx - 2, 27, 5, 12, c); } else { int bw = min(16, cw - 4); binI(cx - bw / 2, 25, bw, 24, c); } for (int q = 0; q < p->n && p->n > 1; q++) rect(cx - p->n * 2 + q * 4, 53, 3, 2, frac(p->f[q]).c); }
+    if (p) { if (one()) for (int k = 0, bw = p->n > 1 ? 3 : 5, st = p->n > 2 ? 2 : 4; k < p->n; k++) binS(cx - ((p->n - 1) * st + bw) / 2 + k * st, 25, p->n > 2 ? 2 : bw, 14, frac(p->f[k]).c); else binsC(p->f, p->n, cx, 25, p->n > 1 ? cw - 3 : min(18, cw - 2), 24); }
     else rect(cx - 2, one() ? 32 : 37, 4, 1, DIM); if (i) for (int yy = 2; yy < 56; yy += 3) px(x0 + i * cw, yy, DIM); }
   if (one()) { Pick& u = v.P[0]; String nm = trNm(u.f[(t / 2000) % u.n]); text3C(trWhen(u.dn), 32, 47, GRY); text3C(nm, 32, 56, frac(u.f[(t / 2000) % u.n]).c); } }
 

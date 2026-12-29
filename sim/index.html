@@ -248,7 +248,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 28px}
   </div>
 </section>
 </details>
-<footer class="wrap">DeskDots by mowmimejt · v 26.002912.0158.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
+<footer class="wrap">DeskDots by mowmimejt · v 26.002912.0224.001 · Symulacja – dane na ekranach są przykładowe. Moduł garażowy bazuje na GaragePilot.</footer>
 
 <script>
 {
@@ -699,7 +699,7 @@ const SCR={
 /* ---------- więcej pomysłów ---------- */
 function bin(x,y,w,h,c){rect(x-1,y,w+2,2,c);rect(x+Math.floor(w/2)-2,y-2,5,2,c);rect(x+1,y+3,w-2,h-3,c);for(let i=x+4;i<x+w-3;i+=4)rect(i,y+6,1,h-9,mix(c,K,.45))}
 /* wywóz śmieci: kolory frakcji jak na pojemnikach; dwie frakcje jednego dnia zmieniają się co 2 s */
-const FR={pap:['PAPIER','PAPER',[40,110,235]],plas:['TWORZYWA','PLASTIC',[245,205,0]],szk:['SZKŁO','GLASS',[40,175,70]],zm:['ZMIESZANE','MIXED',[140,140,146]],bio:['BIO','BIO',[160,95,40]],bioz:['BIO ZIELONE','GARDEN',[120,150,50]],gab:['GABARYTY','BULKY',[150,105,210]],pop:['POPIÓŁ','ASH',[220,60,150]]};
+const FR={pap:['PAPIER','PAPER',[40,110,255]],plas:['TWORZYWA','PLASTIC',[255,210,0]],szk:['SZKŁO','GLASS',[0,190,70]],zm:['ZMIESZANE','MIXED',[150,150,156]],bio:['BIO','BIO',[225,95,0]],bioz:['BIO ZIELONE','GARDEN',[130,78,48]],gab:['GABARYTY','BULKY',[145,95,230]],pop:['POPIÓŁ','ASH',[240,30,140]]};
 S.trash=[{f:'plas',d:1,e:2,s:''},{f:'pap',d:3,e:4,s:''},{f:'bio',d:1,e:1},{f:'zm',d:4,e:2}];S.trashDates=[];
 function trashUpcoming(n,loc=0){const t0=today0(),m=new Map(),add=(dt,f)=>{const k=dt.toISOString().slice(0,10);if(!m.has(k))m.set(k,{dt,f:[]});const e=m.get(k);if(!e.f.includes(f))e.f.push(f)};
   if(loc==0)S.trash.forEach(r=>{let d=new Date(t0);d.setDate(d.getDate()+((r.d+1)%7-d.getDay()+7)%7);if(r.e>1&&r.s){const s0=new Date(r.s);while(Math.round((d-s0)/864e5/7)%r.e)d.setDate(d.getDate()+7)}for(let i=0;i<4;i++){add(new Date(d),r.f);d.setDate(d.getDate()+7*r.e)}});
@@ -707,22 +707,27 @@ function trashUpcoming(n,loc=0){const t0=today0(),m=new Map(),add=(dt,f)=>{const
   return [...m.values()].sort((a,b)=>a.dt-b.dt).slice(0,n)}
 function trWhen(dt){const n=dayDiff(today0(),dt);return n==0?L('DZIŚ'):n==1?L('JUTRO'):DS[dt.getDay()]+' '+pad(dt.getDate())+'.'+pad(dt.getMonth()+1)}
 const trNm=f=>(FR[f]||FR.zm)[S.lang=='en'?1:0],trC=f=>(FR[f]||FR.zm)[2];
+const trT=f=>mix(trC(f),WHT,f=='bioz'?.4:.2);   // napis jaśniejszy, żeby był czytelny
+function binS(x,y,w,h,c){rect(x+(w>>1)-(w>6?1:0),y-1,w>6?3:1,1,c);rect(x,y,w,2,c);rect(x,y+3,w,h-3,c)}
+function trNames(F,w,x,y){const N=F.map(trNm),a=N.reduce((p,n,i)=>p+tw(n,1)+(i?9:0),0);if(a<=w){N.forEach((n,i)=>{if(i)text3('+',x-6,y+1,GRY);text(n,x,y,1,trT(F[i]));x+=tw(n,1)+9});return}
+  const e=x+w;N.forEach((n,i)=>{let s=n;while(s.length&&x+tw3(s)>e)s=s.slice(0,-1);if(!s)return;if(i)text3('+',x-5,y+1,GRY);text3(s,x,y+1,trT(F[i]));x+=tw3(n)+7})}
+function binsC(F,cx,y,w,h,dim=0){const n=F.length,g=n>1?(w>30?4:2):0,b=Math.floor((w-g*(n-1))/n),x=cx-((b*n+g*(n-1))>>1);F.forEach((f,i)=>{const c=dim?mix(trC(f),K,dim):trC(f);b>9?bin(x+i*(b+g)+1,y,b-2,h,c):binS(x+i*(b+g),y,b,h,c)})}
 function trView(n){const NL=Math.max((S.trashLocs||[]).length,1+Math.max(0,...S.trashDates.map(x=>x[2]||0))),loc=Math.floor(t/8000)%NL,U=trashUpcoming(n,loc);if(!U.length){textC(L('BRAK'),W/2,28,1,GRY);return null}return{NL,loc,LN:NL>1?((S.trashLocs||[])[loc]||''):'',U,d:u=>dayDiff(today0(),u.dt)}}
 const trPages=(v,cx,y)=>{if(v.NL>1)for(let k=0;k<v.NL;k++)rect(cx-v.NL*3+k*6,y,3,2,k==v.loc?WHT:DIM)};
-function sTrash(){const v=trView(3);if(!v)return;const u=v.U[0],n=u.f.length,fi=Math.floor(t/2000)%n,c=trC(u.f[fi]),soon=v.d(u)<=1,c0=soon&&!blink()?mix(c,K,.3):c,nm=trNm(u.f[fi]);
-  if(one()){if(v.NL>1){text3C(v.LN,32,0,SOFT);bin(23,8,18,24,c0)}else bin(22,6,20,26,c0);textC(trWhen(u.dt),32,37,1,GRY);textF(nm,32,48,1,c,62);if(n>1)u.f.forEach((f,i)=>rect(32-n*3+i*6,59,4,3,i==fi?trC(f):mix(trC(f),K,.6)));return}
-  bin(21,v.NL>1?16:14,22,36,c0);if(v.NL>1){text3C(v.LN.slice(0,15),32,4,GRY);trPages(v,32,58)}const x=70,w=W-x-4,k=fitK(nm,2,w);text(trWhen(u.dt),x,4,1,soon?WHT:GRY);text(nm,x,k==2?15:18,k,c);
-  if(n>1)u.f.forEach((f,i)=>rect(x+i*8,32,6,2,i==fi?trC(f):mix(trC(f),K,.6)));
-  v.U.slice(1).forEach((p,i)=>{const y=39+i*12;let xx=x;p.f.forEach(f=>{rect(xx,y,4,7,trC(f));xx+=5});xx+=3;const s2=trWhen(p.dt),full=s2+' '+p.f.map(trNm).join('+');if(tw(full,1)<=W-xx-2)text(full,xx,y,1,WHT);else text3(tw3(full)<=W-xx-2?full:s2,xx,y+1,WHT)})}
+function sTrash(){const v=trView(3);if(!v)return;const u=v.U[0],n=u.f.length,fi=Math.floor(t/2000)%n,soon=v.d(u)<=1,dm=soon&&!blink()?.3:0,nm=trNm(u.f[fi]),dots=(x,y,st,w,h)=>u.f.forEach((f,i)=>rect(x+i*st,y,w,h,i==fi?trC(f):mix(trC(f),K,.6)));
+  if(one()){if(v.NL>1)text3C(v.LN,32,0,SOFT);binsC(u.f,32,v.NL>1?8:6,n>1?44:22,v.NL>1?24:26,dm);textC(trWhen(u.dt),32,36,1,GRY);if(n==2){u.f.forEach((f,i)=>text3C(trNm(f),32,47+i*8,trT(f)));return}textF(nm,32,48,1,trT(u.f[fi]),62);if(n>1)dots(32-n*3,59,6,4,3);return}
+  binsC(u.f,32,v.NL>1?16:14,n>1?50:24,36,dm);if(v.NL>1){text3C(v.LN.slice(0,15),32,4,GRY);trPages(v,32,58)}const x=70,w=W-x-4,two=n==2;text(trWhen(u.dt),x,3,1,soon?WHT:GRY);
+  if(two)u.f.forEach((f,i)=>{const a=trNm(f),k=fitK(a,2,w);text(a,x,14+i*17+(k<2?4:0),k,trT(f))});else{const k=fitK(nm,2,w);text(nm,x,k==2?15:18,k,trT(u.f[fi]));if(n>1)dots(x,32,8,6,2)}
+  v.U.slice(1).forEach((p,i)=>{const y=39+i*12+(two?12:0);if(y>56)return;const s2=trWhen(p.dt),xx=x+tw3(s2)+5;text3(s2,x,y+1,GRY);trNames(p.f,W-xx-2,xx,y)})}
 function hTrash2(){const v=trView(1);if(!v)return;const u=v.U[0],n=u.f.length,fi=Math.floor(t/2000)%n,c=trC(u.f[fi]),nm=trNm(u.f[fi]),soon=v.d(u)<=1,b=soon&&!blink()?mix(c,K,.6):c;rect(0,0,W,2,b);rect(0,62,W,2,b);rect(0,0,2,64,b);rect(W-2,0,2,64,b);
   textC((soon?(S.lang=='en'?'PUT OUT ':'WYSTAW '):'')+trWhen(u.dt),W/2,7,1,soon?WHT:GRY);const k=fitK(nm,4,W-12);textC(nm,W/2,Math.round(34-7*k/2),k,c);if(v.NL>1)text3C(v.LN,W/2,54,SOFT);else if(n>1)u.f.forEach((f,i)=>rect(W/2-n*5+i*10,55,8,3,i==fi?trC(f):mix(trC(f),K,.6)))}
 function hTrash3(){const v=trView(4);if(!v)return;const y0=v.NL>1?10:3,rh=Math.floor((64-y0)/4),E=S.lang=='en';if(v.NL>1)text3C(v.LN,W/2,1,GRY);
-  v.U.forEach((u,q)=>{const y=y0+q*rh+Math.floor((rh-7)/2),f=u.f[Math.floor(t/2000)%u.f.length],c=trC(f),nm=trNm(f),d=v.d(u),dd=d==0?(E?'TODAY':'DZIŚ'):d==1?(E?'TOMOR.':'JUTRO'):d+(E?' DAYS':' DNI');if(q)for(let x=4;x<W-4;x+=3)px(x,y0+q*rh-1,DIM);
-    if(one()){rect(1,y,3,7,c);text3(nm.slice(0,9),6,y+1,WHT);const s=d<2?dd.slice(0,4):d+'D';text3(s,63-tw3(s),y+1,d<2?AMB:GRY);return}
-    rect(4,y,6,7,c);if(W>128){text(nm,15,y,1,c);const w=trWhen(u.dt);if(d>1)text3(w,W-50-tw3(w),y+1,GRY)}else if(tw(nm,1)<=68)text(nm,14,y,1,c);else text3(nm,14,y+1,c);text(dd,W-(W>128?4:3)-tw(dd,1),y,1,d<2?AMB:WHT)})}
+  v.U.forEach((u,q)=>{const y=y0+q*rh+Math.floor((rh-7)/2),n=u.f.length,d=v.d(u),dd=d==0?(E?'TODAY':'DZIŚ'):d==1?(E?'TOMOR.':'JUTRO'):d+(E?' DAYS':' DNI');if(q)for(let x=4;x<W-4;x+=3)px(x,y0+q*rh-1,DIM);
+    if(one()){u.f.forEach((f,k)=>{const a=Math.floor(k*7/n),b=Math.floor((k+1)*7/n);rect(1,y+a,3,b-a,trC(f))});trNames(u.f,38,6,y);const s=d<2?dd.slice(0,4):d+'D';text3(s,63-tw3(s),y+1,d<2?AMB:GRY);return}
+    const bx=3+Math.max(11,n*6+2);n>1?u.f.forEach((f,k)=>binS(4+k*6,y,5,8,trC(f))):rect(4,y,6,7,trC(u.f[0]));let rx=W-3-tw(dd,1);if(W>128&&d>1){const w=trWhen(u.dt);rx=W-50-tw3(w);text3(w,rx,y+1,GRY)}trNames(u.f,rx-bx-4,bx,y);text(dd,W-3-tw(dd,1),y,1,d<2?AMB:WHT)})}
 function hTrash4(){const v=trView(8);if(!v)return;const cw=Math.floor(W/7),x0=Math.floor((W-cw*7)/2);if(v.NL>1&&!one())text3C(v.LN,W/2,58,SOFT);
   for(let i=0;i<7;i++){const d=new Date(today0());d.setDate(d.getDate()+i);const wd=d.getDay(),cx=x0+i*cw+Math.floor(cw/2),p=v.U.find(u=>v.d(u)==i);text3C(DS[wd],cx,3,i==0?AMB:wd==0?RED:GRY);one()?text3C(String(d.getDate()),cx,11,p?WHT:SOFT):textC0(String(d.getDate()),cx,11,1,p?WHT:SOFT);
-    if(p){const c=trC(p.f[Math.floor(t/1500)%p.f.length]);if(one()){rect(cx-3,24,7,2,c);rect(cx-2,27,5,12,c)}else{const bw=Math.min(16,cw-4);bin(cx-Math.floor(bw/2),25,bw,24,c)}if(p.f.length>1)p.f.forEach((f,q)=>rect(cx-p.f.length*2+q*4,53,3,2,trC(f)))}else rect(cx-2,one()?32:37,4,1,DIM);if(i)for(let y=2;y<56;y+=3)px(x0+i*cw,y,DIM)}
+    if(p){const n=p.f.length;if(one()){const st=n>2?2:4,bw=n>2?2:n>1?3:5;p.f.forEach((f,k)=>binS(cx-(((n-1)*st+bw)>>1)+k*st,25,bw,14,trC(f)))}else binsC(p.f,cx,25,n>1?cw-3:Math.min(18,cw-2),24)}else rect(cx-2,one()?32:37,4,1,DIM);if(i)for(let y=2;y<56;y+=3)px(x0+i*cw,y,DIM)}
   if(one()){const u=v.U[0],f=u.f[Math.floor(t/2000)%u.f.length];text3C(trWhen(u.dt),32,47,GRY);text3C(trNm(f),32,56,trC(f))}}
 function wrench(cx,cy){const c=[180,185,195];for(let i=-9;i<=7;i++)rect(cx+i,cy-i,3,3,c);disc(cx+9,cy-9,5,c);disc(cx+12,cy-12,2,K);disc(cx-10,cy+10,3,c);px(cx-10,cy+10,K)}
 function sService(){
@@ -1221,7 +1226,7 @@ function sVer(){const v=DEV.ver+'.1430.001';if(one()){textC(L('WERSJA'),32,4,1,G
   textC('DESKDOTS',W/2,4,fitK('DESKDOTS',2,W-4),WHT);textC(L('WERSJA'),W/2,26,1,GRY);textC(v,W/2,36,1,AMB);textC(S.lang=='en'?'UP TO DATE':'AKTUALNA',W/2,50,1,GRN)}
 /* ekran startowy – 3 style */
 // ekrany aktualizacji firmware (4 warianty); postęp w demo z zegara
-const updP=()=>Math.floor(t/90)%101,UPV='26.002912.0158.001';
+const updP=()=>Math.floor(t/90)%101,UPV='26.002912.0224.001';
 function hsh(n){n=(n^61)^(n>>>16);n=n+(n<<3);n^=n>>>4;n=Math.imul(n,0x27d4eb2d);return (n^(n>>>15))>>>0}
 function updSnow(){   // „zakłócenia”: migające kolorowe kropki i pojawiające się kreski, jakby coś się psuło; napis na środku
   const p=updP(),f=Math.floor(t/90),PAL=[[235,40,40],[40,220,80],[60,110,255]];
@@ -1743,7 +1748,7 @@ const HANC=[40,220,120],hanD=d=>{const x=kD(d);return HANDL.includes(x.getFullYe
 const kRows=(d,mx)=>{const o=[],h=kHol(d),w=kTr(d);if(h)o.push({ty:1,d,s:h});if(hanD(d))o.push({ty:4,d,s:E_()?'SHOPPING SUNDAY':'NIEDZIELA HANDLOWA'});if(w.length)o.push({ty:2,d,w});kEv().filter(e=>kSt(e,d)).forEach(e=>o.push({ty:0,d,e}));return o.slice(0,mx||99)},kUn=e=>{const x=kD(e.d1);return(E_()?'TO ':'DO ')+x.getDate()+'.'+pad(x.getMonth()+1)};
 function kLine(r,x,y,w){if(r.ty==0){const e=r.e,n=Math.min(2,e.who.length);for(let i=0;i<n;i++)whoB(e.who[i],x+1+i*10,y+1);if(!n)kIcon(e.ic,x+5,y+5,1);const tx=x+14+(n>1?10:0),nt=e.d1>Math.max(e.d0,0)?kUn(e):'',nw=nt?tw3(nt)+4:0;kFit(e.t,tx,y+2,w-(tx-x)-nw,WHT);if(nt)text3(nt,x+w-nw+4,y+3,GRY);return}
   if(r.ty==4){kIcon('cart',x+5,y+5,1);const s=tw3(r.s)>w-14?(E_()?'SHOPS OPEN':'HANDLOWA'):r.s;kFit(s,x+14,y+2,w-14,HANC);return}
-  if(r.ty==1){kIcon(kHI[r.s]||'plflag',x+5,y+5,1);kFit(r.s,x+14,y+2,w-14,[255,110,110]);return}if(r.ty==2){const c=trC(r.w[0]);bin(x+1,y+2,9,9,c);if(r.w.length>1)r.w.slice(0,2).forEach((f,q)=>rect(x+2+q*4,y+8,3,3,trC(f)));kFit(r.w.map(trNm).join(' + '),x+14,y+2,w-14,mix(c,WHT,.35));return}kFit(E_()?'NOTHING PLANNED':'NIC W PLANACH',x+2,y+2,w,GRY)}
+  if(r.ty==1){kIcon(kHI[r.s]||'plflag',x+5,y+5,1);kFit(r.s,x+14,y+2,w-14,[255,110,110]);return}if(r.ty==2){const n=r.w.length,tx=x+Math.max(14,n*6+3);n==1?bin(x+1,y+2,9,9,trC(r.w[0])):r.w.forEach((f,i)=>binS(x+i*6,y+2,5,9,trC(f)));trNames(r.w,w-(tx-x),tx,y+2);return}kFit(E_()?'NOTHING PLANNED':'NIC W PLANACH',x+2,y+2,w,GRY)}
 function kTitle(s,cx,y,w,c){s=L(s);if(W>128&&twM(s)<=w){textM(s,Math.round(cx-twM(s)/2),y+3,c);return}const C=(q,yy)=>{while(q.length&&tw(q,1)>w)q=q.slice(0,-1);text(q,Math.round(cx-tw(q,1)/2),yy,1,c)};if(tw(s,1)<=w)return C(s,y+5);const mx=Math.floor((w+1)/6),i=s.slice(0,mx+1).lastIndexOf(' ');if(i<1)return C(s,y+5);C(s.slice(0,i),y);C(s.slice(i+1),y+10)}
 function kNext(){const nw=Date.now(),A=kEv(),e=A.find(e=>!e.all&&e.s-nw>-9e5&&e.s-nw<108e5)||A.find(e=>e.s>nw);if(!e)return;const mn=Math.floor(e.s/6e4)-Math.floor(nw/6e4),c=e.all?AMB:mn<=0?GRN:mn<=15?[255,90,60]:AMB,w=e.all?(e.d0==1?(E_()?'TOMORROW':'JUTRO'):kIn(e.s)):kIn(e.s),h=e.all?(E_()?'ALL DAY':'CAŁY DZIEŃ'):kHm(e.s);
   if(one()){kIcon(e.ic,11,9,1);if(e.who.length)whoB(e.who[0],20,4);if(!e.all)text(h,62-tw(h,1),5,1,WHT);kTitle(e.t,32,19,62,WHT);textC(w,32,43,1,c);text3C(fC(e.p,62),32,55,GRY);return}
@@ -1751,7 +1756,7 @@ function kNext(){const nw=Date.now(),A=kEv(),e=A.find(e=>!e.all&&e.s-nw>-9e5&&e.
   const cx=RF(),R=rwF(),nx=A.find(q=>q!=e&&q.s>e.s),off=nx?0:4;kTitle(e.t,cx,2+off,R,WHT);const k=fitK(w,2,R);textC(w,cx,(k==2?23:26)+off,k,c);const tot=e.who.length*11,p=fC(e.p,R-tot);let x=Math.round(cx-(tot+(p?tw3(p):0))/2);const y=41+off;e.who.forEach(i=>{whoB(i,x,y);x+=11});if(p)text3(p,x,y+2,GRY);
   if(nx){for(let q=68;q<W-3;q+=3)px(q,53,DIM);text3C(fC((E_()?'THEN ':'POTEM ')+(nx.d0!=e.d0?kDS(nx.d0)+' ':'')+(nx.all?'':kHm(nx.s)+' ')+nx.t,R),cx,57,SOFT)}}
 function kAgenda(){const R=[],per=one()?4:5;for(let d=0;d<14;d++){const r=kRows(d);if(!r.length&&!d)r.push({ty:3,d});R.push(...r)}R.length=Math.min(R.length,per*(S.calPgs||1));const P=PG(R,per);P.it.forEach((r,q)=>{const first=!q||P.it[q-1].d!=r.d,h=r.ty==0&&!r.e.all?kHm(r.e.s):'',D=kDS(r.d);
-    if(one()){const y=1+q*16;text3(D,1,y,kDC(r.d));text3(h,63-tw3(h),y,GRY);const c=r.ty==0?kC(r.e):r.ty==1?[255,110,110]:r.ty==4?HANC:r.ty==2?trC(r.w[0]):GRY;rect(1,y+7,2,5,c);text3(fC(r.ty==0?r.e.t:r.ty==1||r.ty==4?r.s:r.ty==2?r.w.map(trNm).join('+'):'NIC W PLANACH',58),5,y+7,WHT);return}
+    if(one()){const y=1+q*16;text3(D,1,y,kDC(r.d));text3(h,63-tw3(h),y,GRY);if(r.ty==2){const n=r.w.length;r.w.forEach((f,i)=>rect(1+i*3,y+7,2,5,trC(f)));trNames(r.w,59-n*3,2+n*3,y+6);return}const c=r.ty==0?kC(r.e):r.ty==1?[255,110,110]:r.ty==4?HANC:r.ty==2?trC(r.w[0]):GRY;rect(1,y+7,2,5,c);text3(fC(r.ty==0?r.e.t:r.ty==1||r.ty==4?r.s:r.ty==2?r.w.map(trNm).join('+'):'NIC W PLANACH',58),5,y+7,WHT);return}
     const y=1+q*13,z=W>128,tx=34;if(first){if(!r.d){rect(1,y+1,26,9,AMB);if(tw(D,1)<=24)text(D,3,y+2,1,K);else text3(D,14-tw3(D)/2,y+3,K)}else kFit(D,1,y+2,29,kDC(r.d));if(q)for(let x=1;x<W-1;x+=3)px(x,y-1,DIM)}if(h)text3(h,tx+19-tw3(h),y+3,WHT);else if(r.ty==1){const o=E_()?'OFF':'WOLNE';text3(o,tx+19-tw3(o),y+3,[200,80,80])}const x0=tx+(z?22:21);let wx=0;if(z&&first&&r.d<5){wx=34;const [b,c]=[[4,1],[5,61],[2,71],[0,3],[6,2]][r.d],a=b+'°';mIc(c,1,W-27,y+5);text(a,W-1-tw(a,1),y+2,1,tcol(b))}kLine(r,x0,y,W-x0-1-wx)})}
 function kToday(){const R=kRows(0),n=new Date(),X=h=>3+Math.round((cl(h,6,22)-6)/16*(W-7)),yb=54;kEv().filter(e=>!e.all&&e.d0==0).forEach(e=>{const a=e.s.getHours()+e.s.getMinutes()/60,b=a+(e.e-e.s)/36e5,xa=X(a),xb=Math.max(xa+2,X(b));rect(xa,yb-5,xb-xa,5,kOver(e)?mix(kC(e),K,.7):kC(e))});rect(3,yb,W-6,1,GRY);for(let h=6;h<=22;h+=one()?8:W>128?2:4){px(X(h),yb+1,GRY);text3C(h+'',cl(X(h),4,W-5),yb+4,SOFT)}const nh=n.getHours()+n.getMinutes()/60;if(nh>=6&&nh<=22){const x=X(nh);rect(x,yb-7,1,9,RED);px(x-1,yb-7,RED);px(x+1,yb-7,RED)}
   if(!R.length){textC(E_()?'NOTHING PLANNED':'NIC W PLANACH',W/2,12,1,GRN);return}PG(R,3).it.forEach((r,q)=>{const y=1+q*14,h=r.ty==0&&!r.e.all?kHm(r.e.s):'';if(one()){text3(h,1,y+3,WHT);let x=h?22:1;if(r.ty==0&&r.e.who.length){whoS(r.e.who[0],x,y+2);x+=9}else if(!h){kLine(r,0,y,63);return}text3(fC(r.ty==0?r.e.t:r.s||'',63-x),x,y+3,WHT);return}if(h)text(h,31-tw(h,1),y+2,1,WHT);let wR=W-36;if(W>128&&h){const i=kIn(r.e.s);wR-=tw3(i)+5;text3(i,W-2-tw3(i),y+3,AMB)}kLine(r,35,y,wR)})}

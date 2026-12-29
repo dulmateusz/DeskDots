@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0224.001
+- Śmieci w kalendarzu i na ekranach „Śmieci”: kolory jak w legendzie wyrzucamto.pl, a gdy jednego dnia odbierane są dwie lub więcej frakcji, każda ma własny kosz i napis w swoim kolorze.
+- Panel: kolorowe etykiety frakcji w agendzie, lista terminów śmieci na 7 dni z przyciskiem „Pokaż wszystkie”, kafelek Powietrze przed Kalendarzem.
+
 ## 26.002912.0158.001
 - Wywóz śmieci: „Pobierz harmonogram” najpierw zapisuje adres, zmiana adresu kasuje stare terminy, a wynik lub błąd zostaje widoczny pod przyciskiem. Zapis ustawień nie cofa terminów odświeżonych przez urządzenie.
 - Wywóz śmieci w miastach z EcoHarmonogramu: pobierany jest też następny okres, gdy jest już opublikowany.

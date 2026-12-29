@@ -88,5 +88,9 @@ void textCW(const String& s, int w, int cx, int y, RGB c) { int n = tw(s, 1); if
 void textL(const String& s, int w, int x0, int y, RGB c) { int n = tw(s, 1); if (n <= w) text(s, x0, y, 1, c); else if (w > 8) roll(n, x0 + w / 2, w, [&](int x) { text(s, x, y, 1, c); }); }
 void text3CW(const String& s, int w, int cx, int y, RGB c) { int n = tw3(s); if (n <= w) text3(s, cx - n / 2, y, c); else if (w > 8) roll(n, cx, w, [&](int x) { text3(s, x, y, c); }); }
 void text3L(const String& s, int w, int x0, int y, RGB c) { int n = tw3(s); if (n <= w) text3(s, x0, y, c); else if (w > 8) roll(n, x0 + w / 2, w, [&](int x) { text3(s, x, y, c); }); }
+void textM(const String* s, const RGB* c, int n, int w, int x0, int y) {   // duże, a gdy się nie mieszczą – małe, w ostateczności przewijane
+  int a = 0, b = 0; for (int i = 0; i < n; i++) { a += tw(s[i], 1) + (i ? 9 : 0); b += tw3(s[i]) + (i ? 7 : 0); }
+  if (a <= w) { for (int i = 0; i < n; i++) { if (i) { text3("+", x0 - 6, y + 1, GRY); } text(s[i], x0, y, 1, c[i]); x0 += tw(s[i], 1) + 9; } return; }
+  auto draw = [&](int x) { for (int i = 0; i < n; i++) { if (i) text3("+", x - 5, y + 1, GRY); text3(s[i], x, y + 1, c[i]); x += tw3(s[i]) + 7; } }; if (b <= w) draw(x0); else if (w > 8) roll(b, x0 + w / 2, w, draw); }
 void arrow(int x, int y, bool up, int n, RGB c) { for (int j = 0; j < n; j++) { int w = up ? j : n - 1 - j; rect(x - w, y + j, 2 * w + 1, 1, c); } }
 String pad2(int v) { return v < 10 ? "0" + String(v) : String(v); }
