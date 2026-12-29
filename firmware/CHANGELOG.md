@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0149.001
+- Liczniki dnia (samoloty z wykresem i rekordami, energia z INA260, przyrost YouTube) są zapisywane w pamięci i zostają po restarcie i aktualizacji.
+- Samoloty: powyżej 600 maszyn w ciągu dnia te same nie są już liczone od nowa (limit 2000).
+- Powiadomienia: UniFi OS w grupie UniFi Network. Ustawienia: Aktualizacja jako ostatnia zakładka.
+
 ## 26.002912.0135.001
 - Wywóz śmieci w Gdyni: od listopada pobierany jest też harmonogram na następny rok, plik jest spakowany (0,8 MB zamiast 43 MB), a komunikat mówi, czy brakuje ulicy, czy numeru.
 - Śmieci: terminy odświeżają się same, gdy zostało ich mniej niż na 10 dni.

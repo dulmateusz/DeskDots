@@ -30,7 +30,8 @@ static uint8_t cfgEvery() { JsonDocument x; deserializeJson(x, cfg.extra); retur
 
 // ---------- plik ----------
 static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)
-void histSave() {
+void histSave() {   // także przed każdym restartem
+  daySave();
   if (!fsOk || !ready) return; File f = LittleFS.open("/hist.tmp", "w"); if (!f) return; f.write((uint8_t*)&MAGIC, 4); f.write(&every, 1);
   for (int q = 0; q < 4; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
   f.close(); LittleFS.remove("/hist.bin"); LittleFS.rename("/hist.tmp", "/hist.bin"); savedAt = millis(); dirty = false;
