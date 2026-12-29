@@ -1,5 +1,19 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2219.001
+
+- **Jasność w jednym miejscu** (Ustawienia → Wygląd): jasność auto, ręczna, w nocy i podczas czuwania na jednej karcie.
+- **Jasność podczas czuwania** ma własny suwak (1–60 %). Wcześniej zależała od jasności w nocy i nie przekraczała 20 %.
+- **Czuwanie:** 7 nowych ekranów – Fala kropek, Orbita, Kropla na wodzie, Dwanaście godzin, Łańcuszek kropek, Oddychająca linia, Świetliki. Usunięte: Księżyc i Świeczka.
+- **Ekrany startowe i aktualizacji** na czystym czarnym tle, bez pomarańczowej poświaty. „Wschód” i „Fala” narysowane od nowa.
+- **Zegar słowny i data słownie:** ten sam układ, równo na środku, biel i szarość zamiast pomarańczowego.
+- **Postęp miesiąca, roku i Rok w kropkach:** jeden pomarańczowy, bez gradientu.
+- **Pomarańczowa poświata w tle** zniknęła też z pozostałych ekranów. Na matrycy dawała czerwone i oliwkowe paski. Miniatury nie dodają już takich pasków.
+- **Jeden kolor akcentu** `#F2B800`, ten sam w logo, panelu i na ekranach (wcześniej na ekranach był bardziej czerwony `#FFAA00`).
+- **Agenda** jak tablica na lotnisku: stałe kolumny dnia, godziny, ikony, nazwy i pogody.
+- **Miniatury po angielsku**, gdy wyświetlacz działa po angielsku. Wszystkie narysowane od nowa.
+- Panel: wyróżniona informacja o nowej wersji (ramka, etykieta w menu i przy zakładce), „czas trwania” zamiast „cała pętla”, kafelki w wierszach ustawień wyśrodkowane w pionie.
+
 ## 26.002912.2131.001
 - Ikony grup zawsze kolorowe: w Ekranach, Kolejności ekranów i Powiadomieniach.
 

@@ -39,8 +39,8 @@ static void applyBrightness() {
   if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } briOut = last; return; }
   if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } briOut = last; return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) b = cfg.nightBri;
-  if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : max(3, min((int)cfg.nightBri, 20));
-  else if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania
+  if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : standbyBri();
+  else if (standbyActive()) b = standbyDark() ? 0 : standbyBri();   // czuwanie: wygaszony albo ekran czuwania z własną jasnością
   if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
   briOut = b;

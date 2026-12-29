@@ -2,7 +2,7 @@
 #include <Preferences.h>
 enum { SYN = 13 };
 struct SyD { const char* k; int ic; RGB c; };
-static const SyD SYD[] = {{"updnew",0,{60,190,255}},{"updok",1,{30,230,70}},{"restart",2,{255,170,0}},{"wifi",3,{30,230,70}},{"weak",4,{255,190,70}},{"net",5,{255,70,60}},{"power",6,{255,70,60}},{"sensor",7,{255,170,0}},{"hot",8,{255,90,40}},{"mem",9,{190,110,255}},{"api",10,{255,170,0}},{"login",11,{255,70,60}},{"clock",12,{255,190,70}}};
+static const SyD SYD[] = {{"updnew",0,{60,190,255}},{"updok",1,{30,230,70}},{"restart",2,{242,184,0}},{"wifi",3,{30,230,70}},{"weak",4,{255,190,70}},{"net",5,{255,70,60}},{"power",6,{255,70,60}},{"sensor",7,{242,184,0}},{"hot",8,{255,90,40}},{"mem",9,{190,110,255}},{"api",10,{242,184,0}},{"login",11,{255,70,60}},{"clock",12,{255,190,70}}};
 static const char* SYI[][16] = {
  {"......cccc......","......cccc......","......cccc......","......cccc......","......cccc......","...cccccccccc...","....cccccccc....",".....cccccc.....","......cccc......",".......cc.......","................",".g............g.",".g............g.",".g............g.",".gggggggggggggg.","................"},
  {".....cccccc.....","...cccccccccc...","..cccccccccccc..",".ccccccccccccwc.",".cccccccccccwwc.","cccccccccccwwccc","ccccccccccwwcccc","ccwwcccccwwccccc","cccwwcccwwcccccc","ccccwwcwwccccccc",".ccccwwwcccccc..",".cccccwccccccc..","..cccccccccccc..","...cccccccccc...",".....cccccc.....","................"},

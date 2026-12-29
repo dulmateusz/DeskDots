@@ -4,7 +4,7 @@ static const RGB LY{242,184,0}, LG{138,138,138};
 static String fit3(String s, int w) { while (s.length() && tw3(s) > w) { int sp = s.lastIndexOf(' '); s = sp > 0 ? s.substring(0, sp) : s.substring(0, s.length() - 1); s.trim(); } return s; }
 // wspólny układ: ikona po lewej, tytuł / duża wartość / dwie linie po prawej
 // trzy panele: poświata w kolorze treści, ikona na całą wysokość, liczba tak duża, jak się da, linie pod nią i pasek przez całą szerokość
-static void glow(int x0, int x1, RGB c, float f) { f *= .62f; for (int y = 20; y < H; y++) { float q = (y - 20) / 43.0f; RGB g = mixc(BLK, c, f * q * q); for (int x = x0; x < x1; x++) px(x, y, g); } }
+static void glow(int x0, int x1, RGB c, float f) { if (c.r > c.b && c.g > 40 && c.r >= c.g) return; f *= .62f; for (int y = 20; y < H; y++) { float q = (y - 20) / 43.0f; RGB g = mixc(BLK, c, f * q * q); for (int x = x0; x < x1; x++) px(x, y, g); } }
 static bool isUnit(const String& u) { if (!u.length() || tw3(u) > 23) return false; for (size_t i = 0; i < u.length(); i++) if (isdigit(u[i])) return false; return true; }
 static int twN(const String& s, int k) { int n = tw(s, k); for (int i = 1; i + 1 < (int)s.length(); i++) if (s[i] == ' ' && isdigit(s[i - 1]) && isdigit(s[i + 1])) n -= 3 * k; return n; }
 static void textN(const String& s, int x, int y, int k, RGB c) { int a = 0, L = s.length(); for (int i = 1; i <= L; i++) if (i == L || (s[i] == ' ' && i + 1 < L && isdigit(s[i - 1]) && isdigit(s[i + 1]))) { String p = s.substring(a, i); text(p, x, y, k, c); x += tw(p, k) + 4 * k; a = i + 1; } }   // „12 480” z węższym odstępem
@@ -74,7 +74,7 @@ static void wBorder() { int per = 2 * (W + H) - 4, pos = t / 60; for (int i = 0;
   int k = one() ? 1 : W > 128 ? 3 : 2; textC("DESKDOTS", W / 2, 32 - (7 * k) / 2 - (one() ? 4 : 0), k, WHT); if (one()) logoDots(32, 46, 2); }
 static float hh(int i) { float v = sinf(i * 12.9898f + 78.233f) * 43758.5453f; return v - floorf(v); }
 static inline void pxf(float x, float y, RGB c) { px((int)lroundf(x), (int)lroundf(y), c); }
-static const RGB OR{240,130,20}, OR2{150,40,0};
+static const RGB OR{242,184,0}, OR2{145,110,0};
 // tapety: tylko barwy logo (żółty, szary, biel), zawsze z logo albo napisem DESKDOTS
 static uint8_t* wmM = nullptr; static int wmK = 0, wmX = 0, wmY = 0, wmW = 0;
 static bool wmLoad(int k) {   // maska napisu na środku ekranu: 1 = piksel litery
@@ -110,15 +110,16 @@ static void wEqualizer() { static uint8_t (&M)[7][64] = psNew<uint8_t[7][64]>();
   const int c = 8, full = (mw + 6) * c; int off = (t / 28) % full; for (int x = 0; x * c < W + c; x++) for (int y = 0; y < 7; y++) { int q = (off / c + x) % (mw + 6), X_ = x * c - off % c + 3, Y_ = 8 + y * c; if (q < mw && M[y][q]) disc(X_, Y_, 3, (q / 6) % 2 ? LG : LY); else px(X_, Y_, RGB{34, 34, 38}); } }
 
 // ---------- zegary (+6) ----------
+static void wordC(const String& a, const String& b) { int ka = fitK(a, 2, W - 4), kb = b.length() ? fitK(b, 2, W - 4) : 0, y = (H - 7 * (ka + kb) - (kb ? 10 : 0)) / 2; textC(a, W / 2, y, ka, WARM); if (kb) textC(b, W / 2, y + 7 * ka + 10, kb, WARM); }   // równo w środku ekranu
 static void cWord() { static const char* NOM[] = {"DWUNASTA","PIERWSZA","DRUGA","TRZECIA","CZWARTA","PIĄTA","SZÓSTA","SIÓDMA","ÓSMA","DZIEWIĄTA","DZIESIĄTA","JEDENASTA"};
   static const char* GEN[] = {"DWUNASTEJ","PIERWSZEJ","DRUGIEJ","TRZECIEJ","CZWARTEJ","PIĄTEJ","SZÓSTEJ","SIÓDMEJ","ÓSMEJ","DZIEWIĄTEJ","DZIESIĄTEJ","JEDENASTEJ"};
   int h = now.tm_hour % 12, R = (int)roundf(now.tm_min / 5.0f) * 5, nx = (h + 1) % 12; String l1, l2;
   if (cfg.lang == "en") { static const char* EN[] = {"TWELVE","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN","ELEVEN"}; auto nm = [](int r) -> String { switch (r) { case 5: return "FIVE"; case 10: return "TEN"; case 15: return "QUARTER"; case 20: return "TWENTY"; case 25: return "TWENTY FIVE"; default: return "HALF"; } };
     if (R == 0 || R == 60) { l2 = EN[R == 60 ? nx : h]; } else if (R <= 30) { l1 = nm(R) + " PAST"; l2 = EN[h]; } else { l1 = nm(60 - R) + " TO"; l2 = EN[nx]; }
-    if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); return; }
+    if (!l1.length()) { wordC(l2, ""); return; } wordC(l1, l2); return; }
   if (R == 0 || R == 60) l2 = NOM[R == 60 ? nx : h]; else if (R < 30) { l1 = (R == 15 ? String("KWADRANS") : String(R)) + " PO"; l2 = GEN[h]; }
   else if (R == 30) { l1 = "WPÓŁ DO"; l2 = GEN[nx]; } else { l1 = "ZA " + (R == 45 ? String("KWADRANS") : String(60 - R)); l2 = NOM[nx]; }
-  if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); }
+  if (!l1.length()) { wordC(l2, ""); return; } wordC(l1, l2); }
 static void cDayBar() { if (W > 128) { cDayW(); return; } int mins = now.tm_hour * 60 + now.tm_min; float p = mins / 1440.0f; textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 6, one() ? 1 : 2, WHT); int y = one() ? 26 : 34, w = W - 8;
   for (int h = 0; h < 24; h++) { int x = 4 + w * h / 24; RGB c = h < 6 || h >= 22 ? RGB{40,40,80} : h < 9 ? RGB{200,120,40} : h < 17 ? RGB{220,180,40} : RGB{200,90,40}; rect(x, y, (w + 23) / 24 - 1, 6, mixc(c, BLK, h * 60 > mins ? 0.7f : 0)); }
   rect(4 + (int)(w * p), y - 3, 1, 12, WHT); text3C(String((int)roundf(p * 100)) + T("% DNIA","% OF DAY"), W / 2, y + 12, GRY); }

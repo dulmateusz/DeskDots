@@ -305,7 +305,6 @@ static void sConn() {
 static void logoDots(int cx, int cy, int r, int n);
 char previewBoot[12] = "", previewTheme[12] = "";   // wybór z panelu jeszcze przed zapisaniem
 extern bool introOn;
-static void underGlow(RGB c, float f, int y0 = 14);
 static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, plain = kropki układają się w logo, scan, fade = wschód
   static uint32_t t0 = 0, last = 0; static String was; uint32_t m = millis(); String st = previewId == "s_boot" && previewBoot[0] ? String(previewBoot) : String((const char*)(X()["boot"] | "dots"));
   if (introOn) { if (!last) t0 = m; was = st; } else if (!last || m - last > 500 || st != was) { t0 = m; was = st; } last = m;   // animacja od zera przy każdym pokazaniu i po zmianie wyglądu
@@ -317,13 +316,11 @@ static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, pl
   else if (st != "logo") for (int yy = m0; yy < m1; yy++) for (int xx = 0; xx < W; xx++) { if (!lit(xx, yy)) continue; RGB c = at(xx, yy);   // zostaw tylko piksele, które już się „pojawiły”
     if (st == "scan") { if (xx >= sx) px(xx, yy, BLK); }
     else if (st == "wave") { float d = (float)xx / W - ph * 1.4f + 0.2f; if (d >= 0) { float q = 1 - d / 0.15f; px(xx, yy, q <= 0 ? BLK : mixc(BLK, AMB, 0.25f + 0.75f * q)); } }
-    else if (st == "fade") px(xx, yy, mixc(RGB{34,34,36}, c, constrain((ph - .15f) * 1.7f, 0.0f, 1.0f)));
+    else if (st == "fade") { int h = m1 - (int)((m1 - m0 + 2) * ph * 1.3f); px(xx, yy, yy > h + 1 ? c : yy >= h ? AMB : BLK); }   // wschód: logo i napis wyłaniają się od dołu, tło czarne
     else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < m0 || ay >= m1) px(ax, ay, RGB{90,90,96}); } } } }
   if (o) text3C("BY MOWMIMEJT", 32, 43, GRY); else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
   int yb = o ? 52 : 50; rect(8, yb, W - 16, 2, RGB{40,40,46}); rect(8, yb, lroundf((W - 16) * ph), 2, AMB); String v = FW_VERSION; if (o) v = v.substring(0, 14); text3C(v, W / 2, 57, GRY);
-  if (st == "scan" && ph < 1) for (int yy = 0; yy < yb - 2; yy++) { if (sx >= 0 && sx < W) px(sx, yy, AMB); if (sx > 0 && sx <= W) px(sx - 1, yy, mixc(BLK, AMB, .45f)); }
-  if (st == "fade") { float top = 64 - 70 * min(1.0f, ph * 1.15f); for (int yy = max(0, (int)top); yy < H; yy++) { float q = (yy - top) / 70.0f; float v = q * q * .5f + q * .05f; RGB g = v < .1f ? BLK : mixc(BLK, AMB, v); for (int xx = 0; xx < W; xx++) if (!lit(xx, yy)) px(xx, yy, g); } }   // wschód: poświata rośnie od dołu
-  else underGlow(AMB, .16f, 14); }
+  if (st == "scan" && ph < 1) for (int yy = 0; yy < yb - 2; yy++) { if (sx >= 0 && sx < W) px(sx, yy, AMB); if (sx > 0 && sx <= W) px(sx - 1, yy, mixc(BLK, AMB, .45f)); } }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
 static String fit3(String s, int w);
 // ekrany systemowe: konfiguracja, łączenie, połączono, rozłączono, reset – jeden nagłówek na tej samej wysokości
@@ -467,7 +464,7 @@ static void doorArt(int cx, int cy, int fw, int fh, const String& k, RGB c, floa
   int hs = fw > 20 ? 4 : 2; if (lw > hs + 3) rect(x0 + lw - hs - (fw > 20 ? 4 : 2), cy - hs / 2, max(1, (int)lroundf(hs * cosf(a) + .3f)), hs, k == "doorc" ? WHT : RGB{40,26,14}); }
 static float doorP(const String& k) { if (k == "doorl") return 1; float q = constrain(((int32_t)(millis() - nAt) - 250) / 900.0f, 0.0f, 1.0f); q = q * q * (3 - 2 * q); return k == "doorc" ? 1 - q : q; }   // jedno spokojne otwarcie albo zamknięcie
 static String ntKey(const String& k) { if (k.endsWith(".back")) return "ok"; String id = k.substring(k.indexOf('.') + 1); for (const auto& q : NTK) if (k == q[0]) return q[1]; for (const auto& q : NTK) if (id == q[1]) return id; return id == "ring" ? "bell" : id == "power" ? "coal" : "bell"; }
-static RGB ntCol(const String& k) { if (const NtIk* q = ntIk(k)) return RGB{q->r, q->g, q->b}; static const struct { const char* k; RGB c; } C[] = {{"co2",RED},{"window",CY},{"leak",RED},{"coal",RED},{"noise",AMB},{"storm",YEL},{"plant",GRN},{"water",CY},{"wash",GRN},{"trash",AMB},{"desk",AMB},{"upd",CY},{"wifi",GRN},{"wifioff",RED},{"clock",AMB},{"sensor",AMB},{"denied",RED},{"entry",GRN},{"parcel",{230,160,70}},{"door",{255,150,60}},{"doorc",GRN},{"doorl",RED},{"bell",AMB},{"person",CY},{"car",{120,170,255}},{"pkg",{230,160,70}},{"home",GRN},{"wan",RED},{"dev",{200,140,255}},{"ap",RED},{"slow",AMB},{"ok",GRN}};
+static RGB ntCol(const String& k) { if (const NtIk* q = ntIk(k)) return RGB{q->r, q->g, q->b}; static const struct { const char* k; RGB c; } C[] = {{"co2",RED},{"window",CY},{"leak",RED},{"coal",RED},{"noise",AMB},{"storm",YEL},{"plant",GRN},{"water",CY},{"wash",GRN},{"trash",AMB},{"desk",AMB},{"upd",CY},{"wifi",GRN},{"wifioff",RED},{"clock",AMB},{"sensor",AMB},{"denied",RED},{"entry",GRN},{"parcel",{230,160,70}},{"door",{242,184,0}},{"doorc",GRN},{"doorl",RED},{"bell",AMB},{"person",CY},{"car",{120,170,255}},{"pkg",{230,160,70}},{"home",GRN},{"wan",RED},{"dev",{200,140,255}},{"ap",RED},{"slow",AMB},{"ok",GRN}};
   for (auto& q : C) if (k == q.k) return q.c; return AMB; }
 static void houseB(int cx, int by);
 // te same grafiki co uIcon() w symulatorze

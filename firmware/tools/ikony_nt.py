@@ -40,7 +40,7 @@ def icon(name, col):
     def w(f):
         global G; G = [[0] * 24 for _ in range(24)]; f(); I[name] = (col, ["".join(str(v) if v else "." for v in r) for r in G])
     return w
-A, B, V, K, Z, S = (255,170,0), (0,190,255), (200,140,255), (255,60,50), (40,220,90), (150,190,230)
+A, B, V, K, Z, S = (242,184,0), (0,190,255), (200,140,255), (255,60,50), (40,220,90), (150,190,230)
 icon("devon", Z)(lambda: (phone(3, 1), OK(18, 18)))
 icon("devoff", S)(lambda: (phone(3, 3), X(18, 18)))
 icon("traf", A)(lambda: ([R(2 + i * 5, 21 - h, 4, h, 1) for i, h in enumerate((5, 9, 13, 18))], L(2, 11, 10, 3, 2), ar(12, 3, 0, 2, 3)))

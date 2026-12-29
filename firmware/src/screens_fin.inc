@@ -15,7 +15,7 @@ static float xf(const char* k) { JsonVariant v = X()[k]; if (v.is<float>() || v.
 
 // ---------- ikony ----------
 static void icSnow(int cx, int cy) { RGB c{200,230,255}; for (int a = 0; a < 3; a++) { float q = a * 1.047f; for (int r = -8; r <= 8; r++) px(cx + lroundf(cosf(q) * r), cy + lroundf(sinf(q) * r), c); } }
-static void icCoin(int cx, int cy) { disc(cx, cy, 9, YEL); disc(cx, cy, 6, RGB{200,150,0}); text3("ZŁ", cx - 3, cy - 2, BLK); }
+static void icCoin(int cx, int cy) { disc(cx, cy, 9, YEL); disc(cx, cy, 6, RGB{170,129,0}); text3("ZŁ", cx - 3, cy - 2, BLK); }
 static void icChartG(int cx, int cy, RGB c) { rect(cx - 12, cy + 8, 24, 1, GRY); rect(cx - 12, cy - 9, 1, 17, GRY); const int P[] = {6,4,5,2,3,-2,-4,-7}; for (int i = 1; i < 8; i++) line(cx - 10 + (i - 1) * 3, cy + P[i - 1], cx - 10 + i * 3, cy + P[i], c); }
 static void icChart(int cx, int cy) { icChartG(cx, cy, GRN); }
 static void icChartR(int cx, int cy) { icChartG(cx, cy, RED); }
