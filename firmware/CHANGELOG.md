@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1828.001
+- Start: kafelki wykrytych czujników wypełniają całą szerokość; krótszy opis Powiadomień.
+
 ## 26.002912.1821.001
 - Tryb dewelopera pokazuje style na wyświetlaczu (wcześniej obrazy nie docierały do urządzenia). Włącza się go w Ustawienia → Aktualizacja, domyślnie jest ukryty.
 - „Aktualizacja” jest ostatnią zakładką Ustawień.
