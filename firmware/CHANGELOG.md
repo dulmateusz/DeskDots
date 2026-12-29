@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1821.001
+- Tryb dewelopera pokazuje style na wyświetlaczu (wcześniej obrazy nie docierały do urządzenia). Włącza się go w Ustawienia → Aktualizacja, domyślnie jest ukryty.
+- „Aktualizacja” jest ostatnią zakładką Ustawień.
+
 ## 26.002912.1814.001
 - Czujniki: pasek z osobną zakładką dla każdego czujnika; w „Ogólne” zostają ustawienia wspólne, historia, wykresy, przyciski i katalog.
 - Moduł garażowy przeniesiony do Integracji.

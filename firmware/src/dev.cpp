@@ -5,7 +5,7 @@
 static const int DEV_MAX = 15; static const size_t FB = 192 * 64 * 3;
 static uint8_t* dF[DEV_MAX]; static int dN = 0, dDur = 5; static uint32_t dT0 = 0, dAt = 0;
 static void devFree() { dN = 0; for (auto& p : dF) { free(p); p = nullptr; } }
-int devRoom() { int have = 0; for (auto p : dF) if (p) have++; size_t f = heap_caps_get_free_size(MALLOC_CAP_SPIRAM); return min(DEV_MAX, have + (f > 350000 ? (int)((f - 350000) / FB) : 0)); }   // zostawia 350 KB dla pogody, samolotów i kalendarza
+int devRoom() { int have = 0; for (auto p : dF) if (p) have++; size_t f = heap_caps_get_free_size(MALLOC_CAP_SPIRAM); return min(DEV_MAX, have + (f > 250000 ? (int)((f - 250000) / FB) : 0)); }   // zostawia 250 KB dla pogody, samolotów i kalendarza
 void devOff() { devFree(); }
 void devOn(int n, int dur) { dN = 0; for (int i = 0; i < min(n, DEV_MAX) && dF[i]; i++) dN++; dDur = constrain(dur, 2, 60); dT0 = dAt = millis(); }
 int devCount() { return dN; }
