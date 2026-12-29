@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2332.001
+
+- **Wiadomości RSS:** dwa ekrany (jeden duży nagłówek albo lista czterech) z własnymi miniaturami i wspólna z podcastem zakładka Integracje → RSS. Do 6 źródeł; ekran można dodać kilka razy i każdemu wybrać źródła. Kanał wpisany dawniej w polu podcastu przenosi się sam.
+- Podcast: duży tytuł odcinka zamiast napisu „Nowy odcinek”, data po polsku.
+- Historia lotów jest teraz w Integracje → Samoloty.
+- **Radar, Przekrój nieba, Lista samolotów i Lotnisko** mają wybór „Ile samolotów”: wszystkie albo od 1 do 8 najbliższych, osobno dla każdego ekranu. Lotnisko pokazuje kolejne strony, gdy jest więcej niż 4 przyloty albo odloty.
+
 ## 26.002912.2257.001
 
 - iPhone: dolne menu niżej i niższe, więcej miejsca na treść.

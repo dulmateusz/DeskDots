@@ -42,6 +42,7 @@ static String statusJson() {
   { JsonObject g = d["integ"].to<JsonObject>(); for (const char* k : {"UniFi","Spotify","Dojazd","YouTube","Twitch","Steam"}) g[k] = devState(k); g["spotL"] = spotLinked(); }
   if (fx.ok && fx.n) { d["fx1"] = fx.code[0]; d["fx1v"] = fx.val[0]; } if (AIR[0].ok) d["aqi"] = AIR[0].aqi;
   if (lvN) { JsonObject l = d["lv"].to<JsonObject>(); l["n"] = lvN; l["ch"] = lvCh; l["ev"] = lvEv / 10.0f; }
+  if (newsN) { JsonArray a = d["rss"].to<JsonArray>(); for (int i = 0; i < newsN; i++) { JsonObject o = a.add<JsonObject>(); o["u"] = news[i].url; o["s"] = news[i].show; o["n"] = news[i].n; if (news[i].err.length()) o["e"] = news[i].err; o["ago"] = news[i].at ? (int)((millis() - news[i].at) / 1000) : -1; } }
   if (planes.ok) { JsonObject p = d["pl"].to<JsonObject>(); p["n"] = planes.n; p["src"] = planes.src; if (apt) { p["ap"] = apt->c; p["an"] = planes.an; } p["ago"] = (millis() - planes.at) / 1000; JsonArray l = p["l"].to<JsonArray>(); for (int i = 0; i < min(planes.n, 5); i++) { JsonObject o = l.add<JsonObject>(); o["c"] = planes.p[i].cs; o["d"] = lroundf(planes.p[i].dist); o["a"] = planes.p[i].alt; } }
   if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; h["e"] = hookKind; }
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;

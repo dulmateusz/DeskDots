@@ -81,7 +81,7 @@ void loop() {
   static uint32_t lastFrame = 0;
   netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0; dayLoop();
     if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
-    sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
+    sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); newsLoop(); }
   { static bool ok1 = false; if (!ok1 && millis() > 60000) { ok1 = true; Preferences p; p.begin("boots", false); p.putString("b", p.getString("b", "") + "."); p.end(); } }
   bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); crumbFrame(); } perf(fr);
   if (bigLock) xSemaphoreGiveRecursive(bigLock);

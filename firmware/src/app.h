@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.002912.2257.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.2332.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -260,11 +260,13 @@ void metStart(int i); void metLoop(); bool dayOff(time_t t);   // zapasowa pogod
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
-  bool podOk = false; String podShow, podTitle, podDate, podErr, news[5], newsT[5]; int podMin = 0, newsN = 0; };
+  bool podOk = false; String podShow, podTitle, podDate, podErr; int podMin = 0; };
 
 extern Social (*soc_p);
 #define soc (*soc_p)
  void socialLoop();
+struct NewsSrc { String url, name, show, err, t[5], h[5]; int n = 0; bool ok = false; uint32_t at = 0, gap = 0; }; enum { NEWS_MAX = 6 }; extern NewsSrc* news; extern int newsN; void newsLoop(); void newsAdopt(const String& url);   // wiadomości RSS (news.cpp)
+bool rssRead(const String& url, const char* lab, int want, String& x, bool& pod, String& err); String rssTag(const String& x, const char* t, int from = 0); String rssText(const String& x, const char* t);
 // Kalendarze iCal (linki z panelu): najbliższe wydarzenia na 120 dni, co 30 min
 struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa z kalendarza, hid = ukryte w panelu
 
