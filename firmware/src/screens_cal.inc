@@ -67,15 +67,19 @@ static void kAgenda() { static KRow* R = psArr<KRow>(60); long td = today(); int
   int pages, pg = kPage(n, per, &pages), i0 = pg * per;
   for (int q = 0; q < per && i0 + q < n; q++) { const KRow& r = R[i0 + q]; bool first = q == 0 || R[i0 + q - 1].dn != r.dn; String h = r.ty == 0 && !r.e->all && r.e->d0 == r.dn ? hm(r.e->s) : String("");
     if (one()) { int y = 1 + q * 16; text3(dayS(r.dn, td), 1, y, dayC(r.dn, td)); text3(h, 63 - tw3(h), y, GRY); if (r.ty == 2) { const char* f[8]; int k = trMask(r.m, f); for (int i = 0; i < k; i++) rect(1 + i * 3, y + 7, 2, 5, frac(f[i]).c); trNames(f, k, 59 - k * 3, 2 + k * 3, y + 6); continue; } RGB c = r.ty == 0 ? itC(*r.e) : r.ty == 1 ? RGB{255,110,110} : r.ty == 4 ? HANC : GRY; String s = r.ty == 0 ? String(r.e->t) : r.ty == 1 || r.ty == 4 ? String(r.s) : String(""); if (r.ty == 3) s = T("NIC W PLANACH","NOTHING"); rect(1, y + 7, 2, 5, c); text3L(s, 58, 5, y + 7, r.ty == 3 ? GRY : WHT); continue; }
-    if (W > 128) {   // tablica jak na lotnisku: stałe kolumny – dzień, godzina, ikona, nazwa, pogoda
-      const int y = 1 + q * 13, XH = 65, XI = 70; const RGB TO = r.dn == td ? WHT : RGB{190,190,198}; int di = r.dn - td, wx0 = 0; if (first && q) rect(0, y - 2, W, 1, RGB{44,44,50}); if (first) kFitS(dayS(r.dn, td), 1, y + 2, 31, dayC(r.dn, td));
-      bool to = r.ty == 0 && r.e->d1 > max(r.e->d0, td); if (h.length()) text(h, XH - tw(h, 1), y + 2, 1, TO); else if (to || r.ty == 1) { String s = to ? untilS(*r.e) : String(T("WOLNE","OFF")); text3(s, XH - tw3(s), y + 3, to ? RGB{150,150,158} : RGB{200,80,80}); } else if (r.ty != 3) rect(XH - 8, y + 5, 8, 1, RGB{90,90,98});
-      if (first && di < 7 && WX[0].ok) { wx0 = 36; String a = deg(WX[0].dmax[di]); miniIc(WX[0].dcode[di], true, W - 27, y + 5); text(a, W - 1 - tw(a, 1), y + 2, 1, tcol(WX[0].dmax[di])); }
-      kNoTo = true; kLine(r, XI, y, W - XI - 1 - wx0); kNoTo = false; continue; }
     int y = 1 + q * 13; bool z = W > 128; if (first) { if (r.dn == td) { rect(1, y + 1, 26, 9, AMB); String z0 = dayS(r.dn, td); if (tw(z0, 1) <= 24) text(z0, 3, y + 2, 1, BLK); else text3(z0, 14 - tw3(z0) / 2, y + 3, BLK); } else kFitS(dayS(r.dn, td), 1, y + 2, 29, dayC(r.dn, td)); if (q) for (int x = 1; x < W - 1; x += 3) px(x, y - 1, DIM); }
     int tx = 34; if (h.length()) text3(h, tx + 19 - tw3(h), y + 3, WHT); else if (r.ty == 1) text3(T("WOLNE","OFF"), tx + 19 - tw3(T("WOLNE","OFF")), y + 3, RGB{200,80,80}); int x0 = tx + (z ? 22 : 21), wx0 = 0; int di = r.dn - td;
     if (z && first && di < 7 && WX[0].ok) { wx0 = 34; String a = deg(WX[0].dmax[di]); miniIc(WX[0].dcode[di], true, W - 27, y + 5); text(a, W - 1 - tw(a, 1), y + 2, 1, tcol(WX[0].dmax[di])); }
     kLine(r, x0, y, W - x0 - 1 - wx0); } }
+
+// tablica jak na lotnisku: stałe kolumny – dzień, godzina, ikona, nazwa; bez pogody
+static void kBoard() { if (W <= 128) { kAgenda(); return; } static KRow* R = psArr<KRow>(60); long td = today(); int n = 0, per = 5, mx = per * agPg();
+  for (long dn = td; dn < td + 31 && n < mx; dn++) { int k = kRows(dn, td, R + n, mx - n); if (!k && dn == td) { R[n] = {3, nullptr, dn, 0, nullptr}; k = 1; } n += k; }
+  int pages, pg = kPage(n, per, &pages), i0 = pg * per; const int XH = 66, XI = 72;
+  for (int q = 0; q < per && i0 + q < n; q++) { const KRow& r = R[i0 + q]; int y = 1 + q * 13; bool first = q == 0 || R[i0 + q - 1].dn != r.dn, to = r.ty == 0 && r.e->d1 > max(r.e->d0, td); String h = r.ty == 0 && !r.e->all && r.e->d0 == r.dn ? hm(r.e->s) : String("");
+    if (first && q) rect(0, y - 2, W, 1, RGB{44,44,50}); if (first) kFitS(dayS(r.dn, td), 2, y + 2, 31, dayC(r.dn, td));
+    if (h.length()) text(h, XH - tw(h, 1), y + 2, 1, r.dn == td ? WHT : RGB{190,190,198}); else if (to || r.ty == 1) { String s = to ? untilS(*r.e) : String(T("WOLNE","OFF")); text3(s, XH - tw3(s), y + 3, to ? RGB{150,150,158} : RGB{200,80,80}); }
+    kNoTo = true; kLine(r, XI, y, W - XI - 2); kNoTo = false; } }
 
 // ---- dziś: lista i pasek godzin; jutro: pogoda i lista ----
 static void kToday() { if (calNone()) return; long td = today(); KRow R[10]; int n = kRows(td, td, R, 10); String hd = T("DZIŚ","TODAY"); int left = 0; for (int i = 0; i < n; i++) if (R[i].ty == 0) left++;
@@ -131,7 +135,7 @@ static void kWho() { if (calNone()) return; int n = calWhoN; if (!n) { eF = true
 static bool calSkip(const char* id) { if (!strcmp(id, "k_next")) { const CalItem* S[1]; return !calSoon(S, 1); } if (!(X()["calHide"] | true)) return false; long td = today(); KRow R[1]; if (!strcmp(id, "k_today")) { for (int i = 0; i < calItN; i++) if (startsOn(calIt[i], td, td)) return false; return true; } if (!strcmp(id, "k_tom")) return !kRows(td + 1, td, R, 1); if (!strcmp(id, "k_two")) return !kRows(td, td, R, 1) && !kRows(td + 1, td, R, 1); if (!strcmp(id, "k_count")) { Ev E[1]; return !cntList(E, 1); } if (!strcmp(id, "k_who")) { for (int i = 0; i < calItN; i++) if (calIt[i].who && !over(calIt[i])) return false; return true; } return false; }
 
 // ile stron ma ekran (każda dostaje w pętli pełny czas ekranu)
-static int calPages(const char* id) { static uint32_t at[4] = {0}, rev = 0; static int v[4] = {1, 1, 1, 1}; int i = !strcmp(id, "k_agenda") ? 0 : !strcmp(id, "k_today") ? 1 : !strcmp(id, "k_tom") ? 2 : !strcmp(id, "k_next") ? 3 : -1; if (i < 0) return 1; if (rev != cfgRev) { rev = cfgRev; memset(at, 0, sizeof at); }
+static int calPages(const char* id) { static uint32_t at[4] = {0}, rev = 0; static int v[4] = {1, 1, 1, 1}; int i = !strcmp(id, "k_agenda") || !strcmp(id, "k_board") ? 0 : !strcmp(id, "k_today") ? 1 : !strcmp(id, "k_tom") ? 2 : !strcmp(id, "k_next") ? 3 : -1; if (i < 0) return 1; if (rev != cfgRev) { rev = cfgRev; memset(at, 0, sizeof at); }
   if (!at[i] || t - at[i] > 3000) { at[i] = t | 1; long td = today(); int n = 1, per = 1; if (i == 0) { per = one() ? 4 : 5; n = min(kCount(td, td + 31, 60), per * agPg()); } else if (i == 1) { KRow R[10]; n = kRows(td, td, R, 10); per = 3; } else if (i == 2) { KRow R[12]; n = kRows(td + 1, td, R, 12); per = 4; } else { const CalItem* S[4]; n = calSoon(S, 4); } v[i] = max(1, (n + per - 1) / per); } return v[i]; }
 
 static void ntEvents() { static uint32_t pa = 0; if (!pa || millis() - pa > 15000) { pa = millis(); kPkN = trashUpcoming(kPk, 16, -1); } }   // terminy wywozu dla ekranów kalendarza

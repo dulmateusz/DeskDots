@@ -1,14 +1,15 @@
+static const RGB SPOT{30,215,96};   // zieleń Spotify #1ED760
 static void mSpotW(); static void spBigW(); static void spVinylW(); static void spBackW(); static void spNextW();
 // ======================= Spotify: 8 ekranów (dane: spotify.cpp) =======================
 static bool spotWait() {
-  if (!spotLinked()) { eF = true; textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(T("POŁĄCZ W PANELU","CONNECT IN THE PANEL"), W / 2, 34, GRY); return true; }
-  if (!spot.has) { eF = true; textC("SPOTIFY", W / 2, 18, 1, GRN); text3C(spot.err.length() ? spot.err : String(T("NIC NIE GRA","NOTHING PLAYING")), W / 2, 34, GRY); return true; }
+  if (!spotLinked()) { eF = true; textC("SPOTIFY", W / 2, 18, 1, SPOT); text3C(T("POŁĄCZ W PANELU","CONNECT IN THE PANEL"), W / 2, 34, GRY); return true; }
+  if (!spot.has) { eF = true; textC("SPOTIFY", W / 2, 18, 1, SPOT); text3C(spot.err.length() ? spot.err : String(T("NIC NIE GRA","NOTHING PLAYING")), W / 2, 34, GRY); return true; }
   return false; }
 static int spPos() { int p = spot.pos + (spot.playing ? (millis() - spot.at) / 1000 : 0); return spot.len && p > spot.len ? spot.len : p; }
 static float spF() { return spot.len ? (float)spPos() / spot.len : 0; }
 static String spTm(int s) { return String(s / 60) + ":" + pad2(s % 60); }
-static RGB spCol() { return GRN; }   // jeden kolor na wszystkich ekranach Spotify
-static RGB artAt(float u, float v) { int x = constrain((int)(u * 64), 0, 63), y = constrain((int)(v * 64), 0, 63); if (!spot.art || !spot.artOk) { float d = hypotf(u - .5f, v - .5f); return d < .12f ? BLK : d < .33f ? GRN : RGB{30,30,34}; } uint8_t* p = spot.art + (y * 64 + x) * 3; return RGB{p[0], p[1], p[2]}; }
+static RGB spCol() { return SPOT; }   // jeden kolor na wszystkich ekranach Spotify
+static RGB artAt(float u, float v) { int x = constrain((int)(u * 64), 0, 63), y = constrain((int)(v * 64), 0, 63); if (!spot.art || !spot.artOk) { float d = hypotf(u - .5f, v - .5f); return d < .12f ? BLK : d < .33f ? SPOT : RGB{30,30,34}; } uint8_t* p = spot.art + (y * 64 + x) * 3; return RGB{p[0], p[1], p[2]}; }
 static void spCover(int x0, int y0, int sz) { for (int y = 0; y < sz; y++) for (int x = 0; x < sz; x++) px(x0 + x, y0 + y, artAt((x + .5f) / sz, (y + .5f) / sz)); }
 // długi tekst przewija się w lewo; to, co wyjdzie na lewo od x, wołający zakrywa tłem (rysuj przed okładką)
 static void mq(const String& s, int x, int y, int w, int k, RGB c, bool ctr = false, bool small = false) {
@@ -18,10 +19,10 @@ static void spBar(int x, int y, int w, int h, RGB c) { rect(x, y, w, h, DIM); re
 
 static void mSpot() {   // okładka, tytuł, wykonawca, postęp
   if (spotWait()) return; if (W > 128) { mSpotW(); return; } String a = spTm(spPos()), b = spTm(spot.len);
-  if (one()) { mq(spot.title, 1, 39, 62, 1, WHT, true); mq(spot.artist, 1, 49, 62, 1, RGB{150,150,160}, true, true); spCover(15, 1, 34); spBar(4, 58, 56, 2, GRN); return; }
+  if (one()) { mq(spot.title, 1, 39, 62, 1, WHT, true); mq(spot.artist, 1, 49, 62, 1, RGB{150,150,160}, true, true); spCover(15, 1, 34); spBar(4, 58, 56, 2, SPOT); return; }
   int x = 68, w = W - x - 4; mq(spot.title, x, 15, w, 2, WHT); mq(spot.artist, x, 34, w, 1, RGB{165,165,175}); rect(0, 0, x, 64, BLK); spCover(6, 6, 52);
-  text("SPOTIFY", x, 3, 1, GRN); if (!spot.playing) { rect(W - 10, 3, 2, 7, GRY); rect(W - 6, 3, 2, 7, GRY); }
-  spBar(x, 47, w, 3, GRN); disc(x + (int)(w * spF()), 48, 2, WHT); text(a, x, 55, 1, GRY); text(b, W - 4 - tw(b, 1), 55, 1, GRY); }
+  text("SPOTIFY", x, 3, 1, SPOT); if (!spot.playing) { rect(W - 10, 3, 2, 7, GRY); rect(W - 6, 3, 2, 7, GRY); }
+  spBar(x, 47, w, 3, SPOT); disc(x + (int)(w * spF()), 48, 2, WHT); text(a, x, 55, 1, GRY); text(b, W - 4 - tw(b, 1), 55, 1, GRY); }
 
 static void spBig() {   // duży tytuł na całą szerokość
   if (spotWait()) return; if (W > 128) { spBigW(); return; } RGB c = spCol(); int k = one() ? 2 : 3; mq(spot.title, 2, one() ? 12 : 9, W - 4, k, WHT, true); mq(spot.artist, 2, one() ? 36 : 39, W - 4, 1, c, true); spBar(0, 61, W, 3, c); }
@@ -41,5 +42,5 @@ static void spBack() {   // okładka rozciągnięta jako tło
 static void spNext() {   // teraz i następny utwór z kolejki
   if (spotWait()) return; if (W > 128) { spNextW(); return; } int x = one() ? 2 : 68, w = W - x - (one() ? 2 : 4); String n1 = spot.next.length() ? spot.next : String(T("KOLEJKA PUSTA","QUEUE EMPTY"));
   mq(spot.title, x, 12, w, 1, WHT); mq(spot.artist, x, 22, w, 1, GRY, false, true); mq(n1, x, 42, w, 1, spot.next.length() ? WHT : GRY); mq(spot.nextA, x, 53, w, 1, GRY, false, true);
-  if (!one()) { rect(0, 0, x, 64, BLK); spCover(6, 6, 52); } text3(T("TERAZ","NOW"), x, 4, GRN); text3(T("NASTĘPNIE","NEXT"), x, 34, AMB); for (int q = x; q < W - 4; q += 3) px(q, 30, DIM); }
+  if (!one()) { rect(0, 0, x, 64, BLK); spCover(6, 6, 52); } text3(T("TERAZ","NOW"), x, 4, SPOT); text3(T("NASTĘPNIE","NEXT"), x, 34, AMB); for (int q = x; q < W - 4; q += 3) px(q, 30, DIM); }
 

@@ -201,9 +201,12 @@ static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis()
   static uint8_t rep = 0; if (rep < 2 && m > (rep ? 3600000UL : 300000UL)) { rep++; TaskHandle_t h = xTaskGetHandle("async_tcp");   // raport 5 min i godzinę po starcie: ile zostaje naprawdę
     devLog(0, "Pamięć", "Wolne " + String((unsigned)f / 1024) + " KB, najmniej " + String((unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024) + " KB, najw. blok " + String((unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB; zapas stosu: WWW " + String(h ? (unsigned)uxTaskGetStackHighWaterMark(h) : 0) + " B, program " + String((unsigned)uxTaskGetStackHighWaterMark(nullptr)) + " B"); }
   if (f < 30000 && (!said || m - said > 600000UL)) { said = m | 1; devLog(2, "Pamięć", "Zostało " + String((unsigned)f / 1024) + " KB szybkiej pamięci, ekran " + currentId + ", działa " + String(m / 60000) + " min"); } }
-// Bezpieczne wyłączenie: zapis danych, WiFi wyłączone, napis przez 20 s, potem ciemny ekran. Przycisk UP lub DOWN na płytce uruchamia ponownie.
-static void powerDown() { extern void offScreen(); histSave(); devLog(0, "System", "Wyłączono z panelu"); delay(300); server.end(); WiFi.disconnect(true); WiFi.mode(WIFI_OFF); offScreen(); displayFlush(); displaySetBrightness(25); uint32_t t0 = millis(); bool dark = false;
-  for (;;) { delay(30); if (!digitalRead(PIN_BUTTON_UP) || !digitalRead(PIN_BUTTON_DOWN)) { delay(300); ESP.restart(); } if (!dark && millis() - t0 > 20000) { dark = true; memset(fb, 0, W * H * 3); displayFlush(); displaySetBrightness(0); statusLed(0, 0, 0); } } }
+// Bezpieczne wyłączenie: zapis danych i restart prosto do trybu „wyłączone”, w którym nie rusza WiFi ani żadne pobieranie.
+// Wyłączanie WiFi w trakcie trwających połączeń potrafiło wysypać program i uruchomić urządzenie od nowa. Napis przez 20 s, potem ciemny ekran. UP albo DOWN uruchamia ponownie.
+RTC_NOINIT_ATTR static uint32_t offFlag; static const uint32_t OFF_MAGIC = 0x4F464621;
+static void powerDown() { histSave(); offFlag = OFF_MAGIC; delay(100); ESP.restart(); }
+void offMode() { bool on = offFlag == OFF_MAGIC && esp_reset_reason() == ESP_RST_SW; offFlag = 0; if (!on) return; extern void offScreen(); pinMode(PIN_BUTTON_UP, INPUT_PULLUP); pinMode(PIN_BUTTON_DOWN, INPUT_PULLUP); WiFi.mode(WIFI_OFF); offScreen(); displayFlush(); displaySetBrightness(25); statusLed(0, 0, 0); uint32_t t0 = millis(); bool dark = false;
+  for (;;) { delay(30); if (millis() - t0 > 1500 && (!digitalRead(PIN_BUTTON_UP) || !digitalRead(PIN_BUTTON_DOWN))) { delay(300); ESP.restart(); } if (!dark && millis() - t0 > 20000) { dark = true; memset(fb, 0, W * H * 3); displayFlush(); displaySetBrightness(0); } } }
 void webLoop() { memWatch(); if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
   if (offAt && millis() > offAt) powerDown();
   if (noSave) { static uint32_t t0 = 0; if (!t0) t0 = millis(); if (millis() - t0 > 600000UL) ESP.restart(); }   // przerwane wczytywanie kopii: nie zostawiaj urządzenia bez zapisu

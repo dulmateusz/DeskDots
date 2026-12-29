@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2227.001
+
+- **„Wyłącz” od nowa:** urządzenie zapisuje dane i przechodzi w tryb bez WiFi i pobierania. Wcześniej wyłączanie WiFi w trakcie połączeń mogło skończyć się ponownym startem.
+- **Spotify:** paski i akcenty zawsze w zieleni Spotify (`#1ED760`), niezależnie od okładki. Miniatury zgadzają się z ekranem.
+- Nowy ekran **Agenda – tablica**: jak tablica na lotnisku, bez pogody. Poprzednia Agenda wróciła do dawnego wyglądu.
+
 ## 26.002912.2219.001
 
 - **Jasność w jednym miejscu** (Ustawienia → Wygląd): jasność auto, ręczna, w nocy i podczas czuwania na jednej karcie.

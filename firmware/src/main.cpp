@@ -57,7 +57,7 @@ void setup() {
   mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
   statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
   loadSettings(); trashLoad();
-  displayBegin(); memLog("po wyswietlaczu");
+  displayBegin(); memLog("po wyswietlaczu"); { extern void offMode(); offMode(); }   // „Wyłącz” z panelu
   parseLocs();
   sensorsBegin(); memLog("po czujnikach");
   { esp_reset_reason_t r = esp_reset_reason(); const char* rs = r == ESP_RST_POWERON ? "włączenie zasilania" : r == ESP_RST_SW ? "restart z panelu / po aktualizacji" : r == ESP_RST_PANIC ? "błąd programu (crash)" : r == ESP_RST_BROWNOUT ? "za niskie napięcie zasilania" : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? "zawieszenie (watchdog)" : "inny powód";
