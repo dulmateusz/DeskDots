@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1613.001
+- Start: jeden kafelek „Pogoda i powietrze” zamiast dwóch; każde miejsce w osobnym wierszu z temperaturą i indeksem AQI w kolorze.
+- Opisy w README odświeżone, usunięte zbędne pliki.
+
 ## 26.002912.1601.001
 - „Gdzie patrzeć”: w przekroju samolot leci dziobem od domu, gdy się oddala, i do domu, gdy się zbliża (wcześniej zawsze do domu).
 

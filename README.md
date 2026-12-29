@@ -11,13 +11,15 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 ## Co potrafi
 
-**Ekrany** (grupy z wariantami, własna kolejność i czas wyświetlania):
-- **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe, data, numer tygodnia, dzień roku, pora roku, imieniny.
+**Ekrany** (255 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
+- **Dashboard:** 8 gotowych plansz i 4 własne, układane z kafelków.
+- **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe i czas wybranego miasta, data, numer tygodnia, dzień roku, pora roku, imieniny.
 - **Pogoda** (Open-Meteo, a gdy nie odpowiada – MET Norway, CC BY 4.0; bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
-- **Finanse:** kursy NBP z wyborem walut, akcje, kryptowaluty, złoto i metale.
+- **Finanse:** kursy NBP z wyborem walut, WIG20, giełdy świata, akcje, kryptowaluty, złoto i metale, inflacja (Eurostat).
 - **Dom:** UniFi (sieć, łącze, kto w domu, punkty dostępowe, kamery, goście z kodem QR, test prędkości, zdarzenia), czujniki w obudowie z historią.
 - **Kalendarz** (linki iCal z Google, Apple, Outlooka): najbliższe wydarzenie („ZA 40 MIN”), agenda, plan dnia, jutro, tydzień z ikonami, miesiąc i osoby w swoich kolorach. Do tego odliczanie i wywóz śmieci z przypomnieniem.
 - **Dojazdy:** czas dojazdu z korkami (TomTom), odjazdy pociągów SKM / PKM / PolRegio z rozkładu GTFS (liczone na urządzeniu), rowery MEVO, komunikaty ZTM Gdańsk.
+- **Samoloty nad domem** (adsb.fi, adsb.lol, opcjonalnie FlyItalyADSB): karta lotu, trasa, radar, gdzie patrzeć, przyloty i odloty najbliższego lotniska, historia lotów z 90 dni.
 - **Rozrywka:** Spotify „teraz gra” z okładką, statystyki YouTube, Twitch, Steam, podcasty z RSS, wyniki sportowe (TheSportsDB).
 - **System:** połączenie, wersja, dziennik zdarzeń; motywy (m.in. świąteczny) i tapety z logo.
 
@@ -38,9 +40,11 @@ Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
 
 **Sterowanie:** przyciski UP/DOWN na płytce, gesty, stuknięcia i panel w przeglądarce. Każdemu zdarzeniu można przypisać akcję: następny ekran, pauza, jasność, czuwanie.
 
+**Powiadomienia:** z czujników, UniFi (Network, Protect, OS) i systemu. Mają trzy rodzaje z własnym czasem: szybkie (3 s, np. drzwi), zwykłe (jak ekran) i ważne (15 s, np. dzwonek). Nowy stan tego samego urządzenia od razu zastępuje stary. Do tego cisza w nocy i wyłącznik migania.
+
 **Powiadomienia z zewnątrz:** `POST /api/notify?k=TOKEN` z JSON-em `{"title":"…","text":"…"}`. Wysyłać mogą np. UniFi Alarm Manager (drzwi, dzwonek, osoba, auto, paczka) albo własny skrypt. Gotowy adres z `TOKEN` pokazuje panel przy integracji UniFi.
 
-**Moduł garażowy:** asystent parkowania z czujnikiem odległości. Wysyła dane przez ESP-NOW i pokazuje ekran parkowania.
+**Moduł garażowy** (w przygotowaniu): asystent parkowania z czujnikiem odległości. Ekrany i symulacja wjazdu są gotowe, sam moduł z czujnikiem jeszcze nie.
 
 ## Sprzęt
 
@@ -63,16 +67,17 @@ Szczegóły i rozwiązywanie problemów: [firmware/README.md](firmware/README.md
 
 ## Panel zarządzania i symulator
 
-Panel jest wbudowany w firmware i działa pod adresem urządzenia. Zakładki:
-- **Start** – podgląd na żywo i najważniejsze odczyty,
-- **Ekrany** – co pokazywać, z wariantami,
-- **Kolejność ekranów**,
-- **Powiadomienia**,
-- **Opcje** – integracje i źródła danych,
-- **Czujniki** – z historią,
-- **Ustawienia** – wyświetlacz, WiFi, aktualizacje, system.
+Panel jest wbudowany w firmware i działa pod adresem urządzenia, na komputerze i telefonie, po polsku i angielsku. Zakładki:
+- **Start** – podgląd na żywo, szybkie ustawienia, stan danych, historia czujników i dziennik,
+- **Kalendarz** – agenda z linków iCal,
+- **Ekrany** – co pokazywać; przycisk „Dodaj” i ustawienia każdego ekranu pod miniaturami,
+- **Kolejność ekranów** – kolejność, godziny, powielanie,
+- **Ustawienia ekranów** – miejsca, waluty, adresy i inne źródła danych,
+- **Powiadomienia** i **Ustawienia powiadomień**,
+- **Czujniki i integracje**,
+- **Ustawienia** – wyświetlacz, WiFi, test, aktualizacja, system.
 
-Panel jest chroniony hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
+Panel można chronić hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
 
 Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce (ekrany rysuje program urządzenia skompilowany do WebAssembly; składa go `firmware/tools/symulator.py`).
 

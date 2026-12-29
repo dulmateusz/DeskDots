@@ -1,7 +1,7 @@
 # DeskDots by mowmimejt – firmware
 
 Adafruit Matrix Portal S3 + 1, 2 lub 3 panele HUB75 64×64 P2.5 obok siebie.
-Wersja: 26.001312.1350.001
+Bieżąca wersja i zmiany: [CHANGELOG.md](CHANGELOG.md)
 
 ## Pierwsze wgranie (przez USB-C)
 
@@ -22,15 +22,16 @@ Albo z PlatformIO: `pio run -t upload` w tym folderze.
 
 ## Panel zarządzania (przeglądarka)
 
-- **Ekrany:** grupy i warianty do rotacji, kliknięcie nazwy pokazuje ekran na 30 s, podgląd na żywo u góry.
-- **Wyświetlacz:** język PL/EN, liczba paneli 1/2/3, jasność, czas ekranu, tryb nocny, kolejność/obrót paneli, FM6126A.
-- **WiFi**, **Lokalizacja** (domyślnie Gdynia), **Moduł garażowy** (domyślnie wyłączony), **System** (wersja, aktualizacja OTA plikiem `firmware.bin`, restart).
+Opis zakładek jest w [głównym README](../README.md#panel-zarządzania-i-symulator). Najczęściej potrzebne:
+- **Ustawienia → Wygląd:** język, liczba paneli 1/2/3, jasność i kalibracja światła, tryb nocny, kolejność i obrót paneli, FM6126A.
+- **Ustawienia → Aktualizacja:** instalacja nowej wersji z GitHuba albo z pliku `firmware.bin`.
+- **Start → dziennik:** błędy, przyczyny restartów i wolna pamięć.
 
-Przyciski na płytce: górny = jaśniej, dolny = ciemniej.
+Przyciskom UP i DOWN na płytce przypisuje się akcje w Czujnikach i integracjach.
 
 ## Gdy coś wygląda źle
 
-- Obraz z paneli zamieniony miejscami → Wyświetlacz → „Odwrotna kolejność paneli”.
+- Obraz z paneli zamieniony miejscami → Ustawienia → „Odwrotna kolejność paneli”.
 - Do góry nogami → „Obrót o 180°”.
 - Panel czarny albo losowe kropki → „Panele z układem FM6126A”.
 - Pół panelu ciemne → zworka linii E na Matrix Portal (pin 8/16) musi pasować do panelu.
@@ -38,5 +39,6 @@ Przyciski na płytce: górny = jaśniej, dolny = ciemniej.
 ## Budowanie
 
 `pio run` – panel WWW z `web/index.html` jest automatycznie pakowany do firmware (tools/embed_web.py).
-Pliki: `src/screens.cpp` ekrany, `src/data.cpp` pogoda/powietrze (Open-Meteo) i kursy (NBP), `src/net.cpp` WiFi i tryb konfiguracji,
+Podgląd ekranów bez płytki: `python3 host/build.py` (PC) i `python3 host/build.py wasm` (symulator).
+Pliki: `src/screens.cpp` i `src/screens_*.inc` ekrany, `src/data.cpp` pogoda/powietrze (Open-Meteo) i kursy (NBP), `src/net.cpp` WiFi i tryb konfiguracji,
 `src/web.cpp` panel WWW + API, `src/display.cpp` sterowanie panelami.
