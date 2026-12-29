@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.002912.2332.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.0035.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -83,7 +83,7 @@ size_t frameRle(uint8_t* out, size_t cap); extern uint32_t frameSeq;   // podgl�
 extern String wifiList; String wifiCollect(int n);
 void displayBegin();
 void displayFlush();
-void displaySetBrightness(uint8_t pct);
+void displaySetBrightness(uint8_t pct); void displayMeter(float amps); extern volatile bool briLimited;   // ograniczenie jasności do największego poboru
 
 // ---------- dane z internetu ----------
 struct Weather {
@@ -162,7 +162,8 @@ struct Sensors {
   float shtT = NAN, shtH = NAN, scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
   int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła
   float ax = NAN, ay = NAN, az = NAN; int prox = -1; String gest; uint32_t gestAt = 0, tapAt = 0;   // LIS3DH [m/s²], APDS9960
-  bool ina = false; float pw = NAN, vbus = NAN, cur = NAN; double whDay = 0; int whYday = -1;   // INA260 – pobór prądu (włączany w panelu)
+  const char* inaChip = "INA228"; bool noVbus = false;   // miernik prądu: INA228, INA237, INA238 albo INA260; noVbus = brak połączenia Vin+ z VBus
+  bool ina = false; float pw = NAN, vbus = NAN, cur = NAN; double whDay = 0; int whYday = -1;   // pobór prądu
 };
 extern Sensors sens;
 void sensorsBegin();

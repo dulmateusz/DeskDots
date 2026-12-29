@@ -116,3 +116,7 @@ Uwaga do 58 i 61: przy druku czołem w dół okrągły otwór ma płaski strop �
 ## Status 22.12 – v3.5 (cad/obudowa3.py, step/DeskDots_v3.5_3p/2p_zlozenie.step.gz): wprowadzony pkt 62
 - Zmienia się tylko `wspornik_matrix_portal`; pozostałe części są identyczne z v3.4.
 - Kontrola 2p i 3p: jedyny wynik to zamierzone żeberka zaciskowe radaru; siatka szczelna.
+
+## Do wprowadzenia (30.12)
+63. Miernik prądu to teraz INA228 (zamiast INA260): zmienić mocowanie po zmierzeniu płytki (wymiary, rozstaw otworów) i zostawić miejsce na oprawkę bezpiecznika oraz zworkę Vin+ → VBus.
+64. Płytkę zasila przewód USB-C z Vin−: przewidzieć miejsce na wtyczkę i mały bezpiecznik 2 A wewnątrz obudowy.

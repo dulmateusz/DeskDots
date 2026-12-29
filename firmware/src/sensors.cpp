@@ -12,10 +12,28 @@ Sensors sens;
 static Adafruit_TSL2591 tsl(2591);
 static Adafruit_BME680 bme(&Wire);
 static Adafruit_INA260 ina;
+static bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
+// Miernik prądu pod adresem 0x40: INA260 (biblioteka) albo INA228 / INA237 / INA238 na płytce z rezystorem 15 mΩ (rejestry wprost)
+static uint8_t inaKind = 0;   // 1 = INA260, 2 = INA228 (20 bitów), 3 = INA237 / INA238 (16 bitów)
+static bool inaReg(uint8_t reg, uint8_t n, uint32_t& v) { Wire.beginTransmission(0x40); Wire.write(reg); if (Wire.endTransmission()) return false; if (Wire.requestFrom((uint8_t)0x40, n) != n) return false; v = 0; while (n--) v = v << 8 | (uint8_t)Wire.read(); return true; }
+static bool inaSet(uint8_t reg, uint16_t v) { Wire.beginTransmission(0x40); Wire.write(reg); Wire.write(v >> 8); Wire.write(v & 0xFF); return Wire.endTransmission() == 0; }
+static bool inaBegin() {
+  if (!cfg.i2cOn || !ping(0x40)) return false; uint32_t mf = 0, id = 0;
+  if (inaReg(0x3E, 2, mf) && mf == 0x5449 && inaReg(0x3F, 2, id) && (id >> 4 == 0x228 || id >> 4 == 0x237 || id >> 4 == 0x238)) {
+    inaKind = id >> 4 == 0x228 ? 2 : 3; inaSet(0x00, 0x8000); delay(2); inaSet(0x01, 0xFB6A);   // reset (zakres ±163 mV), pomiar ciągły, średnia z 16 = ok. 50 ms
+    sens.inaChip = inaKind == 2 ? "INA228" : "INA237/238"; return sens.ina = true; }
+  if (ina.begin(0x40, &Wire)) { inaKind = 1; ina.setAveragingCount(INA260_COUNT_16); sens.inaChip = "INA260"; return sens.ina = true; }
+  return false;
+}
+static bool inaRead(float& a, float& v) {   // ampery i wolty
+  if (inaKind == 1) { a = ina.readCurrent() / 1000.0f; v = ina.readBusVoltage() / 1000.0f; return true; }
+  uint32_t s, b; if (inaKind == 2) { if (!inaReg(0x04, 3, s) || !inaReg(0x05, 3, b)) return false; a = ((int32_t)(s << 8) >> 12) * 312.5e-9f / 0.015f; v = (b >> 4) * 195.3125e-6f; }
+  else { if (!inaReg(0x04, 2, s) || !inaReg(0x05, 2, b)) return false; a = (int16_t)s * 5e-6f / 0.015f; v = b * 3.125e-3f; }
+  a = fabsf(a); return true;   // przewody Vin+ i Vin− zamienione miejscami nie psują pomiaru
+}
 static float inaLow() { JsonDocument x; deserializeJson(x, cfg.extra); return x["vLow"] | 4.75f; }
 static void tslSetup();
 static float gasBase = 0;   // najwyższy opór gazu z ostatnich godzin = „czyste powietrze” (przybliżenie bez biblioteki Bosch BSEC)
-static bool ping(uint8_t a) { Wire.beginTransmission(a); return Wire.endTransmission() == 0; }
 static bool cmd16(uint8_t a, uint16_t c) { Wire.beginTransmission(a); Wire.write(c >> 8); Wire.write(c & 0xFF); return Wire.endTransmission() == 0; }
 
 void sensorsBegin() {
@@ -29,13 +47,13 @@ void sensorsBegin() {
     if ((ping(0x77) && bme.begin(0x77, true)) || (ping(0x76) && bme.begin(0x76, true))) { sens.bme = true;   // BME688 – warunki
       bme.setTemperatureOversampling(BME680_OS_8X); bme.setHumidityOversampling(BME680_OS_2X); bme.setPressureOversampling(BME680_OS_4X); bme.setIIRFilterSize(BME680_FILTER_SIZE_3); }
   }
-  if (cfg.i2cOn && ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); }   // INA260 – moc, napięcie, prąd
+  inaBegin();   // miernik prądu – moc, napięcie, prąd
   sens.mot = cfg.motion != "none";
   if (cfg.motion == "ld2410u") { Serial1.begin(256000, SERIAL_8N1, RX, TX); delay(100); ldApplyConfig(); }   // LD2410C TX → RX płytki, RX → TX płytki
   else if (sens.mot) pinMode(cfg.motionPin, INPUT_PULLDOWN);
   sens.lastMove = millis(); sens.present = true;
 }
-const char* sensorGone() { if (!cfg.i2cOn) return nullptr; if (sens.sht && !ping(0x44)) return "SHT45"; if (sens.scd && !ping(0x62)) return "SCD41"; if (sens.tsl && !ping(0x29)) return "TSL2591"; if (sens.bh && !ping(0x23)) return "BH1750"; if (sens.bme && !ping(0x77) && !ping(0x76)) return "BME688"; if (sens.ina && !ping(0x40)) return "INA260"; return nullptr; }   // czujnik wykryty przy starcie, który przestał odpowiadać
+const char* sensorGone() { if (!cfg.i2cOn) return nullptr; if (sens.sht && !ping(0x44)) return "SHT45"; if (sens.scd && !ping(0x62)) return "SCD41"; if (sens.tsl && !ping(0x29)) return "TSL2591"; if (sens.bh && !ping(0x23)) return "BH1750"; if (sens.bme && !ping(0x77) && !ping(0x76)) return "BME688"; if (sens.ina && !ping(0x40)) return sens.inaChip; return nullptr; }   // czujnik wykryty przy starcie, który przestał odpowiadać
 // TSL2591 mierzy bez przerwy, a tu tylko odczytujemy gotowy wynik – biblioteka czekałaby ok. 0,25 s przy każdym pomiarze i zacinała obraz
 static struct { bool autoGain = true, use = true; int ms = 200, mul = 100; uint32_t rev = 0xFFFFFFFF, skip = 0; } tc;
 static void tslSetup() {
@@ -150,19 +168,20 @@ void sensorsLoop() {
   if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh && !(sens.tsl && tc.use)) readBh(); if (sens.scd) readScd(); pickRoom(); }
   if (sens.tsl) { static uint32_t tL = 0; if (m - tL >= 200) { tL = m; readTsl(); } }
   if (sens.bme) readBme();
-  { static uint32_t tTry = 0; if (cfg.i2cOn && !sens.ina && m - tTry > 30000) { tTry = m;            // INA260 podłączony później – wykryj bez restartu
-      if (ping(0x40) && ina.begin(0x40, &Wire)) { sens.ina = true; ina.setAveragingCount(INA260_COUNT_16); } } }
+  { static uint32_t tTry = 0; if (cfg.i2cOn && !sens.ina && m - tTry > 30000) { tTry = m; inaBegin(); } }   // miernik podłączony później – wykryj bez restartu
+  if (sens.ina) { static uint32_t tF = 0; static int bad = 0;                                             // 5 razy na sekundę: pilnowanie największego poboru
+    if (m - tF >= 200) { tF = m; float a, v; if (inaRead(a, v)) { bad = 0; sens.cur = a; sens.noVbus = inaKind > 1 && v < 1; sens.vbus = sens.noVbus ? NAN : v; sens.pw = a * (sens.noVbus ? 5.0f : v); displayMeter(a); }
+      else if (++bad == 10) { sens.cur = sens.vbus = sens.pw = NAN; } } }
   if (sens.ina) { static uint32_t tI = 0, low = 0, lowMsg = 0; if (m - tI >= 1000) { float dt = tI ? (m - tI) / 3600000.0f : 0; tI = m;
-      sens.cur = ina.readCurrent() / 1000.0f; sens.vbus = ina.readBusVoltage() / 1000.0f; sens.pw = ina.readPower() / 1000.0f;
       struct tm t; if (ts.synced && nowTm(&t)) { if (sens.whYday != t.tm_yday) { sens.whYday = t.tm_yday; sens.whDay = 0; } }
       if (!isnan(sens.pw)) sens.whDay += sens.pw * dt;
       if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
-          notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", "INA260", true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
+          notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", sens.inaChip, true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
       else low = 0; } }
 }
 String sensorsJson() {
   JsonDocument d;
-  d["ina"] = sens.ina; if (sens.ina) { d["pw"] = roundf(sens.pw * 100) / 100; d["vbus"] = roundf(sens.vbus * 1000) / 1000; d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
+  d["ina"] = sens.ina; if (briLimited) d["lim"] = true; if (sens.ina) { d["inaChip"] = sens.inaChip; if (sens.noVbus) d["noVbus"] = true; if (!isnan(sens.pw)) d["pw"] = roundf(sens.pw * 100) / 100; if (!isnan(sens.vbus)) d["vbus"] = roundf(sens.vbus * 1000) / 1000; if (!isnan(sens.cur)) d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; }

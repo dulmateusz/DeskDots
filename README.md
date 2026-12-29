@@ -33,7 +33,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 | TSL2591 / BH1750 | światło – automatyczna jasność |
 | LD2410C (radar) / PIR | obecność – wygaszanie, gdy nikogo nie ma |
 | APDS9960 | gesty ręką |
-| INA260 | pobór prądu, napięcie, zużycie kWh i koszt |
+| INA228 / INA237 / INA238 (także INA260) | pobór prądu, napięcie, zużycie kWh i koszt |
 | LIS3DH (na płytce) | stuknięcia i obrót |
 
 Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
@@ -52,7 +52,7 @@ Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
 |---|---|
 | Adafruit Matrix Portal S3 | sterownik, wpinany bezpośrednio w pierwszy panel |
 | 1–3 × panel HUB75 P2.5 64×64 (160 × 160 mm) | łączone taśmami HUB75 |
-| zasilacz 5 V | ok. 4 A na panel (3 panele: min. 10 A / 50 W); bezpiecznik 10 A przed INA260 |
+| zasilacz 5 V | ok. 4 A na panel (3 panele: min. 10 A / 50 W); bezpiecznik 10 A przed miernikiem prądu |
 | czujniki STEMMA QT + hub 5-portowy | opcjonalnie, dowolny zestaw |
 | plexi 3 mm (opal albo dymiona), pianka EPDM 1–2 mm | front obudowy |
 | wkręty M3 i M2,5 z wkładkami, kołki, podkładki gumowe | lista w dokumentacji druku |
@@ -89,7 +89,7 @@ Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.5),
 Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
 
 - Front: plexi z pianką. Panele przykręcane do słupków, które łączą moduły.
-- Pod panelami listwa z elektroniką: Matrix Portal, INA260, hub STEMMA QT, radar, czujnik gestów.
+- Pod panelami listwa z elektroniką: Matrix Portal, miernik prądu, hub STEMMA QT, radar, czujnik gestów.
 - Komora powietrza z czujnikami SHT40, BME688 i SCD41 jest oddzielona od ciepła elektroniki. Przewiew zapewniają otwory w kształcie kropek, jak w logo.
 - Pokrywa tylna ma otwory w półtonowy wzór kropek, dziurki do powieszenia na ścianie i miejsce na naklejkę.
 - Do wyboru nóżki proste albo pochylone o 6°.

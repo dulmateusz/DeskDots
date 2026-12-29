@@ -1,4 +1,4 @@
-// Liczniki bieżącego dnia (/day.bin): samoloty, energia z INA260, YouTube od rana. Przetrwają restart i aktualizację.
+// Liczniki bieżącego dnia (/day.bin): samoloty, energia z miernika prądu, YouTube od rana. Przetrwają restart i aktualizację.
 // Zapis co 10 min, tylko gdy coś się zmieniło, oraz przed każdym zaplanowanym restartem. Plik ma 0,2–8 KB, więc flash wystarczy na dziesiątki lat.
 #include "app.h"
 #include <LittleFS.h>

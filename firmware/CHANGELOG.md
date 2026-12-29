@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.0035.001
+
+- **Miernik prądu INA228, INA237 i INA238** (płytka z rezystorem 15 mΩ, do 10 A): wykrywany sam pod adresem 0x40, także podłączony w trakcie pracy. INA260 działa jak dotąd. Gdy brakuje połączenia Vin+ z VBus, panel to pokazuje i liczy moc dla 5 V.
+- **Największy pobór** (Ustawienia → Wygląd → Jasność): bardzo jasne ekrany same się przyciemniają, żeby panele nie brały więcej niż 9 A (do wyboru 3–10 A). Bez miernika to szacunek 4 A na panel w pełnej bieli, miernik go poprawia.
+
 ## 26.002912.2332.001
 
 - **Wiadomości RSS:** dwa ekrany (jeden duży nagłówek albo lista czterech) z własnymi miniaturami i wspólna z podcastem zakładka Integracje → RSS. Do 6 źródeł; ekran można dodać kilka razy i każdemu wybrać źródła. Kanał wpisany dawniej w polu podcastu przenosi się sam.
