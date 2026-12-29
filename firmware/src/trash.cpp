@@ -1,11 +1,12 @@
 // Harmonogram wywozu śmieci dla adresu
 //  • Gdańsk, Sopot i inne gminy z EcoHarmonogramu (ecoharmonogram.pl/api/api.php – to samo co czystemiasto.gdansk.pl)
-//  • Gdynia: jeden plik CSV dla całego miasta (waste.um.gdynia.pl/api/v1/schedule/export-csv, ~43 MB) – czytany strumieniowo
+//  • Gdynia: jeden plik CSV dla całego miasta (waste.um.gdynia.pl/api/v1/schedule/export-csv?year=RRRR), spakowany i czytany strumieniowo
 // Terminy trzymamy osobno (NVS, 3 bajty na termin), bo nie mieszczą się w cfg.extra.
 #include "app.h"
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <miniz.h>
 
 static const char* TRC[] = {"zm", "bio", "plas", "pap", "szk", "bioz", "gab", "pop"};
 const int TR_MAX = 1200;
@@ -89,27 +90,47 @@ static bool runEco(int L) {   // jeden adres z EcoHarmonogramu
     while (days.length() > 1) { int c = days.indexOf(';'); int dd = days.substring(0, c).toInt(); days = days.substring(c + 1); if (dd > 0 && y && mo) nAdd(civil(y, mo, dd), f, L); } }
   return true; }
 
-static bool runGdynia() {        // jeden przebieg przez plik miasta dla wszystkich adresów w Gdyni (kolumny: dzielnica;uzup.;ulica;numer;…;10 = wielorodzinne, 106 = jednorodzinne)
+// ---- Gdynia: plik całego miasta (rok = osobny plik), spakowany gzip: ok. 0,8 MB zamiast 43 MB ----
+struct GIn { virtual int read(uint8_t* b, int n) = 0; virtual ~GIn() {} };   // >0 bajty, 0 koniec, <0 błąd
+struct GNet : GIn { WiFiClient* s; bool chunked; long left = 0; bool first = true;   // odpowiedź HTTP/1.1, także „chunked”
+  int raw(uint8_t* b, int n) { uint32_t t = millis(); while (true) { int a = s->available(); if (a > 0) { int r = s->read(b, min(a, n)); if (r > 0) return r; } if (!s->connected() && s->available() <= 0) return 0; if (millis() - t > 20000) return -1; delay(2); } }
+  int read(uint8_t* b, int n) override { if (!chunked) return raw(b, n);
+    if (!left) { uint8_t c; char h[12]; int k = 0; if (!first) { if (raw(&c, 1) <= 0 || raw(&c, 1) <= 0) return -1; } first = false; while (true) { if (raw(&c, 1) <= 0) return -1; if (c == '\n') break; if (c != '\r' && k < 11) h[k++] = c; } h[k] = 0; left = strtol(h, nullptr, 16); if (left <= 0) return 0; }
+    int r = raw(b, (int)min((long)n, left)); if (r <= 0) return -1; left -= r; return r; } };
+struct GOut { int yr; int nw; int* want; String *fs, *fn; uint8_t* got; char* line; int len = 0, year = 0; bool stop = false; char p1[64] = "", p2[64] = ""; String st, st2;   // got: 1 = jest ulica, 2 = jest adres
+  void row() { line[len] = 0; int Ln = len; len = 0;
+    char* F[210]; int nf = 0, i = 0, lim = year ? 5 : 210; F[nf++] = line; auto split = [&]() { for (; i < Ln && nf < lim; i++) if (line[i] == ';') { line[i] = 0; F[nf++] = line + i + 1; } }; split();   // najpierw tylko ulica i numer, terminy dopiero po trafieniu
+    if (!year) { for (int i = 0; i + 1 < nf; i++) if (!strcmp(F[i], "Rok:")) year = atoi(F[i + 1]); if (year && year != yr) stop = true; return; }
+    if (nf < 5) return; if (strcmp(F[1], p1) || strcmp(F[2], p2)) { strlcpy(p1, F[1], sizeof p1); strlcpy(p2, F[2], sizeof p2); st = fold(F[2]); st2 = fold(String(F[1]) + " " + F[2]); } bool all = true;
+    for (int k = 0; k < nw; k++) { if (got[k] == 2) continue; if (st == fs[k] || st2 == fs[k] || (st.length() > 2 && fs[k].endsWith(" " + st))) { got[k] = 1; String nr = fold(F[3]); nr.replace(" ", ""); if (nr == fn[k]) { lim = 210; split(); if (nf >= 202) { got[k] = 2; take(F, want[k]); } } } if (got[k] != 2) all = false; }
+    stop = all; }
+  void take(char** F, int L) { static const int FRG[] = {1, 0, 3, 2, 4, 5, 6, 7};   // BIO-kuchenne, pozostałości, papier, metale i tworzywa, szkło, BIO-zielone, gabaryty, popiół; kolumny od 10 = wielorodzinne, od 106 = jednorodzinne
+    int base = JL[L].wielo ? 10 : 106; for (int fi = 0; fi < 8; fi++) for (int m = 0; m < 12; m++) { char* v = F[base + fi * 12 + m]; while (*v) { int d = atoi(v); if (d > 0) nAdd(civil(year, m + 1, d), FRG[fi], L); char* q = strchr(v, ','); if (!q) break; v = q + 1; } } }
+  void put(const uint8_t* b, size_t n) { for (size_t i = 0; i < n && !stop; i++) { if (b[i] == '\n') row(); else if (len < 4095) line[len++] = b[i]; } } };
+static bool gzRun(GIn& in, GOut& o) {   // rozpakowanie w locie (tinfl z pamięci ROM); false = błąd danych lub połączenia
+  uint8_t* buf = (uint8_t*)malloc(4096); size_t n = 0, p = 0; bool eof = false, ok = false;
+  auto fill = [&]() { int r = in.read(buf, 4096); p = 0; n = r > 0 ? r : 0; if (r <= 0) eof = true; return r > 0; }; auto get = [&]() -> int { if (p >= n && !fill()) return -1; return buf[p++]; };
+  int h[10]; for (int& x : h) x = get();
+  if (h[0] == 0x1F && h[1] == 0x8B) { int fl = h[3]; if (fl & 4) { int a = get(), q = a | get() << 8; while (q-- > 0) get(); } for (int k : {8, 16}) if (fl & k) while (get() > 0) {} if (fl & 2) { get(); get(); }
+    tinfl_decompressor* d = (tinfl_decompressor*)ps_malloc(sizeof(tinfl_decompressor)); uint8_t* dict = (uint8_t*)ps_malloc(TINFL_LZ_DICT_SIZE); size_t op = 0; uint32_t rest = millis();
+    if (d && dict) { tinfl_init(d); while (true) { if (p >= n && !eof) fill(); size_t is = n - p, os = TINFL_LZ_DICT_SIZE - op; tinfl_status st = tinfl_decompress(d, buf + p, &is, dict, dict + op, &os, eof ? 0 : TINFL_FLAG_HAS_MORE_INPUT); p += is; o.put(dict + op, os); op = (op + os) & (TINFL_LZ_DICT_SIZE - 1);
+        if (o.stop || st == TINFL_STATUS_DONE) { ok = true; break; } if (st < 0 || (eof && p >= n && !os)) break; if (millis() - rest > 200) { delay(2); rest = millis(); } } }
+    free(d); free(dict); }
+  else if (h[0] >= 0) { uint8_t b[10]; for (int i = 0; i < 10; i++) b[i] = h[i]; o.put(b, 10); o.put(buf + p, n - p); while (!o.stop && fill()) o.put(buf, n); ok = o.stop || o.year; }   // serwer nie spakował
+  free(buf); return ok; }
+static bool gdyYear(int yr, int* want, int nw, String* fs, String* fn, uint8_t* got) {
+  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, String("https://waste.um.gdynia.pl/api/v1/schedule/export-csv?year=") + yr); h.setTimeout(20000); h.setReuse(false); h.setAcceptEncoding("gzip"); const char* K[] = {"Transfer-Encoding"}; h.collectHeaders(K, 1);
+  int c = h.GET(); devNetResult("Śmieci", c); if (c != 200) { h.end(); return false; }
+  GNet in; in.s = h.getStreamPtr(); in.chunked = h.header("Transfer-Encoding").indexOf("chunked") >= 0; GOut o; o.yr = yr; o.nw = nw; o.want = want; o.fs = fs; o.fn = fn; o.got = got; o.line = (char*)ps_malloc(4096); if (!o.line) { h.end(); return false; }
+  bool ok = gzRun(in, o) && o.year == yr; free(o.line); h.end(); return ok; }
+static bool runGdynia() {        // bieżący rok, a od listopada także następny
   int want[8], nw = 0; for (int i = 0; i < jlN; i++) if (JL[i].c == "gdynia" && (jOnly < 0 ? !JL[i].lock : jOnly == i) && JL[i].s.length()) want[nw++] = i; if (!nw) return true;
-  WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://waste.um.gdynia.pl/api/v1/schedule/export-csv"); h.setTimeout(20000);
-  if (hGET(h, "Śmieci") != 200) { h.end(); jobMsg = "Serwer Gdyni nie odpowiada"; return false; }
-  static const int FRG[] = {1, 0, 3, 2, 4, 5, 6, 7};   // BIO-kuchenne, pozostałości, papier, metale i tworzywa, szkło, BIO-zielone, gabaryty, popiół
-  String fs[8], fn[8]; bool got[8] = {0}; int left = nw; for (int k = 0; k < nw; k++) { fs[k] = fold(JL[want[k]].s); fn[k] = fold(JL[want[k]].no); }
-  WiFiClient* s = h.getStreamPtr(); char* line = (char*)ps_malloc(4096); int len = 0, year = 0; uint32_t t0 = millis(), lastRx = millis();
-  uint8_t* chunk = (uint8_t*)malloc(4096); int cn = 0, cp = 0;
-  while (left && millis() - t0 < 600000UL) {
-    if (cp >= cn) { int av = s->available(); if (av <= 0) { if (!s->connected() || millis() - lastRx > 20000) break; delay(2); continue; }
-      cn = s->read(chunk, min(av, 4096)); cp = 0; if (cn <= 0) { cn = 0; continue; } lastRx = millis(); }
-    int c = chunk[cp++];
-    if (c != '\n') { if (len < 4095) line[len++] = c; continue; }
-    line[len] = 0; int Ln = len; len = 0;
-    char* F[210]; int nf = 0; F[nf++] = line; for (int i = 0; i < Ln && nf < 210; i++) if (line[i] == ';') { line[i] = 0; F[nf++] = line + i + 1; }
-    if (!year) { for (int i = 0; i + 1 < nf; i++) if (!strcmp(F[i], "Rok:")) year = atoi(F[i + 1]); continue; }
-    if (nf < 202) continue; String st = fold(F[2]), st2 = fold(String(F[1]) + " " + F[2]), nr = fold(F[3]);
-    for (int k = 0; k < nw; k++) { if (got[k] || nr != fn[k] || !(st == fs[k] || st2 == fs[k] || (st.length() > 2 && fs[k].endsWith(" " + st)))) continue;
-      got[k] = true; left--; int L = want[k], base = JL[L].wielo ? 10 : 106; locDone[L] = true;
-      for (int fi = 0; fi < 8; fi++) for (int m = 0; m < 12; m++) { char* v = F[base + fi * 12 + m]; while (*v) { int d = atoi(v); if (d > 0) nAdd(civil(year, m + 1, d), FRG[fi], L); char* q = strchr(v, ','); if (!q) break; v = q + 1; } } } }
-  free(chunk); free(line); h.end(); if (left) jobMsg = "Nie znalazłem adresu w harmonogramie Gdyni"; return left < nw; }
+  String fs[8], fn[8]; uint8_t g1[8] = {0}, g2[8] = {0}; for (int k = 0; k < nw; k++) { fs[k] = fold(JL[want[k]].s); fn[k] = fold(JL[want[k]].no); fn[k].replace(" ", ""); }
+  struct tm lt; if (!nowTm(&lt)) { jobMsg = "Zegar nie jest jeszcze ustawiony"; return false; } int y = lt.tm_year + 1900;
+  if (!gdyYear(y, want, nw, fs, fn, g1)) { jobMsg = "Serwer Gdyni nie odpowiada"; return false; }
+  if (lt.tm_mon >= 10 && !gdyYear(y + 1, want, nw, fs, fn, g2)) memset(g2, 0, sizeof g2);   // na kolejny rok może jeszcze nie być pliku
+  int ok = 0; for (int k = 0; k < nw; k++) { if (g1[k] == 2 || g2[k] == 2) { locDone[want[k]] = true; ok++; } else jobMsg = g1[k] == 1 ? "Jest ulica " + JL[want[k]].s + ", ale nie ma numeru " + JL[want[k]].no + " w harmonogramie Gdyni" : "Nie ma ulicy " + JL[want[k]].s + " w harmonogramie Gdyni"; }
+  return ok > 0; }
 
 static void job(void*) { nN = 0; memset(locDone, 0, sizeof locDone); bool any = false;
   for (int i = 0; i < jlN; i++) { if (JL[i].c == "gdynia" || (jOnly >= 0 && jOnly != i) || (jOnly < 0 && JL[i].lock) || !JL[i].s.length()) continue;
@@ -130,10 +151,10 @@ void trashLoop() {   // wyniki z zadania + odświeżanie raz w tygodniu (gmina p
   static uint32_t lastTry = 0; if (jobState == 1 || !ts.synced || WiFi.status() != WL_CONNECTED) return;
   if (cfg.on.indexOf("h_trash") < 0 && cfg.on.indexOf("x_") < 0) return;
   JsonDocument x; deserializeJson(x, cfg.extra); if (!(x["trashAuto"] | true)) return;
-  // co poniedziałek po 3:00; gdy brak terminów – 2 min po starcie. Zapisujemy tylko terminy Twoich adresów, nie cały plik.
+  // co poniedziałek po 3:00; gdy brak terminów albo zaraz się skończą – 2 min po starcie. Zapisujemy tylko terminy Twoich adresów, nie cały plik.
   struct tm lt; if (!nowTm(&lt)) return; long day = time(nullptr) / 86400; static long doneDay = -1; uint32_t m = millis();
   bool monday = lt.tm_wday == 1 && lt.tm_hour >= 3 && doneDay != day && (!lastTry || m - lastTry > 3600000UL);
-  bool empty = !trN && m > 120000UL && (!lastTry || m - lastTry > 6UL * 3600000UL);
+  bool empty = (!trN || trD[trN - 1] < day + 10) && m > 120000UL && (!lastTry || m - lastTry > 6UL * 3600000UL);
   if (!monday && !empty) return; lastTry = m; if (monday) doneDay = day; trashFetchStart(-1); }
 int trashLocCount() { loadLocs(); int mx = 0; for (int i = 0; i < trN; i++) mx = max(mx, (int)trL[i] + 1); return max(jlN, mx); }
 String trashLocName(int i) { return i < jlN ? JL[i].n : String(""); }

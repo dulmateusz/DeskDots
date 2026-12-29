@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0135.001
+- Wywóz śmieci w Gdyni: od listopada pobierany jest też harmonogram na następny rok, plik jest spakowany (0,8 MB zamiast 43 MB), a komunikat mówi, czy brakuje ulicy, czy numeru.
+- Śmieci: terminy odświeżają się same, gdy zostało ich mniej niż na 10 dni.
+- Powiadomienia: UniFi Network i UniFi Protect to jedna grupa każda, z podgrupami w środku.
+
 ## 26.002912.0118.001
 - Ustawienia ekranów: nowa podgrupa UniFi z ustawieniami ekranu „Czujniki Protect” (kiedy pokazywać, które czujniki, kolejność).
 - Integracja UniFi pokazuje tylko wykryte czujniki i ich odczyty, bez przełączników; poprawiony odczyt zasięgu.
