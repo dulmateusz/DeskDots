@@ -48,7 +48,9 @@ static String seVal(const UniSe& s) { if (!s.up) return "OFFLINE"; if (s.k == 'd
 // ekran „Czujniki”: wybrane czujniki (seOff = ukryte nazwy), w trybie „zdarzenia” tylko te, przy których coś się dzieje
 static bool seAct(const UniSe& s) { long d = s.at > 1600000000 ? (long)(time(nullptr) - s.at) : 999999; return !s.up || ((s.k == 'd' || s.k == 'l') && s.on) || (s.k == 'd' && d < 60) || (s.k == 'm' && (s.on || d < 120)) || s.co2 > 1400; }
 static bool seEv() { return !strcmp(X()["seMode"] | "event", "event"); }
-static int seList(int* o, bool ev) { String off = String("|") + (X()["seOff"] | "") + "|"; int n = 0; for (int i = 0; i < umore.sn; i++) if (off.indexOf("|" + umore.se[i].n + "|") < 0 && (!ev || seAct(umore.se[i]))) o[n++] = i; return n; }
+static int seList(int* o, bool ev) { String off = String("|") + (X()["seOff"] | "") + "|"; int n = 0; for (int i = 0; i < umore.sn; i++) if (off.indexOf("|" + umore.se[i].n + "|") < 0 && (!ev || seAct(umore.se[i]))) o[n++] = i;
+  String od = String("|") + (X()["seOrd"] | "") + "|"; if (od.length() > 2) { auto rk = [&](int i) { int p = od.indexOf("|" + umore.se[i].n + "|"); return p < 0 ? 100000 + i : p; }; for (int a = 1; a < n; a++) for (int b = a; b > 0 && rk(o[b]) < rk(o[b - 1]); b--) { int z = o[b]; o[b] = o[b - 1]; o[b - 1] = z; } }   // kolejność z panelu
+  return n; }
 static bool seSkip() { int o[6]; return seEv() && (!umore.pAt || !seList(o, true)); }
 static void uSens() { if (!uGet(umore.pAt, T("CZUJNIKI PROTECT","PROTECT SENSORS"))) return; if (!umore.sn) { eF = true; textC(T("BRAK CZUJNIKÓW","NO SENSORS"), W / 2, 18, 1, GRY); text3C(umore.seCode == 200 || umore.seCode == 404 ? T("W UNIFI PROTECT","IN UNIFI PROTECT") : umore.seCode == 401 || umore.seCode == 403 ? T("KLUCZ BEZ DOSTĘPU","KEY HAS NO ACCESS") : "UNIFI PROTECT", W / 2, 34, SOFT); return; }
   int L[6], n = 0; if (seEv()) n = seList(L, true); if (!n) n = seList(L, false); if (!n) { eF = true; text3C(T("WYBIERZ CZUJNIKI","SELECT SENSORS"), W / 2, 29, GRY); return; }

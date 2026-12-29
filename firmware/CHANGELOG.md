@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0118.001
+- Ustawienia ekranów: nowa podgrupa UniFi z ustawieniami ekranu „Czujniki Protect” (kiedy pokazywać, które czujniki, kolejność).
+- Integracja UniFi pokazuje tylko wykryte czujniki i ich odczyty, bez przełączników; poprawiony odczyt zasięgu.
+
 ## 26.002912.0108.001
 - Czujniki Protect w panelu: na karcie tylko najważniejsze odczyty po polsku, reszta pod „Wszystkie parametry”.
 - UniFi: usunięty powtórzony napis „Połączono”.
