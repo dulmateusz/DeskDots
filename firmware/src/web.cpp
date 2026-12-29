@@ -25,7 +25,7 @@ static time_t hookAt = 0; static String hookKey, hookKind, hookRaw; static const
 static String statusJson() {
   JsonDocument d; d["name"] = FW_NAME; d["ver"] = FW_VERSION; d["mode"] = netState == NS_AP ? "ap" : netState == NS_OK ? "sta" : "connecting";
   d["ssid"] = WiFi.SSID(); d["ip"] = WiFi.localIP().toString(); d["ap"] = apSsid; d["rssi"] = WiFi.RSSI(); d["host"] = cfg.host;
-  d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["heapMin"] = ESP.getMinFreeHeap(); d["heapInt"] = heap_caps_get_free_size(MALLOC_CAP_INTERNAL); d["heapBlk"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL); d["psram"] = ESP.getFreePsram(); d["psTot"] = ESP.getPsramSize(); { static float tc = 0; static uint32_t tAt = 0; if (!tAt || millis() - tAt > 2000) { tAt = millis() | 1; tc = temperatureRead(); } d["chip"] = lroundf(tc); } d["fps"] = fpsNow; d["lag"] = lagMax; d["screen"] = currentId; d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
+  d["uptime"] = millis() / 1000; d["heap"] = ESP.getFreeHeap(); d["heapMin"] = ESP.getMinFreeHeap(); d["heapInt"] = heap_caps_get_free_size(MALLOC_CAP_INTERNAL); d["heapBlk"] = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL); d["psram"] = ESP.getFreePsram(); d["psTot"] = ESP.getPsramSize(); { static float tc = 0; static uint32_t tAt = 0; if (!tAt || millis() - tAt > 2000) { tAt = millis() | 1; tc = temperatureRead(); } d["chip"] = lroundf(tc); } d["fps"] = fpsNow; d["lag"] = lagMax; d["screen"] = currentId; { extern String scrKey(); d["key"] = scrKey(); } d["panels"] = cfg.panels; d["w"] = W; d["h"] = H;
   struct tm t; if (ts.synced && nowTm(&t)) { char b[20]; strftime(b, 20, "%Y-%m-%d %H:%M:%S", &t); d["time"] = b; }
   d["sync"] = ts.synced; d["syncAgo"] = ts.synced ? (long)(time(nullptr) - ts.last) : -1; d["ntp"] = cfg.ntp; d["tzName"] = cfg.tzName;
   d["locs"] = locN; JsonArray lw = d["wxl"].to<JsonArray>(); for (int i = 0; i < locN; i++) { JsonObject o = lw.add<JsonObject>(); o["n"] = LOCS[i].name; o["ok"] = WX[i].ok; if (WX[i].ok) o["t"] = WX[i].t; if (AIR[i].ok) o["aq"] = AIR[i].aqi; }
@@ -170,6 +170,8 @@ void webBegin() {
 static uint32_t facAt = 0;
 void factoryReset() { previewId = "s_reset"; previewUntil = millis() + 20000; facAt = millis() + 3500; }   // najpierw ekran i odpowiedź do panelu
 static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis(); if (m - at < 5000) return; at = m; size_t f = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+  static uint8_t rep = 0; if (rep < 2 && m > (rep ? 3600000UL : 300000UL)) { rep++; TaskHandle_t h = xTaskGetHandle("async_tcp");   // raport 5 min i godzinę po starcie: ile zostaje naprawdę
+    devLog(0, "Pamięć", "Wolne " + String((unsigned)f / 1024) + " KB, najmniej " + String((unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024) + " KB, najw. blok " + String((unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB; zapas stosu: WWW " + String(h ? (unsigned)uxTaskGetStackHighWaterMark(h) : 0) + " B, program " + String((unsigned)uxTaskGetStackHighWaterMark(nullptr)) + " B"); }
   if (f < 30000 && (!said || m - said > 600000UL)) { said = m | 1; devLog(2, "Pamięć", "Zostało " + String((unsigned)f / 1024) + " KB szybkiej pamięci, ekran " + currentId + ", działa " + String(m / 60000) + " min"); } }
 void webLoop() { memWatch(); if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
   if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }

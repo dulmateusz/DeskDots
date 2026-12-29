@@ -7,7 +7,9 @@
 struct PsB : ArduinoJson::Allocator { void* allocate(size_t n) override { return ps_malloc(n); } void deallocate(void* p) override { free(p); } void* reallocate(void* p, size_t n) override { return ps_realloc(p, n); } };
 static PsB psB;
 struct Im { String n; int lv = 1; time_t a = 0, b = 0; };
-static Im im[4], imN[4]; static int imC = 0, imNC = 0; static volatile bool run = false, rdy = false; static bool good = false; static String ter;
+#define im (*im_p)
+#define imN (*imN_p)
+static Im PSVAR(Im, [4], im); static Im PSVAR(Im, [4], imN); static int imC = 0, imNC = 0; static volatile bool run = false, rdy = false; static bool good = false; static String ter;
 static time_t lt(const char* s) { if (!s || strlen(s) < 16) return 0; struct tm q = {}; q.tm_year = atoi(s) - 1900; q.tm_mon = atoi(s + 5) - 1; q.tm_mday = atoi(s + 8); q.tm_hour = atoi(s + 11); q.tm_min = atoi(s + 14); q.tm_isdst = -1; return mktime(&q); }
 static void job(void*) {
   WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://danepubliczne.imgw.pl/api/data/warningsmeteo"); h.setTimeout(12000); good = false; imNC = 0;
@@ -19,7 +21,7 @@ static void job(void*) {
 static String teryt() { JsonDocument x; deserializeJson(x, cfg.extra); String t = x["teryt"] | ""; t.trim(); if (t.length()) return t; String c = cfg.city; c.toLowerCase();
   static const char* const M[][2] = {{"gdynia","2262"},{"gda","2261"},{"sopot","2264"},{"warsz","1465"},{"krak","1261"},{"wroc","0264"},{"pozna","3064"},{"szczecin","3262"},{"lublin","0663"},{"katowice","2469"},{"bydgoszcz","0461"},{"toru","0463"},{"rzesz","1863"},{"olsztyn","2862"},{"kielce","2661"},{"opole","1661"}}; for (auto& m : M) if (c.startsWith(m[0])) return m[1]; return ""; }
 
-WxAl wxAl[6]; int wxAlN = 0;
+WxAl PSVAR(WxAl, [6], wxAl); int wxAlN = 0;
 static String up(String s) { s.toUpperCase(); return s; }
 static void build() {
   Weather& w = WX[0]; time_t t0 = time(nullptr); struct tm q; localtime_r(&t0, &q); int n = 0; auto add = [&](char k, const String& a, const String& b, const String& c, int lv) { if (n < 6) { wxAl[n].k = k; wxAl[n].a = a; wxAl[n].b = b; wxAl[n].c = c; wxAl[n++].lv = lv; } };

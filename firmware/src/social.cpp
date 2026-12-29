@@ -3,7 +3,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Social soc;
+Social PSVAR(Social, , soc);
 static JsonDocument& XS() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 static String up(String s) { s.toUpperCase(); return s; }
 static String twTok; static uint32_t twTokAt = 0;

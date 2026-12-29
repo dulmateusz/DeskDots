@@ -6,7 +6,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
-Uni* uniP = nullptr; UniWan uwan; UniIsp uisp; UniTraf utraf; UniMore* umoreP = nullptr;
+Uni* uniP = nullptr; UniWan uwan; UniIsp PSVAR(UniIsp, , uisp); UniTraf PSVAR(UniTraf, , utraf); UniMore* umoreP = nullptr;
 static JsonDocument& XU() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 // duże odpowiedzi rozkładane w PSRAM
 struct PsA : ArduinoJson::Allocator { void* allocate(size_t n) override { return ps_malloc(n); } void deallocate(void* p) override { free(p); } void* reallocate(void* p, size_t n) override { return ps_realloc(p, n); } };
@@ -122,10 +122,10 @@ static void protectMore(const String& base) { UniMore& m = R->m; R->hasSe = true
   { JsonDocument d(&psA); JsonDocument fa; fa["name"] = true; m.nvrCode = getU(base + "protect/integration/v1/nvrs", d, fa); if (m.nvrCode == 200) { m.nvr = d["name"] | ""; m.nvr.toUpperCase(); } } }
 static void push(UniTraf& q, float rx, float tx) { uint32_t m = millis(); while (q.n && (q.n == 60 || m - q.at[0] > 3600000UL)) { memmove(q.rx, q.rx + 1, 59 * 4); memmove(q.tx, q.tx + 1, 59 * 4); memmove(q.at, q.at + 1, 59 * 4); q.n--; } q.rx[q.n] = rx; q.tx[q.n] = tx; q.at[q.n++] = m; }
 // prędkość na żywo: gdy ekran z prędkością jest widoczny, jedno otwarte połączenie i odczyt co sekundę
-UniDayT uday; static float udS[2] = {0, 0}; static uint32_t udN = 0;
+UniDayT PSVAR(UniDayT, , uday); static float udS[2] = {0, 0}; static uint32_t udN = 0;
 void udayAdd(float rx, float tx) { if (!ts.synced) return; uint32_t s = time(nullptr) / 300; if (s != uday.slot) { if (!uday.slot || s < uday.slot || s - uday.slot >= 288) { memset(uday.rx, 0xFF, sizeof uday.rx); memset(uday.tx, 0xFF, sizeof uday.tx); } else for (uint32_t k = uday.slot + 1; k <= s; k++) uday.rx[k % 288] = uday.tx[k % 288] = 65535; uday.slot = s; udS[0] = udS[1] = 0; udN = 0; }
   udS[0] += rx; udS[1] += tx; udN++; uday.rx[s % 288] = min(65000L, lroundf(udS[0] / udN * 50)); uday.tx[s % 288] = min(65000L, lroundf(udS[1] / udN * 50)); }
-UniTraf ulive; static volatile bool liveOn = false, liveRun = false; static volatile float lvR = 0, lvT = 0; volatile uint32_t lvN = 0, lvCh = 0; volatile uint16_t lvEv = 0; uint32_t spdAt = 0; static volatile bool lvSlow = false;   /* spdAt = kiedy ostatnio narysowano prędkość; lvEv = co ile konsola zmienia wartość (0,1 s) */ static String lvUrl, lvKey;
+UniTraf PSVAR(UniTraf, , ulive); static volatile bool liveOn = false, liveRun = false; static volatile float lvR = 0, lvT = 0; volatile uint32_t lvN = 0, lvCh = 0; volatile uint16_t lvEv = 0; uint32_t spdAt = 0; static volatile bool lvSlow = false;   /* spdAt = kiedy ostatnio narysowano prędkość; lvEv = co ile konsola zmienia wartość (0,1 s) */ static String lvUrl, lvKey;
 static void liveJob(void*) {
   { WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.setReuse(true); h.setTimeout(6000); bool tls = lvUrl.startsWith("https"); int bad = 0; JsonDocument f; f["uplink"]["txRateBps"] = true; f["uplink"]["rxRateBps"] = true;
     while (liveOn && bad < 4) { uint32_t t0 = millis(); if (tls) h.begin(sc, lvUrl); else h.begin(lvUrl); h.addHeader("X-API-KEY", lvKey); h.addHeader("Accept", "application/json"); int c = h.GET(); uint32_t gap = lvSlow ? 4000 : 1000;
@@ -181,7 +181,7 @@ void uniLoop() {
   { static bool off = false; bool o = XU()["uniDis"] | false; if (o) { spdAt = 0; uniSeNow = false; if (!off || uni.ok) { uni.ok = false; uni.err = "OFF"; mkSnap(); } off = true; force = false; if (!run) busy = false; return; } if (off) { off = false; last = 0; uni.err = ""; } }   // integracja wyłączona w panelu
   if (!force && m < 20000UL) return;   // po starcie najpierw pogoda
   if (run || rdy || !ts.synced || WiFi.status() != WL_CONNECTED) { if (busy && force && WiFi.status() != WL_CONNECTED) { force = false; busy = false; } return; }
-  auto need = [&](const char* l) { String on = "," + cfg.on + ","; String s = l; while (s.length()) { int p = s.indexOf(','); String k = p < 0 ? s : s.substring(0, p); s = p < 0 ? String("") : s.substring(p + 1); if (previewId == k || on.indexOf("," + k + ",") >= 0) return true; } return false; };   // szczegóły tylko dla włączonych ekranów
+  auto need = [&](const char* l) { String on = onList(); String s = l; while (s.length()) { int p = s.indexOf(','); String k = p < 0 ? s : s.substring(0, p); s = p < 0 ? String("") : s.substring(p + 1); if (previewId == k || on.indexOf("," + k + ",") >= 0) return true; } return false; };   // szczegóły tylko dla włączonych ekranów
   bool nD = need("u_ports,u_radio,u_hw,u_hub,u_gear") && (!dAt || m - dAt > 300000UL), nW = need("u_week,u_hub") && (!wAt || m - wAt > 1800000UL), nS = need("u_sens,u_gear") && (!sAt || m - sAt > (umore.seCode == 200 ? 60000UL : 900000UL));
   bool first = (nD && !dAt) || (nW && !wAt) || (nS && !sAt); if (!force && last && m - last < (first ? 3000UL : standbyActive() ? 600000UL : onList().indexOf(",u_") >= 0 || onList().indexOf(",x_") >= 0 ? 60000UL : 300000UL)) return;
   J.cloud = !strcmp(XU()["uniMode"] | "local", "cloud"); J.key = XU()["uniKey"] | ""; J.url = XU()["uniUrl"] | ""; J.key.trim(); J.url.trim(); while (J.url.endsWith("/")) J.url.remove(J.url.length() - 1); if (J.url.length() && !J.url.startsWith("http")) J.url = "https://" + J.url;

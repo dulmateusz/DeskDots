@@ -5,7 +5,7 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 
-Commute COM[4]; int comN = 0;
+Commute PSVAR(Commute, [4], COM); int comN = 0;
 // „13:00–15:00” = od 13:00 do 14:59; przez północ też działa; te same godziny = cała doba
 bool comActive(const Commute& m) { struct tm q; if (!nowTm(&q)) return false; int h = q.tm_hour; bool in = m.from == m.till || (m.from < m.till ? h >= m.from && h < m.till : h >= m.from || h < m.till); if (!in) return false;
   return !m.wd || !dayOff(time(nullptr) - (m.from > m.till && h < m.till ? 86400 : 0)); }   // tylko dni robocze: po północy liczy się dzień, w którym okno się zaczęło

@@ -12,7 +12,8 @@ static RailDep* RD = nullptr; static int rdN = 0; static String rdStation; stati
 static volatile int rState = 0; static String rWant;   // 0 nic, 1 trwa, 2 gotowe, 3 błąd
 
 struct ZE { char name[24]; uint32_t off, comp; uint16_t method; };
-static ZE ent[4]; static const char* NEED[] = {"stop_times.txt", "trips.txt", "calendar_dates.txt", "routes.txt"};
+#define ent (*ent_p)
+static ZE PSVAR(ZE, [4], ent); static const char* NEED[] = {"stop_times.txt", "trips.txt", "calendar_dates.txt", "routes.txt"};
 
 static int rangeGet(HTTPClient& h, WiFiClientSecure& sc, const String& range) {
   h.begin(sc, GTFS_URL); h.setTimeout(20000); h.addHeader("Range", "bytes=" + range); const char* hk[] = {"Content-Range"}; h.collectHeaders(hk, 1); return hGET(h, "Rozkład PKP"); }

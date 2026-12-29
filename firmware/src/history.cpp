@@ -34,19 +34,19 @@ static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)
 void histSave() {   // także przed każdym restartem
   daySave();
   if (!fsOk || !ready) return; File f = LittleFS.open("/hist.tmp", "w"); if (!f) return; f.write((uint8_t*)&MAGIC, 4); f.write(&every, 1);
-  for (int q = 0; q < 4; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
+  for (int q = 0; q < 5; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
   f.close(); LittleFS.remove("/hist.bin"); LittleFS.rename("/hist.tmp", "/hist.bin"); savedAt = millis(); dirty = false;
 }
 static void histLoad() {
   File f = LittleFS.open("/hist.bin", "r"); if (!f) return; uint32_t mg = 0; uint8_t ev = 0; f.read((uint8_t*)&mg, 4); f.read(&ev, 1);
   if (mg != MAGIC) { f.close(); return; }
-  for (int i = 0; i < 4; i++) { Tier& t = TR[i]; size_t sz = (size_t)t.cap * NM * t.ch * 2; uint16_t n, h; uint32_t l; f.read((uint8_t*)&n, 2); f.read((uint8_t*)&h, 2); f.read((uint8_t*)&l, 4);
+  for (int i = 0; i < 5; i++) { Tier& t = TR[i]; size_t sz = (size_t)t.cap * NM * t.ch * 2; uint16_t n = 0, h = 0; uint32_t l = 0; if (!f.available()) break; f.read((uint8_t*)&n, 2); f.read((uint8_t*)&h, 2); f.read((uint8_t*)&l, 4);
     if (i == 0 && ev != every) { f.seek(f.position() + sz); continue; }       // zmieniony interwał – dzień od nowa
     if (n > t.cap || h >= t.cap || f.read((uint8_t*)t.v, sz) != sz) { clearTier(t); continue; } if (n && (l < 1700000000UL / t.step || l > 4000000000UL / t.step)) { clearTier(t); for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; continue; } t.n = n; t.head = h; t.last = l; }   // zły czas w pliku = plik uszkodzony
   f.close();
 }
 static bool alloc() {
-  every = cfgEvery(); const uint16_t caps[5] = {1440, 672, 8760, 1830, 180}; const uint32_t steps[5] = {(uint32_t)every * 60, 900, 3600, 86400, 20};   // 4 = ostatnia godzina co 20 s, tylko w pamięci
+  every = cfgEvery(); const uint16_t caps[5] = {1440, 672, 8760, 1830, 180}; const uint32_t steps[5] = {(uint32_t)every * 60, 900, 3600, 86400, 20};   // 4 = ostatnia godzina co 20 s
   for (int i = 0; i < 5; i++) { Tier& t = TR[i]; t.cap = caps[i]; t.step = steps[i]; t.ch = i == 3 ? 3 : 1; size_t sz = (size_t)t.cap * NM * t.ch * 2;
     t.v = (int16_t*)ps_malloc(sz); if (!t.v) t.v = (int16_t*)malloc(sz); if (!t.v) return false; for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; clearTier(t); }
   return true;
@@ -69,21 +69,24 @@ static int tierFor(int hours) { return hours <= 1 ? 4 : hours <= 24 ? 0 : hours 
 static int pointsFor(int ti, int hours) { const Tier& t = TR[ti]; if (!t.step || !t.cap) return 1; int want = ti == 3 ? 365 : (int)((uint32_t)hours * 3600 / t.step); return constrain(want, 1, (int)t.cap); }
 // i = 0 najstarszy … N-1 najnowszy; zwraca indeks w buforze albo -1 (brak)
 static int at(const Tier& t, int N, int i) { int back = N - 1 - i; if (back >= t.n) return -1; return (t.head + t.cap - 1 - back) % t.cap; }
+static int nowGap(const Tier& t) { return t.n && ts.synced ? max(0, (int)((uint32_t)time(nullptr) / t.step - t.last) - 1) : 0; }   // przerwa od ostatniego zapisu
+// widok „Godzina”: brakujące miejsca (np. po restarcie) uzupełnia historia dobowa, wygładzona między jej punktami
+static int16_t fromDay(uint32_t when, int m) { const Tier& d = TR[0]; if (!d.n) return MISS; auto g = [&](int64_t sl) { int64_t b = (int64_t)d.last - sl; return b < 0 || b >= d.n ? MISS : *cell(TR[0], (d.head + d.cap - 1 - (int)b) % d.cap, m); };
+  int64_t c = (int64_t)when - d.step / 2; int64_t s0 = c / d.step; float f = (c - s0 * d.step) / (float)d.step; int16_t a = g(s0), b = g(s0 + 1); if (a != MISS && b != MISS) return (int16_t)lroundf(a + (b - a) * f); return g(when / d.step); }
 static uint32_t lastSlot(const Tier& t) { return t.n ? t.last : (ts.synced ? (uint32_t)time(nullptr) / t.step : 0); }
 static void num(String& o, int m, int16_t v) { if (v == MISS) { o += "null"; return; } if (m == 1 || m == 2 || m == 4 || m == 5) o += String(v / 10.0f, 1); else o += String((int)v); }
 String histJson(const String& metricId, int hours) {
   if (!ready) return "{\"step\":60,\"every\":5,\"t0\":0,\"v\":[]}";   // pierwsze sekundy po starcie: krok = 0, a dzielenie przez zero restartowało urządzenie
   int m = metricId == "co2" ? 0 : metricId == "t" ? 1 : metricId == "h" ? 2 : metricId == "mot" ? 4 : metricId == "pw" ? 5 : 3, ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours);
-  uint32_t ls = lastSlot(t); String o; o.reserve(N * 7 * (t.ch == 3 ? 3 : 1) + 80);
+  int gp = nowGap(t); uint32_t ls = lastSlot(t) + gp; String o; o.reserve(N * 7 * (t.ch == 3 ? 3 : 1) + 80);
   o = "{\"step\":" + String(t.step) + ",\"every\":" + String(every) + ",\"t0\":" + String((long)((int64_t)(ls - (N - 1)) * t.step)) + ",\"v\":[";
-  for (int i = 0; i < N; i++) { if (i) o += ','; int k = ready ? at(t, N, i) : -1; int16_t vv = k < 0 ? MISS : *cell(t, k, m, t.ch == 3 ? 1 : 0); if (i == N - 1 && ti != 3 && vv == MISS && t.cnt[m]) vv = enc(m, t.sum[m] / t.cnt[m]); num(o, m, vv); }
+  for (int i = 0; i < N; i++) { if (i) o += ','; int k = i + gp < N ? at(t, N, i + gp) : -1; int16_t vv = k < 0 ? MISS : *cell(t, k, m, t.ch == 3 ? 1 : 0); if (ti == 4 && vv == MISS) vv = fromDay((ls - (N - 1 - i)) * t.step, m); if (i == N - 1 && ti != 3 && vv == MISS && t.cnt[m]) vv = enc(m, t.sum[m] / t.cnt[m]); num(o, m, vv); }
   o += "]";
-  if (t.ch == 3) for (int c : {0, 2}) { o += c ? ",\"hi\":[" : ",\"lo\":["; for (int i = 0; i < N; i++) { if (i) o += ','; int k = at(t, N, i); num(o, m, k < 0 ? MISS : *cell(t, k, m, c)); } o += "]"; }
+  if (t.ch == 3) for (int c : {0, 2}) { o += c ? ",\"hi\":[" : ",\"lo\":["; for (int i = 0; i < N; i++) { if (i) o += ','; int k = i + gp < N ? at(t, N, i + gp) : -1; num(o, m, k < 0 ? MISS : *cell(t, k, m, c)); } o += "]"; }
   return o + "}";
 }
 // dane do wykresów na wyświetlaczu: m = 0 CO₂, 1 temperatura; ostatnie „hours” godzin w n słupkach (średnie, NAN = brak)
 int histPoints(int hours) { return ready ? pointsFor(tierFor(hours), hours) : 1; }
-static int nowGap(const Tier& t) { return t.n && ts.synced ? max(0, (int)((uint32_t)time(nullptr) / t.step - t.last) - 1) : 0; }   // przerwa od ostatniego zapisu
 int histSpan(int m) {   // ile godzin danych jest naprawdę: 1, 3, 6, 12 albo 24
   if (!ready) return 1; Tier& t = TR[0]; int N = pointsFor(0, 24), g = nowGap(t);
   for (int i = 0; i < N; i++) { int k = i + g < N ? at(t, N, i + g) : -1; if (k >= 0 && *cell(t, k, m) != MISS) { float h = (N - i) * (float)t.step / 3600; return h <= 0.6f ? 1 : h <= 3 ? 3 : h <= 6 ? 6 : h <= 12 ? 12 : 24; } }

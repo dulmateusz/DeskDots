@@ -7,9 +7,10 @@
 #include <WiFiClientSecure.h>
 #include "rom/tjpgd.h"
 
-Spot spot;
+Spot PSVAR(Spot, , spot);
 // pobieranie działa w osobnym zadaniu i wypełnia nx; pętla główna podmienia dane, więc obraz się nie zacina
-static Spot nx; static volatile bool rdy = false, busyJ = false; static bool nxArt = false; static volatile bool wantNx = false;
+#define nx (*nx_p)
+static Spot PSVAR(Spot, , nx); static volatile bool rdy = false, busyJ = false; static bool nxArt = false; static volatile bool wantNx = false;
 static const char* REDIR = "http://127.0.0.1:8888/callback";
 static String cid, verifier, accTok, refresh; static uint32_t accUntil = 0; static String lastImg;
 

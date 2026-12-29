@@ -1,5 +1,14 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1510.001
+- Ekrany: zamiast pola wyboru jest przycisk „Dodaj” i licznik (− 2× +). Ten sam ekran można dodać kilka razy z innymi ustawieniami: inne miejsce pogody, inna liczba samolotów, czas innego miasta, inne godziny pokazywania.
+- Kółko zębate przy ekranie otwiera ustawienia od razu pod miniaturami, tak jak w powiadomieniach.
+- Kolejność ekranów: miniatury zamiast jednakowych ikon, kolory grup, opis ustawień, przycisk „Duplikuj”; godziny nie są już pokazywane podwójnie.
+- Ustawienia ekranów: dashboardy w zwartej liście z małymi miniaturami, „Dane samolotów” pod „Gdzie jest dom”.
+- Historia czujników: widok „Godzina” po restarcie nie jest pusty – uzupełnia go historia dobowa, a ostatnia godzina jest też zapisywana.
+- Pamięć: dane kalendarza, UniFi, odjazdów, sportu i pętli ekranów oraz krótkie teksty przeniesione do dużej pamięci PSRAM (ok. 19 KB mniej stałego zużycia szybkiej pamięci). Dziennik podaje 5 minut i godzinę po starcie, ile pamięci zostaje.
+- Powiadomienia: przełącznik „Miganie” wyłącza miganie ramek, ikon i kropek we wszystkich powiadomieniach i na ekranach.
+
 ## 26.002912.1436.001
 - „Długość dnia” zawsze pokazuje nazwę miejsca.
 

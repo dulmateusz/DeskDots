@@ -2,7 +2,7 @@
 #include "app.h"
 #include <ping/ping_sock.h>
 #include <lwip/netdb.h>
-PingH PNG[8]; int pngN = 0; static volatile bool busy = false; static volatile int cur = 0; static uint32_t busyAt = 0; static esp_ping_handle_t hd = nullptr;
+PingH PSVAR(PingH, [8], PNG); int pngN = 0; static volatile bool busy = false; static volatile int cur = 0; static uint32_t busyAt = 0; static esp_ping_handle_t hd = nullptr;
 static void done(int ms) { if (cur < 8) { PNG[cur].ms = ms; PNG[cur].at = millis(); } busy = false; }
 static void okCb(esp_ping_handle_t h, void*) { uint32_t e = 0; esp_ping_get_profile(h, ESP_PING_PROF_TIMEGAP, &e, sizeof e); done(max(1, (int)e)); }
 static void toCb(esp_ping_handle_t, void*) { done(-1); }
@@ -10,7 +10,7 @@ static volatile uint32_t asked = 0;   // panel otwarty na ustawieniach pingu
 String pingJson() { asked = millis(); JsonDocument d; JsonArray a = d.to<JsonArray>(); for (int i = 0; i < pngN; i++) { JsonObject o = a.add<JsonObject>(); o["h"] = PNG[i].host; if (PNG[i].at) o["ms"] = PNG[i].ms; } String s; serializeJson(d, s); return s; }
 void pingLoop() {
   static String was; static uint32_t last = 0; if (WiFi.status() != WL_CONNECTED) return;
-  if (!(("," + cfg.on + ",").indexOf(",s_ping,") >= 0 || ("," + cfg.on).indexOf(",u_now") >= 0 || ("," + cfg.on).indexOf(",u_hub") >= 0 || currentId == "s_ping" || currentId == "u_now" || currentId == "u_hub" || (asked && millis() - asked < 8000))) return;
+  if (!(onList().indexOf(",s_ping,") >= 0 || ("," + cfg.on).indexOf(",u_now") >= 0 || ("," + cfg.on).indexOf(",u_hub") >= 0 || currentId == "s_ping" || currentId == "u_now" || currentId == "u_hub" || (asked && millis() - asked < 8000))) return;
   JsonDocument x; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { rev = cfgRev; deserializeJson(x, cfg.extra); String s = x["pingL"] | ""; bool lst = s.length() > 2; if (!lst) s = x["pingHost"] | "1.1.1.1"; if (s != was) { was = s; pngN = 0;
       if (lst) { JsonDocument l; deserializeJson(l, s); for (JsonObject o : l.as<JsonArray>()) { String h = o["h"] | ""; h.trim(); if (h.length() && (o["on"] | 1) && pngN < 8) { PNG[pngN] = PingH{h, 0, 0}; PNG[pngN++].name = o["n"] | ""; } } s = ""; } else s += ",";
       while (s.length() && pngN < 8) { int p = s.indexOf(','); String h = s.substring(0, p); h.trim(); s = s.substring(p + 1); if (h.length()) PNG[pngN++] = PingH{h, 0, 0}; } cur = 0; last = 0; } }

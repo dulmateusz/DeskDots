@@ -6,7 +6,7 @@ static void icMic(int cx, int cy) { RGB c{180,90,255}; rect(cx - 3, cy - 10, 7, 
 static void mTw() { String lg = X()["twUser"] | ""; lg.toUpperCase(); if (!lg.length()) { needKey("TWITCH", T("MEDIA → TWITCH W PANELU","MEDIA → TWITCH IN PANEL")); return; }
   if (!soc.twOk) { needKey("TWITCH", soc.twErr.length() ? soc.twErr.c_str() : T("ŁĄCZĘ...","CONNECTING...")); return; }
   RGB pu{145,70,255}; String fol = soc.twFol >= 0 ? nf(soc.twFol, 0) + T(" OBSERWUJE"," FOLLOWERS") : String("");
-  if (soc.twLive) { info(lg, pu, icLive, nf(soc.twView, 0), WHT, String(T("NA ŻYWO · ","LIVE · ")) + soc.twGame, RED, fol, GRY); if (!one() && (t / 500) % 2) disc(10, 52, 3, RED); }
+  if (soc.twLive) { info(lg, pu, icLive, nf(soc.twView, 0), WHT, String(T("NA ŻYWO · ","LIVE · ")) + soc.twGame, RED, fol, GRY); if (!one() && bl5()) disc(10, 52, 3, RED); }
   else info(lg, pu, icLive, soc.twFol >= 0 ? nf(soc.twFol, 0) : String("OFFLINE"), WHT, T("OBSERWUJĄCY","FOLLOWERS"), GRY, T("TERAZ OFFLINE","OFFLINE NOW"), GRY); }
 static void mGame() { if (!(X()["steamId"] | "")[0]) { needKey("STEAM", T("MEDIA → STEAM W PANELU","MEDIA → STEAM IN PANEL")); return; } if (!soc.stOk) { needKey("STEAM", soc.stErr.length() ? soc.stErr.c_str() : T("ŁĄCZĘ...","CONNECTING...")); return; }
   RGB sb{102,192,244}; if (soc.stGame.length()) { uint32_t mins = soc.stSince ? (millis() - soc.stSince) / 60000 : 0;

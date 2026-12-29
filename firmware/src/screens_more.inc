@@ -106,7 +106,7 @@ static void wBounce() { int r = one() ? 3 : 5, g = r * 2 + 2, bw = 3 * g, bh = 2
   for (int k = 4; k >= 0; k--) { float tt = (float)t - k * 70, a = tt / 28, b = tt / 38, x = fabsf(fmodf(a, 2 * sx) - sx), y = fabsf(fmodf(b, 2 * sy) - sy); int sw = ((int)(a / sx) + (int)(b / sy)) % 2; float fade = k ? 0.25f * (1 - k / 5.0f) : 1;
     for (int i = 0; i < 6; i++) { RGB c = ((i % 3 + i / 3) % 2 == sw) ? LY : LG; disc(lroundf(x + r + (i % 3) * g), lroundf(y + r + (i / 3) * g), r, mixc(BLK, c, fade)); } } }
 // wielki napis z okrągłych kropek przesuwa się w poprzek
-static void wEqualizer() { static uint8_t M[7][64]; static int mw = 0; if (!mw) { mw = min(64, tw("DESKDOTS", 1)); gClear(); text("DESKDOTS", 0, 10, 1, WHT); for (int y = 0; y < 7; y++) for (int x = 0; x < mw; x++) M[y][x] = fb[((10 + y) * W + x) * 3] ? 1 : 0; gClear(); }
+static void wEqualizer() { static uint8_t (&M)[7][64] = psNew<uint8_t[7][64]>(); static int mw = 0; if (!mw) { mw = min(64, tw("DESKDOTS", 1)); gClear(); text("DESKDOTS", 0, 10, 1, WHT); for (int y = 0; y < 7; y++) for (int x = 0; x < mw; x++) M[y][x] = fb[((10 + y) * W + x) * 3] ? 1 : 0; gClear(); }
   const int c = 8, full = (mw + 6) * c; int off = (t / 28) % full; for (int x = 0; x * c < W + c; x++) for (int y = 0; y < 7; y++) { int q = (off / c + x) % (mw + 6), X_ = x * c - off % c + 3, Y_ = 8 + y * c; if (q < mw && M[y][q]) disc(X_, Y_, 3, (q / 6) % 2 ? LG : LY); else px(X_, Y_, RGB{34, 34, 38}); } }
 
 // ---------- zegary (+6) ----------

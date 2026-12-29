@@ -1,12 +1,13 @@
 // DeskDots by mowmimejt – wspólne definicje
 #pragma once
+#include <type_traits>
 #include <Arduino.h>
 #include <WiFi.h>
 #include <time.h>
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.1436.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.1510.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -101,6 +102,11 @@ struct Loc { String name; float lat = 0, lon = 0; };
 extern Loc LOCS[MAX_LOC]; extern int locN;
 extern Weather* WX; void memBegin();   // duże tablice w PSRAM (memBegin na samym początku setup)
 template<class T> T* psArr(int n) { void* p = heap_caps_calloc(n, sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); if (!p) p = calloc(n, sizeof(T)); T* a = (T*)p; for (int i = 0; i < n; i++) new (a + i) T(); return a; }
+// jak zwykła zmienna globalna albo tablica (sizeof działa), ale dane leżą w PSRAM, a nie w szybkiej pamięci wewnętrznej
+template<class T> T& psNew() { using E = std::remove_all_extents_t<T>; return *reinterpret_cast<T*>(psArr<E>(sizeof(T) / sizeof(E))); }
+// Zmienne globalne w PSRAM: dodatkowa pamięć włącza się dopiero w initArduino, czyli po konstruktorach globalnych – dlatego przydziela je memBegin()
+struct PsReg { void (*f)(); PsReg* nx; static PsReg* head; PsReg(void (*g)()) : f(g), nx(head) { head = this; } };
+#define PSVAR(T, D, n) (*n##_p)D = nullptr; static PsReg n##_r([] { n##_p = &psNew<T D>(); })
 extern int wxi;   // wxi = miejsce pokazywane teraz
 #define wx (WX[wxi])
 void parseLocs();
@@ -127,7 +133,14 @@ extern Planes planes; void planesLoop(); enum { PL_SEEN = 2000 }; extern uint32_
 String onList();   // ",ekrany w rotacji,ekran z podglądu,"
 struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk
 struct Deps { bool ok = false; int n = 0; Dep d[12]; String stop, note; uint32_t updated = 0; };
-extern Deps deps, deps2;               // najbliższe odjazdy z pierwszego przystanku (ZTM Gdańsk / ZKM Gdynia)
+
+extern Deps (*deps_p);
+#define deps (*deps_p)
+ 
+
+extern Deps (*deps2_p);
+#define deps2 (*deps2_p)
+               // najbliższe odjazdy z pierwszego przystanku (ZTM Gdańsk / ZKM Gdynia)
 // ---------- czas ----------
 struct TimeState { bool synced = false; time_t last = 0; uint32_t count = 0; };
 extern TimeState ts;
@@ -187,17 +200,27 @@ void notifyShow(const String& title, const String& text, const String& kind, con
 String notifyGuessKind(String s); String uniKind(char src, const String& name); String uniTitle(const String& k); bool uniImp(const String& k); String uniSignal(JsonDocument& d, String& kind, String& ti, String& tx, String& src);
 extern bool introOn;          // trwa animacja startu – bez zapytań do sieci, żeby się nie zacinała
 void factoryReset(); extern char pinCode[8]; extern uint32_t pinUntil; extern char testPat[10]; extern int testBri; extern uint32_t testUntil; bool testOn(); extern volatile int briLive; extern uint32_t briLiveAt; void garSimStart(); extern bool ntForce;
-struct PingH { String host; int ms = 0; uint32_t at = 0; String name; }; extern PingH PNG[8]; extern int pngN; String pingJson(); void pingLoop();
+struct PingH { String host; int ms = 0; uint32_t at = 0; String name; }; 
+
+extern PingH (*PNG_p)[8];
+#define PNG (*PNG_p)
+ extern int pngN; String pingJson(); void pingLoop();
  extern volatile bool updBusy; extern volatile int otaPct;    // postęp aktualizacji 0–100, -1 = brak
 // YouTube (media.cpp)
 struct YtStats { bool ok = false; long subs = 0, views = 0, videos = 0, subs0 = 0, views0 = 0; int day = -1; String title, err; };
 extern YtStats yt; bool ytHasKey(); void mediaLoop();
 // Spotify (spotify.cpp)
 struct Spot { bool has = false, playing = false, artOk = false, shuffle = false, repeat = false; uint8_t cr = 30, cg = 215, cb = 96; int vol = -1; uint32_t artN = 0; String title, artist, err, dev, next, nextA, id; int pos = 0, len = 0; uint32_t at = 0; uint8_t* art = nullptr; };
-extern Spot spot; bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
+
+extern Spot (*spot_p);
+#define spot (*spot_p)
+ bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
 struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool wd = false, ok = false, active = false; uint32_t at = 0; };
-extern Commute COM[4]; extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus(); bool comActive(const Commute& m); bool comAny();   // czy teraz jest w godzinach
+
+extern Commute (*COM_p)[4];
+#define COM (*COM_p)
+ extern int comN; void commuteLoop(); bool commuteHasKey(); void commuteForce(); String commuteStatus(); bool comActive(const Commute& m); bool comAny();   // czy teraz jest w godzinach
 // harmonogram śmieci (trash.cpp)
 extern uint16_t* trD; extern uint8_t *trF, *trL; extern int trN; int trashLocCount(); String trashLocName(int i);
 const char* trashCode(int i); void trashLoad(); void trashLoop(); void trashSetJson(JsonVariantConst v); String trashJson();
@@ -221,31 +244,70 @@ extern Uni* uniP;
  void uniLoop(); void uniForce(); String uniStatus();   // pełny wynik sprawdzenia dla panelu (JSON)
 // Sport: TheSportsDB (darmowy klucz testowy „123”) – ostatni wynik i następny mecz wybranych drużyn
 struct SportT { String id, name, lh, la, nh, na, lg, nid, lst, lprog; int hs = -1, as = -1, lhs = -1, las = -1; long ld = 0; time_t nt = 0; bool ok = false, live = false; uint32_t lat = 0; };   // l* = mecz na żywo
-extern SportT sport[3]; extern int sportN; void sportLoop();
+
+extern SportT (*sport_p)[3];
+#define sport (*sport_p)
+ extern int sportN; void sportLoop();
 // Ostrzeżenia pogodowe: k = r deszcz, s śnieg, b burza, w wiatr, f przymrozek, i IMGW; a tytuł, b opis, c dopisek, lv stopień
-struct WxAl { char k = 'r'; String a, b, c; int lv = 0; }; extern WxAl wxAl[6]; extern int wxAlN; void alertsLoop();
+struct WxAl { char k = 'r'; String a, b, c; int lv = 0; }; 
+
+extern WxAl (*wxAl_p)[6];
+#define wxAl (*wxAl_p)
+ extern int wxAlN; void alertsLoop();
 void metStart(int i); void metLoop(); bool dayOff(time_t t);   // zapasowa pogoda; dayOff = weekend albo święto w Polsce
 // Social: Twitch (na żywo, obserwujący – klucz aplikacji), Steam (w co grasz – klucz Web API), podcast (kanał RSS)
 struct Social { bool twOk = false, twLive = false; long twFol = -1, twView = 0; String twGame, twTitle, twErr;
   bool stOk = false; String stName, stGame; int stState = 0; uint32_t stSince = 0; String stErr;
   bool podOk = false; String podShow, podTitle, podDate; int podMin = 0; };
-extern Social soc; void socialLoop();
+
+extern Social (*soc_p);
+#define soc (*soc_p)
+ void socialLoop();
 // Kalendarze iCal (linki z panelu): najbliższe wydarzenia na 120 dni, co 30 min
 struct CalEv { String n; long dn; char k; String o; bool hid; };   // o = nazwa z kalendarza, hid = ukryte w panelu
-extern CalEv calEv[24]; extern int calN; void calLoop();
+
+extern CalEv (*calEv_p)[24];
+#define calEv (*calEv_p)
+ extern int calN; void calLoop();
 constexpr int CAL_MAX = 6;
 struct CalItem { char t[72], p[40]; time_t s, e; long d0, d1; bool all, han; uint8_t who, ic, cal; };   // jedno wystąpienie: tytuł, miejsce, pierwszy i ostatni dzień, osoby (bity), ikona
 struct CalSrc { bool ok = false; int code = 0, n = 0; String name, err; time_t at = 0;  int kb = 0, sec = 0; }; struct CalWho { String l, n; uint8_t r = 60, g = 190, b = 255; };
-extern CalItem* calIt; extern int calItN; extern CalSrc calSrc[CAL_MAX]; extern int calSrcN; extern CalWho calWho[6]; extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
+extern CalItem* calIt; extern int calItN; 
+
+extern CalSrc (*calSrc_p)[CAL_MAX];
+#define calSrc (*calSrc_p)
+ extern int calSrcN; 
+
+extern CalWho (*calWho_p)[6];
+#define calWho (*calWho_p)
+ extern int calWhoN; extern volatile bool calBusy; extern uint32_t calAt;
 void calForce(); void kIcon(int i, int cx, int cy, int k); const char* calIconId(int i); uint8_t calIcon(const String& title); String calJson();
 // Dodatki: imieniny (nameday.abalin.net), rowery MEVO (GBFS), komunikaty ZTM Gdańsk, aktualizacja z manifestu
 struct Extras { struct Bike { String id, n, a; int bikes = -1, ebikes = 0, docks = 0; } bike[3]; int bikeN = 0; uint32_t bikeAt = 0;
   String alert[4]; int alertN = 0; String updVer, updUrl, updErr; bool updNew = false; uint32_t updAt = 0; };
-extern Extras ext; void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
+
+extern Extras ext;
+ void extrasLoop(); void updCheckNow(bool install); extern volatile int updReq;
 // UniFi: łącze (z bramy) i kamery Protect
 struct UniWan { bool ok = false; float rx = 0, tx = 0; String gw; float cpu = 0, mem = 0; long upt = 0; int prot = 0, camOn = 0, cam = 0; String camName[12]; bool camUp[12] = {false}; };   // prot: kod HTTP z Protect
 struct UniIsp { bool ok = false; String name; uint16_t lat[96] = {0}; bool bad[96] = {false}; int last = 0, maxL = 0, down = 0; float avg = 0, loss = 0; uint16_t dn[288] = {0}, up[288] = {0}; bool sp = false; };   // 24 h: opóźnienie co 15 min, ruch co 5 min (jednostka 20 kbit/s)
 struct UniTraf { float rx[60], tx[60]; uint32_t at[60]; int n = 0; };   // ostatnie próbki z czasem (millis)
 // ruch w internecie z ostatniej doby, własne odczyty bramy: średnie co 5 min (jednostka 20 kbit/s, 65535 = brak); indeks = numer pięciominutówki % 288
-struct UniDayT { uint16_t rx[288], tx[288]; uint32_t slot = 0; }; extern UniDayT uday; void udayAdd(float rx, float tx); void udaySave(); void udayLoad();
-extern UniWan uwan; extern UniIsp uisp; extern UniTraf utraf, ulive; extern uint32_t spdAt; extern volatile uint32_t lvN, lvCh; extern volatile uint16_t lvEv;
+struct UniDayT { uint16_t rx[288], tx[288]; uint32_t slot = 0; }; 
+
+extern UniDayT (*uday_p);
+#define uday (*uday_p)
+ void udayAdd(float rx, float tx); void udaySave(); void udayLoad();
+extern UniWan uwan; 
+
+extern UniIsp (*uisp_p);
+#define uisp (*uisp_p)
+ 
+
+extern UniTraf (*utraf_p);
+#define utraf (*utraf_p)
+ 
+
+extern UniTraf (*ulive_p);
+#define ulive (*ulive_p)
+ extern uint32_t spdAt; extern volatile uint32_t lvN, lvCh; extern volatile uint16_t lvEv;

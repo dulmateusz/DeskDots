@@ -66,7 +66,8 @@ static uint16_t* nD = nullptr; static uint8_t *nF = nullptr, *nL = nullptr; void
 static bool locDone[8]; static int jOnly = -1;   // które adresy pobrano w tym zadaniu (reszta terminów zostaje)
 static void nAdd(long dn, int f, int l) { long td = time(nullptr) / 86400; if (f < 0 || dn < td - 1 || dn > td + 400 || nN >= TR_MAX) return; for (int i = 0; i < nN; i++) if (nD[i] == dn && nF[i] == f && nL[i] == l) return; nD[nN] = dn; nF[nN] = f; nL[nN] = l; nN++; }
 struct TLoc { String n, c, s, no, town; bool wielo, lock; };
-static TLoc JL[8]; static int jlN = 0;
+#define JL (*JL_p)
+static TLoc PSVAR(TLoc, [8], JL); static int jlN = 0;
 static void loadLocs() {   // adresy z panelu (trashLocs); starsze ustawienia = jeden adres
   JsonDocument x; deserializeJson(x, cfg.extra); jlN = 0; String raw = x["trashLocs"] | "";
   if (raw.length()) { JsonDocument a; deserializeJson(a, raw); for (JsonObject o : a.as<JsonArray>()) { if (jlN >= 8) break; TLoc& l = JL[jlN++]; l.n = o["n"] | ""; l.c = o["c"] | "gdansk"; l.s = o["s"] | ""; l.no = o["no"] | ""; l.town = o["townId"] | ""; l.wielo = String((const char*)(o["ty"] | "jedno")).startsWith("wielo"); l.lock = o["lock"] | false; } }

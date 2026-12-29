@@ -73,37 +73,37 @@ static void fetchAutoLoc() {          // przybliżone miejsce z adresu IP (ip-ap
 static const char* GD_ROUTES = "10021:21:t,10022:22:t,10023:23:t,10024:24:t,10025:25:t,10026:26:t,10027:27:t,10028:28:t,10029:29:t,10030:30:t,10031:31:t,10032:32:t,10033:33:t,10034:34:t,10083:83:b,10084:84:b,10085:85:b,10086:86:b,10087:87:b,10102:102:b,10104:104:b,10105:105:b,10109:109:b,10114:114:b,10119:119:b,10121:121:b,10128:128:b,10133:133:b,10134:134:b,10135:135:b,10137:137:b,10140:140:b,10141:141:b,10144:144:b,10145:145:b,10146:146:b,10147:147:b,10150:150:b,10152:152:b,10153:153:b,10159:159:b,10160:160:b,10163:163:b,10165:165:b,10171:171:b,10173:173:b,10177:177:b,10180:180:b,10181:181:t,10182:182:b,10185:185:b,10187:187:b,10190:190:b,10191:191:b,10192:192:b,10193:193:b,10194:194:b,10196:196:b,10197:197:b,10198:198:b,10203:203:b,10204:204:b,10209:209:b,10244:244:b,10252:252:b,10265:265:b,10282:282:b,10287:287:b,10288:288:b,10410:N10:b,10420:N20:b,10430:N30:b,10440:N40:b,10465:N65:b,10494:N94:b,10602:J:b,10603:K:b,10605:R:b,10606:S:b,10608:X:b,10609:Z:b,10700:700:b,10704:700:b,10707:700:t,10710:710:t,10723:723:t,10740:740:b,10741:740:b,10742:740:t,10760:760:b,10770:770:b,10772:770:b";
 static String gdLine(int id, bool& trol) { String k = "," + String(id) + ":"; String all = String(",") + GD_ROUTES; int p = all.indexOf(k); trol = false;
   if (p < 0) return String(id > 10000 ? id - 10000 : id); int a = p + k.length(), b = all.indexOf(':', a); trol = all[b + 1] == 't'; return all.substring(a, b); }
-Deps deps;
+Deps PSVAR(Deps, , deps);
 static time_t isoUtc(const char* s) {   // "2026-12-14T21:49:12Z" → sekundy UTC
   if (!s || strlen(s) < 19) return 0; struct tm a = {}; a.tm_year = atoi(s) - 1900; a.tm_mon = atoi(s + 5) - 1; a.tm_mday = atoi(s + 8); a.tm_hour = atoi(s + 11); a.tm_min = atoi(s + 14); a.tm_sec = atoi(s + 17);
   int y = a.tm_year + 1900, m = a.tm_mon + 1; if (m <= 2) { y--; m += 12; } long days = 365L * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + a.tm_mday - 719469;
   return (time_t)days * 86400 + a.tm_hour * 3600 + a.tm_min * 60 + a.tm_sec; }
-static void fetchStop(const String& first, Deps& deps) {
+static void fetchStop(const String& first, Deps& dq) {
   int h = first.indexOf('#');
-  deps.stop = first.substring(0, h < 0 ? first.length() : h); int pp = deps.stop.indexOf(" ("); if (pp > 0) deps.stop = deps.stop.substring(0, pp); deps.stop.toUpperCase();
-  if (h < 0) { deps.ok = false; deps.note = "rozklad"; return; }                                     // stacja SKM/PKM – rozkład (jeszcze nie w urządzeniu)
+  dq.stop = first.substring(0, h < 0 ? first.length() : h); int pp = dq.stop.indexOf(" ("); if (pp > 0) dq.stop = dq.stop.substring(0, pp); dq.stop.toUpperCase();
+  if (h < 0) { dq.ok = false; dq.note = "rozklad"; return; }                                     // stacja SKM/PKM – rozkład (jeszcze nie w urządzeniu)
   String ids = first.substring(h + 1) + ","; time_t nowUtc = time(nullptr);
   if (ids[0] == 'R') { String stn = ids.substring(1, ids.indexOf(','));            // stacja kolejowa – rozkład GTFS liczony na urządzeniu
-    if (railDeps(stn, deps)) { deps.ok = true; deps.note = ""; deps.updated = millis(); } else { deps.ok = false; deps.n = 0; deps.note = "rozklad"; } return; }
+    if (railDeps(stn, dq)) { dq.ok = true; dq.note = ""; dq.updated = millis(); } else { dq.ok = false; dq.n = 0; dq.note = "rozklad"; } return; }
   JsonDocument f; JsonObject fd = f["departures"].add<JsonObject>(); fd["routeShortName"] = true; fd["headsign"] = true; fd["estimatedTime"] = true; fd["status"] = true; fd["delayInSeconds"] = true;
-  bool gdy = first.indexOf("ZKM Gdynia") >= 0; deps.n = 0;
+  bool gdy = first.indexOf("ZKM Gdynia") >= 0; dq.n = 0;
   if (gdy) { struct tm lt; nowTm(&lt); int nowM = lt.tm_hour * 60 + lt.tm_min; JsonDocument g; JsonObject gd = g["delay"].add<JsonObject>(); gd["routeId"] = true; gd["headsign"] = true; gd["estimatedTime"] = true; gd["status"] = true;
     int c2 = 0; while (ids.length() && c2 < 6) { int c = ids.indexOf(','); String id = ids.substring(0, c); ids = ids.substring(c + 1); if (!id.length()) continue; c2++;
       JsonDocument doc; if (!getJson("https://api.zdiz.gdynia.pl/pt/delays?stopId=" + id, doc, &g)) continue;
-      for (JsonObject o : doc["delay"].as<JsonArray>()) { if (deps.n >= 12) break; const char* et = o["estimatedTime"] | ""; if (strlen(et) < 5) continue;
+      for (JsonObject o : doc["delay"].as<JsonArray>()) { if (dq.n >= 12) break; const char* et = o["estimatedTime"] | ""; if (strlen(et) < 5) continue;
         int mins = atoi(et) * 60 + atoi(et + 3) - nowM; if (mins < -720) mins += 1440; if (mins < 0 || mins > 90) continue;
-        bool trol; Dep& d = deps.d[deps.n++]; d.line = gdLine(o["routeId"] | 0, trol); if (trol) d.line = "T" + d.line;   // „T” = trolejbus (inny kolor)
+        bool trol; Dep& d = dq.d[dq.n++]; d.line = gdLine(o["routeId"] | 0, trol); if (trol) d.line = "T" + d.line;   // „T” = trolejbus (inny kolor)
         String hs = o["headsign"] | ""; int sp = hs.lastIndexOf(' '); if (sp > 0 && isdigit(hs[sp + 1])) hs = hs.substring(0, sp); hs.toUpperCase(); d.dest = hs;   // bez numeru słupka
         d.at = time(nullptr) + mins * 60; d.rt = !strcmp(o["status"] | "", "REALTIME"); } }
     ids = ""; }
   int cnt = 0; while (ids.length() && cnt < 6) { int c = ids.indexOf(','); String id = ids.substring(0, c); ids = ids.substring(c + 1); if (!id.length()) continue; cnt++;
     JsonDocument doc; if (!getJson("https://ckan2.multimediagdansk.pl/departures?stopId=" + id, doc, &f)) continue;
-    for (JsonObject o : doc["departures"].as<JsonArray>()) { if (deps.n >= 12) break; time_t et = isoUtc(o["estimatedTime"] | ""); int mins = et ? (int)((et - nowUtc) / 60) : -1; if (mins < 0 || mins > 90) continue;
-      Dep& d = deps.d[deps.n++]; d.line = o["routeShortName"] | "?"; d.dest = o["headsign"] | ""; d.dest.toUpperCase(); d.at = et; d.rt = !strcmp(o["status"] | "", "REALTIME"); d.delay = o["delayInSeconds"] | 0; } }
-  for (int i = 0; i < deps.n; i++) for (int j = i + 1; j < deps.n; j++) if (deps.d[j].at < deps.d[i].at) { Dep t = deps.d[i]; deps.d[i] = deps.d[j]; deps.d[j] = t; }
-  deps.ok = true; deps.note = ""; deps.updated = millis();
+    for (JsonObject o : doc["departures"].as<JsonArray>()) { if (dq.n >= 12) break; time_t et = isoUtc(o["estimatedTime"] | ""); int mins = et ? (int)((et - nowUtc) / 60) : -1; if (mins < 0 || mins > 90) continue;
+      Dep& d = dq.d[dq.n++]; d.line = o["routeShortName"] | "?"; d.dest = o["headsign"] | ""; d.dest.toUpperCase(); d.at = et; d.rt = !strcmp(o["status"] | "", "REALTIME"); d.delay = o["delayInSeconds"] | 0; } }
+  for (int i = 0; i < dq.n; i++) for (int j = i + 1; j < dq.n; j++) if (dq.d[j].at < dq.d[i].at) { Dep t = dq.d[i]; dq.d[i] = dq.d[j]; dq.d[j] = t; }
+  dq.ok = true; dq.note = ""; dq.updated = millis();
 }
-Deps deps2;
+Deps PSVAR(Deps, , deps2);
 static void fetchDeps() {
   JsonDocument x; deserializeJson(x, cfg.extra); String st = x["depStops"] | ""; if (!st.length()) { deps.ok = false; deps2.ok = false; return; }
   int p = st.indexOf('|'); fetchStop(p < 0 ? st : st.substring(0, p), deps);

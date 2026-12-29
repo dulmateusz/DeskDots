@@ -10,9 +10,9 @@
 #include <algorithm>
 #include <functional>
 
-CalEv calEv[24]; int calN = 0;                       // odliczanie: 120 dni (urodziny, rocznice, wyjazdy…)
+CalEv PSVAR(CalEv, [24], calEv); int calN = 0;                       // odliczanie: 120 dni (urodziny, rocznice, wyjazdy…)
 CalItem* calIt = nullptr; int calItN = 0;            // kalendarz: wystąpienia na 32 dni, posortowane
-CalSrc calSrc[CAL_MAX]; int calSrcN = 0; CalWho calWho[6]; int calWhoN = 0; volatile bool calBusy = false; uint32_t calAt = 0;
+CalSrc PSVAR(CalSrc, [CAL_MAX], calSrc); int calSrcN = 0; CalWho PSVAR(CalWho, [6], calWho); int calWhoN = 0; volatile bool calBusy = false; uint32_t calAt = 0;
 static const int SPAN = 32, CDN = 120, RAWN = 400, ITN = 240;
 
 static long dnum(int y, int m, int d) { if (m <= 2) { y--; m += 12; } return 365L * y + y / 4 - y / 100 + y / 400 + (153 * (m - 3) + 2) / 5 + d - 719469; }
@@ -24,7 +24,8 @@ static uint32_t hsh(const char* s) { uint32_t h = 2166136261u; while (*s) { h ^=
 // ---------- czas: v = sekundy „na zegarze”, k: 0 data, 1 UTC, 2 strefa z pliku, 3 lokalny ----------
 struct TV { int64_t v = 0; uint8_t k = 0; uint32_t tz = 0; };
 struct Zn { uint32_t id = 0; int so = 0, dof = 0; int sm = 0, sn = 0, sw = 0, st = 0, dm = 0, dn = 0, dw = 0, dt = 0; bool dst = false; long sSeen = -1, dSeen = -1; };   // s* = zimowy, d* = letni
-static Zn zn[12]; static int znN = 0; static uint32_t homeTz = 0;
+#define zn (*zn_p)
+static Zn PSVAR(Zn, [12], zn); static int znN = 0; static uint32_t homeTz = 0;
 static int64_t sw(int y, int m, int n, int w, int t) { if (n > 0) { long a = dnum(y, m, 1); return (int64_t)(a + (w - wdOf(a) + 7) % 7 + (n - 1) * 7) * 86400 + t; } long b = (m == 12 ? dnum(y + 1, 1, 1) : dnum(y, m + 1, 1)) - 1; return (int64_t)(b - (wdOf(b) - w + 7) % 7 + (n + 1) * 7) * 86400 + t; }
 static time_t ep(const TV& a) {
   if (a.k == 1) return a.v; const Zn* z = nullptr; if (a.k == 2 && a.tz != homeTz) for (int i = 0; i < znN; i++) if (zn[i].id == a.tz) z = &zn[i];
@@ -38,7 +39,9 @@ struct Raw { uint32_t uid; char t[72], p[40]; TV s, e, rid; int32_t dur; uint8_t
 static Raw* raw = nullptr; static int rawN = 0;
 struct Cd { char t[72]; long dn; }; static Cd* cd = nullptr; static int cdN = 0;
 static CalItem* buf[2] = {nullptr, nullptr}; static int bi = 0, outN = 0; static volatile bool rdy = false;
-static String jEv; static String jUrl[CAL_MAX]; static int jN = 0; static CalSrc jS[CAL_MAX]; static CalWho jW[6]; static int jWN = 0; static uint32_t lastKey = 0;
+#define jS (*jS_p)
+#define jW (*jW_p)
+static String jEv; static String jUrl[CAL_MAX]; static int jN = 0; static CalSrc PSVAR(CalSrc, [CAL_MAX], jS); static CalWho PSVAR(CalWho, [6], jW); static int jWN = 0; static uint32_t lastKey = 0;
 
 static String unesc(const char* s, bool first) {   // bez \n, emoji i podwójnych spacji
   String o; for (size_t i = 0; s[i]; i++) { uint8_t c = s[i]; if (c == '\\') { char n = s[++i]; if (!n) break; if (n == 'n' || n == 'N') { if (first) break; c = ' '; } else { if (first && n == ',') break; c = n; } }
@@ -120,7 +123,7 @@ void calExpand(long td) { outN = cdN = 0;
       if (!skip && r.uid) for (int k = 0; k < rawN; k++) if (raw[k].isEx && raw[k].uid == r.uid && raw[k].cal == r.cal) { const TV& q = raw[k].rid; if (q.k == s.k && q.k != 1 ? q.v == s.v : ep(q) == ep(s)) { skip = true; break; } }
       if (!skip) emit(r, s, dur, td, r.freq == 4); } }
   { JsonDocument d; deserializeJson(d, jEv); int ty, tm, td2; civ(td, ty, tm, td2); for (JsonObject e : d.as<JsonArray>()) { const char* ds = e["d"] | ""; String nm = e["n"] | ""; if (strlen(ds) < 10 || !nm.length()) continue; int y = atoi(ds), m = atoi(ds + 5), dd = atoi(ds + 8); bool yr = e["y"] | false; const char* k = e["k"] | "event";   // wydarzenia wpisane ręcznie w panelu
-      for (int q = 0; q < (yr ? 2 : 1); q++) { static Raw r; memset((void*)&r, 0, sizeof r); int yy = yr ? ty + q : y; String t = nm; if (yr && y > 1900 && yy > y && !strcmp(k, "bday")) t += " · " + String(yy - y); put(r.t, sizeof r.t, t); r.cal = 0; TV s; s.v = (int64_t)dnum(yy, m, dd) * 86400; int was = outN; emit(r, s, 86400, td, false); if (outN > was && !buf[bi][was].ic) buf[bi][was].ic = calIcon(!strcmp(k, "bday") ? "urodziny" : !strcmp(k, "anniv") ? "rocznica" : !strcmp(k, "trip") ? "wyjazd" : ""); } } }
+      for (int q = 0; q < (yr ? 2 : 1); q++) { static Raw (&r) = psNew<Raw>(); memset((void*)&r, 0, sizeof r); int yy = yr ? ty + q : y; String t = nm; if (yr && y > 1900 && yy > y && !strcmp(k, "bday")) t += " · " + String(yy - y); put(r.t, sizeof r.t, t); r.cal = 0; TV s; s.v = (int64_t)dnum(yy, m, dd) * 86400; int was = outN; emit(r, s, 86400, td, false); if (outN > was && !buf[bi][was].ic) buf[bi][was].ic = calIcon(!strcmp(k, "bday") ? "urodziny" : !strcmp(k, "anniv") ? "rocznica" : !strcmp(k, "trip") ? "wyjazd" : ""); } } }
   CalItem* B = buf[bi]; std::sort(B, B + outN, [](const CalItem& a, const CalItem& b) { if (a.d0 != b.d0) return a.d0 < b.d0; if (a.all != b.all) return a.all; if (a.s != b.s) return a.s < b.s; return strcmp(a.t, b.t) < 0; });
   int n = 0; for (int i = 0; i < outN; i++) { bool drop = false; for (int j = n - 1; j >= 0 && !drop; j--) { if (strcmp(B[j].t, B[i].t) || B[j].all != B[i].all || B[j].who != B[i].who) continue; if (!B[i].all) drop = B[j].s == B[i].s; else if (B[i].d0 <= B[j].d1 + 1) { B[j].d1 = max(B[j].d1, B[i].d1); drop = true; } } if (!drop) { if (n != i) B[n] = B[i]; n++; } }   // to samo w dwóch kalendarzach; całodniowe dzień po dniu → jedno „do …”
   outN = n; }

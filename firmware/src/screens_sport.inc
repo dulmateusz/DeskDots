@@ -30,9 +30,9 @@ static void pLive() { int li = -1; for (int i = 0; i < sportN; i++) if (sport[i]
   int minute = s.lprog.toInt(); if (!minute && !ns && !ht) { minute = (time(nullptr) - s.nt) / 60; if (s.lst == "2H") minute -= 15; minute = constrain(minute, 1, 90); }
   String st = ns ? String(T("ZARAZ START","KICK-OFF SOON")) : ht ? String(T("PRZERWA","HALF-TIME")) : String(minute) + "'";
   bool home = mine(s, s.nh); int my = home ? s.lhs : s.las, op = home ? s.las : s.lhs; RGB rc = ns ? WHT : my > op ? GRN : my < op ? RED : AMB;
-  if (one()) { text3CW(s.nh, 62, 32, 4, home ? WHT : GRY); textC(sc, 32, 14, 2, rc); text3CW(s.na, 62, 32, 34, home ? GRY : WHT); text3C(st, 32, 46, ht ? AMB : RED); if (!ns && !ht && (t / 500) % 2) disc(32, 57, 2, RED); return; }
+  if (one()) { text3CW(s.nh, 62, 32, 4, home ? WHT : GRY); textC(sc, 32, 14, 2, rc); text3CW(s.na, 62, 32, 34, home ? GRY : WHT); text3C(st, 32, 46, ht ? AMB : RED); if (!ns && !ht && bl5()) disc(32, 57, 2, RED); return; }
   if (W > 128) { pLiveW(s, sc, st, ht, ns, minute, rc, home); return; }
-  if ((t / 500) % 2 && !ht && !ns) disc(6, 6, 2, RED); text3(T("NA ŻYWO","LIVE"), 11, 4, RED); text3C(st, W / 2, 4, ht ? AMB : WHT);
+  if (bl5() && !ht && !ns) disc(6, 6, 2, RED); text3(T("NA ŻYWO","LIVE"), 11, 4, RED); text3C(st, W / 2, 4, ht ? AMB : WHT);
   textC(sc, W / 2, 14, cfg.panels > 2 ? 4 : 3, rc);
   if (cfg.panels > 2) { int k = min(fitK(s.nh, 2, W / 2 - 8), fitK(s.na, 2, W / 2 - 8)); textC(s.nh, W / 4, 46, k, home ? WHT : GRY); textC(s.na, 3 * W / 4, 46, k, home ? GRY : WHT); }
   else { text3CW(s.nh, W / 2 - 4, W / 4, 48, home ? WHT : GRY); text3CW(s.na, W / 2 - 4, 3 * W / 4, 48, home ? GRY : WHT); } }

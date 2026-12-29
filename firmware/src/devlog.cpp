@@ -3,7 +3,8 @@
 #include <HTTPClient.h>
 struct LogE { uint32_t t; uint8_t lv; char src[14]; char msg[150]; uint16_t n; };   // t: czas unix (lub sekundy od startu, gdy brak czasu)
 static LogE* L = nullptr; void logMem() { L = psArr<LogE>(40); } static int Ln = 0, Lh = 0; static uint32_t Lseq = 0;
-static char failSrc[24][14]; static uint8_t failOn[24]; static int failN = 0;
+#define failSrc (*failSrc_p)
+static char PSVAR(char, [24][14], failSrc); static uint8_t failOn[24]; static int failN = 0;
 static uint32_t nowT() { time_t t = time(nullptr); return t > 1600000000 ? (uint32_t)t : millis() / 1000; }
 void devLog(uint8_t lv, const char* src, const String& msg) {
   int last = (Lh + 39) % 40;
