@@ -27,15 +27,23 @@ time_t utcNow();
 #else
 #define UTCNOW time(nullptr)
 #endif
-struct Zt { String lab; int h, m; bool ok; };
+struct Zt { String lab; int h, m; bool ok; int dd = 0; };   // dd: 0 dziś, 1 jutro, -1 wczoraj
 static Zt zoneNow(const String& e0, struct tm* full = nullptr) { Zt z{"", 0, 0, false}; String iana = e0, nam, rule; int b1 = e0.indexOf('|'); if (b1 > 0) { iana = e0.substring(0, b1); int b2 = e0.indexOf('|', b1 + 1); if (b2 > 0) { nam = e0.substring(b1 + 1, b2); rule = e0.substring(b2 + 1); rule.replace(";", ","); } } int sl = iana.lastIndexOf('/'); z.lab = iana.substring(sl + 1); z.lab.replace("_", " "); if (nam.length()) z.lab = nam; z.lab.toUpperCase();
   const char* px_ = nullptr; for (auto& e : TZMAP) if (iana == e[0]) px_ = e[1]; if (rule.length()) px_ = rule.c_str(); if (!px_) return z;
-  time_t s = UTCNOW; s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); if (full) *full = a; z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; return z; }
+  time_t s = UTCNOW; s += tzOff(px_, s); struct tm a; gmtime_r(&s, &a); if (full) *full = a; z.h = a.tm_hour; z.m = a.tm_min; z.ok = true; z.dd = a.tm_wday == now.tm_wday ? 0 : a.tm_wday == (now.tm_wday + 1) % 7 ? 1 : -1; return z; }
 static String zoneFind(const char* iana) { String l = cfg.zones + ","; size_t k = strlen(iana); while (l.length()) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (k && z.startsWith(iana) && (z.length() == k || z[k] == '|')) return z; } return String(""); }   // wpis strefy z ustawień po nazwie IANA
 static int zoneList(Zt* out, int mx, bool withLocal) { int n = 0; if (withLocal) { String c = X()["tzCity"] | ""; c.toUpperCase(); if (!c.length()) c = cityU(); out[n++] = {c.substring(0, 10), now.tm_hour, now.tm_min, true}; }
   String l = cfg.zones + ","; while (l.length() && n < mx) { int p = l.indexOf(','); String z = l.substring(0, p); z.trim(); l = l.substring(p + 1); if (z.length()) { JsonVariant own = X()["scrP"][curKey]["z"]; if (own.is<JsonArray>() && own.size()) { bool hit = false; for (JsonVariant o : own.as<JsonArray>()) { const char* k = o | ""; size_t kl = strlen(k); if (kl && z.startsWith(k) && (z.length() == kl || z[kl] == '|')) hit = true; } if (!hit) continue; } Zt q = zoneNow(z); if (q.ok) out[n++] = q; } } return n; }   // własny wybór miast dla ekranu
 static void dayNight(int cx, int cy, bool day) { if (day) sunI(cx, cy, 3); else { disc(cx, cy, 4, RGB{220,220,200}); disc(cx + 2, cy - 1, 3, BLK); } }
 static void zoneScreen(bool first) { Zt Z[6]; int n = zoneList(Z, 6, first); if (!n) { eF = true; textC(T("DODAJ STREFY","ADD TIME ZONES"), W / 2, 22, 1, GRY); text3C(T("USTAWIENIA EKRANÓW → CZAS","SCREEN SETTINGS → TIME"), W / 2, 38, SOFT); return; }
+  if (!one() && n > 1) {   // wiersze na całą szerokość: miasto i różnica czasu po lewej, godzina po prawej
+    int per = min(n, 3), pages = (n + per - 1) / per, pg = pages > 1 ? (t / 3000) % pages : 0, i0 = min(pg * per, n - per), rh = 64 / per;
+    for (int j = 0; j < per; j++) { int i = i0 + j; Zt& z = Z[i]; bool day = z.h >= 6 && z.h < 20, home = !i && first; int y0 = j * rh + (per == 3 && j ? 1 : 0), k = per == 2 && W > 128 ? 3 : 2, ym = y0 + rh / 2; RGB g = day ? RGB{58,44,8} : RGB{14,20,58};
+      for (int x = 0; x < W / 2; x++) rect(x, y0, 1, rh, mixc(g, BLK, (float)x / (W / 2))); dayNight(10, ym, day);
+      String hm = pad2(z.h) + ":" + pad2(z.m); int tx = W - 5 - tw(hm, k); text(hm, tx, ym - (7 * k) / 2, k, WHT);
+      int df = z.h * 60 + z.m + z.dd * 1440 - now.tm_hour * 60 - now.tm_min, ad = abs(df); String s = !df ? String(T("TEN SAM CZAS","SAME TIME")) : String(df > 0 ? "+" : "-") + (ad / 60) + (ad % 60 ? ":" + pad2(ad % 60) : String("")) + " H"; if (z.dd) s += z.dd > 0 ? T(" · JUTRO"," · TOMORROW") : T(" · WCZORAJ"," · YESTERDAY"); if (home) s = T("TUTAJ","HERE");
+      int w = tx - 27; textL(z.lab, w, 22, ym - 8, home ? AMB : WHT); text3L(s, w, 22, ym + 3, day ? RGB{214,170,60} : RGB{130,150,220}); if (j) for (int x = 0; x < W; x += 3) px(x, y0, DIM); }
+    if (pages > 1) for (int i = 0; i < pages; i++) px(W - 2, 29 + i * 3, i == pg ? WHT : DIM); return; }
   int per = one() ? 2 : min(n, cfg.panels == 2 ? 2 : 3), pages = (n + per - 1) / per, pg = pages > 1 ? (t / 3000) % pages : 0, cnt = min(per, n - pg * per);
   for (int j = 0; j < cnt; j++) { int i = pg * per + j; Zt& z = Z[i]; bool day = z.h >= 6 && z.h < 20; RGB col = i == 0 && first ? clkCol() : AMB; String hm = pad2(z.h) + ":" + pad2(z.m);
     if (one()) { int y = j * 32; text3L(z.lab, 44, 3, y + 3, i == 0 && first ? WHT : GRY); dayNight(56, y + 5, day); textC(hm, 32, y + 12, 2, col); if (j) for (int x = 4; x < 60; x += 3) px(x, 31, DIM); continue; }

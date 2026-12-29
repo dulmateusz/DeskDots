@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1634.001
+- „Tylko wybrane strefy” i „Zegar świata”: miasta w wierszach na całą szerokość zamiast kolumn, z różnicą czasu, porą dnia i informacją „jutro” lub „wczoraj”.
+
 ## 26.002912.1613.001
 - Start: jeden kafelek „Pogoda i powietrze” zamiast dwóch; każde miejsce w osobnym wierszu z temperaturą i indeksem AQI w kolorze.
 - Opisy w README odświeżone, usunięte zbędne pliki.
