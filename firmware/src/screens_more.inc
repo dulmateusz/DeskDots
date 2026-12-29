@@ -4,7 +4,7 @@ static const RGB LY{242,184,0}, LG{138,138,138};
 static String fit3(String s, int w) { while (s.length() && tw3(s) > w) { int sp = s.lastIndexOf(' '); s = sp > 0 ? s.substring(0, sp) : s.substring(0, s.length() - 1); s.trim(); } return s; }
 // wspólny układ: ikona po lewej, tytuł / duża wartość / dwie linie po prawej
 // trzy panele: poświata w kolorze treści, ikona na całą wysokość, liczba tak duża, jak się da, linie pod nią i pasek przez całą szerokość
-static void glow(int x0, int x1, RGB c, float f) { for (int y = 20; y < H; y++) { float q = (y - 20) / 43.0f; RGB g = mixc(BLK, c, f * q * q); for (int x = x0; x < x1; x++) px(x, y, g); } }
+static void glow(int x0, int x1, RGB c, float f) { f *= .62f; for (int y = 20; y < H; y++) { float q = (y - 20) / 43.0f; RGB g = mixc(BLK, c, f * q * q); for (int x = x0; x < x1; x++) px(x, y, g); } }
 static bool isUnit(const String& u) { if (!u.length() || tw3(u) > 23) return false; for (size_t i = 0; i < u.length(); i++) if (isdigit(u[i])) return false; return true; }
 static int twN(const String& s, int k) { int n = tw(s, k); for (int i = 1; i + 1 < (int)s.length(); i++) if (s[i] == ' ' && isdigit(s[i - 1]) && isdigit(s[i + 1])) n -= 3 * k; return n; }
 static void textN(const String& s, int x, int y, int k, RGB c) { int a = 0, L = s.length(); for (int i = 1; i <= L; i++) if (i == L || (s[i] == ' ' && i + 1 < L && isdigit(s[i - 1]) && isdigit(s[i + 1]))) { String p = s.substring(a, i); text(p, x, y, k, c); x += tw(p, k) + 4 * k; a = i + 1; } }   // „12 480” z węższym odstępem

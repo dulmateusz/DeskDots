@@ -29,7 +29,7 @@ void displayBegin() {
 }
 
 void displaySetBrightness(uint8_t pct) {
-  if (dma) dma->setBrightness8(pct == 0 ? 0 : map(constrain(pct, 1, 100), 1, 100, 3, 255));
+  if (dma) dma->setBrightness8(pct == 0 ? 0 : 3 + lroundf(252 * powf(constrain(pct, 1, 100) / 100.0f, 1.8f)));   // procenty według oka: 50 % wygląda na połowę
 }
 
 uint32_t frameSeq = 1;   // rośnie, gdy obraz się zmienił

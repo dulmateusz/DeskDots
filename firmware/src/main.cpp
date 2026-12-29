@@ -28,16 +28,16 @@ bool nightActive() {
 volatile int briOut = -1; volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
-  if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, 1000 lx → „Najjaśniej”, płynnie i bez migania
-    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float lf = -1, bs = -1;
-    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); }
-    float lk = constrain(log10f(max(0.0f, sens.lux) + 1) / 3.0f, 0.0f, 1.0f);
+  if (cfg.autoBri && !isnan(sens.lux)) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, abLx (domyślnie 300 lx) → „Najjaśniej”, płynnie i bez migania
+    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300; static float lf = -1, bs = -1;
+    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); full = constrain((int)(x["abLx"] | 300), 50, 2000); }
+    float lk = constrain(log10f(max(0.0f, sens.lux) + 1) / log10f(full + 1), 0.0f, 1.0f);
     lf = lf < 0 ? lk : lf + (lk - lf) * (fabsf(lk - lf) > 0.06f ? 0.18f : 0.04f);                       // duża zmiana (lampa) – ok. pół sekundy, małe wahania – spokojnie
     float k = lf, tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
     b = (int)lroundf(bs); }
-  if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } return; }
-  if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } return; } }   // suwak w panelu – od razu, także w nocy
+  if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } briOut = last; return; }
+  if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } briOut = last; return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) b = cfg.nightBri;
   if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : max(3, min((int)cfg.nightBri, 20));
   else if (standbyActive()) b = standbyDark() ? 0 : max(3, min((int)cfg.nightBri, 20));   // czuwanie: wygaszony albo bardzo przygaszony ekran czuwania

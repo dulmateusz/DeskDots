@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1354.001
+- Jasność: procenty odpowiadają temu, co widzi oko (63 % jest wyraźnie ciemniejsze niż 100 %). Przełącznik „Jasność auto” działa od razu, bez „Zapisz”. Nowe ustawienie „Pełna jasność od” (domyślnie 300 lx, wcześniej na stałe 1000 lx).
+- Ciemniejsze tła z przejściem tonalnym, najbardziej na zegarach, datach i w pogodzie.
+- Zegary: „Bębny” mniejsze i bez sekund, z dniem i datą; „Wypełnianie godziny” zamiast „Pierścieni”.
+- Ustawienia powiadomień w kartach: Ogólne, Czujniki, UniFi, System. Licznik wyłączonej grupy pokazuje 0, a wybór zostaje zapamiętany.
+- Grupa bez wybranych ekranów lub powiadomień ma wyłączony przełącznik. Nowa kolejność grup, „Czas” zamiast „Zegar”, „Media społecznościowe” zamiast „Media i social”.
+
 ## 26.002912.1338.001
 - Podgląd na żywo: pasek postępu i numer ekranu w pętli (np. 12 / 233) oraz przycisk „Od początku pętli”.
 - Odzyskana pamięć: 12 KB pamięci roboczej i ok. 200 KB pamięci programu (miniatury dla 1 i 2 paneli przeglądarka bierze z GitHuba).
