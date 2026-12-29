@@ -38,7 +38,7 @@ static String statusJson() {
   if (hookAt) { JsonObject h = d["hook"].to<JsonObject>(); h["ago"] = (long)(time(nullptr) - hookAt); h["k"] = hookKey; h["w"] = hookWhy; h["e"] = hookKind; }
   dataAges(d); d["trashAgo"] = trashAgo(); d["trashN"] = trN;
   { JsonObject u = d["upd"].to<JsonObject>(); u["ver"] = ext.updVer; u["new"] = ext.updNew; u["err"] = ext.updErr; u["busy"] = (bool)updBusy; u["pct"] = (int)otaPct; u["ago"] = ext.updAt ? (long)((millis() - ext.updAt) / 1000) : -1; }
-  d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused(); { extern int rotLive; if (rotLive) d["rot"] = rotLive; }
+  d["hid"] = serialized(hiddenJson()); d["sleeping"] = standbyActive(); d["paused"] = rotPaused(); { extern int rotLive; extern int rotPos; if (rotLive) { d["rot"] = rotLive; d["rotI"] = rotPos; } }
   d["needLogin"] = cfg.pin.length() > 0 && netState != NS_AP;
   String s; serializeJson(d, s); return s;
 }
@@ -108,7 +108,7 @@ void webBegin() {
     String ti = d["title"] | "", tx2 = d["text"] | "", src = d["src"] | "", kind = r->hasParam("e") ? r->getParam("e")->value() : String(d["kind"] | "");   // „&e=mon.new” w adresie = to konkretne powiadomienie
     String ev = uniSignal(d, kind, ti, tx2, src); hookKey = ev.substring(0, 60); hookKind = kind; notifyShow(ti, tx2, kind, src, d["important"] | false); hookWhy = ntWhy;
     r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
-  server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : "next"); r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/next", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int d = r->hasParam("dir") ? r->getParam("dir")->value().toInt() : 1; screenAction(d < 0 ? "prev" : d ? "next" : "first"); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/pause", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool on = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (on != rotPaused()) screenAction("pause"); r->send(200, "application/json", String("{\"paused\":") + (rotPaused() ? "true" : "false") + "}"); });
   server.on("/api/sleep", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); sleepNow = !r->hasParam("on") || r->getParam("on")->value() != "0"; if (!sleepNow) forceDim = 0; r->send(200, "application/json", String("{\"sleeping\":") + (standbyActive() ? "true" : "false") + "}"); });
   server.on("/api/planes/days", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", plDaysJson()); });
@@ -145,7 +145,8 @@ void webBegin() {
     JsonDocument d; if (deserializeJson(d, body(r))) { r->send(400); return; }
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
   auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
-  thumb("/th1.webp", TH1, TH1_LEN); thumb("/th2.webp", TH2, TH2_LEN); thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt1.webp", NT1, NT1_LEN); thumb("/nt2.webp", NT2, NT2_LEN); thumb("/nt3.webp", NT3, NT3_LEN); thumb("/dt.webp", DTW, DT_LEN);
+  for (const char* u : {"/th1.webp", "/th2.webp", "/nt1.webp", "/nt2.webp"}) server.on(u, HTTP_GET, [u](AsyncWebServerRequest* r) { r->redirect(String("https://raw.githubusercontent.com/dulmateusz/DeskDots/v") + FW_VERSION + "/firmware/web" + u); });   // miniatury dla 1 i 2 paneli leżą na GitHubie – oszczędza 200 KB pamięci programu
+  thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt3.webp", NT3, NT3_LEN); thumb("/dt.webp", DTW, DT_LEN);
   server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
   server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });

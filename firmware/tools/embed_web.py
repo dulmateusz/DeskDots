@@ -13,7 +13,7 @@ with open(dst, "w") as f:
 with open(os.path.join(root, "src", "web_thumbs.h"), "w") as f:   # miniatury ekranow (tools/miniatury.py)
     f.write("// wygenerowane automatycznie z web/th*.webp\n#pragma once\n#include <Arduino.h>\n")
     for p in ("th", "nt"):
-        for n in (1, 2, 3):
+        for n in (3,):   # dla 1 i 2 paneli przeglądarka bierze miniatury z GitHuba
             b = open(os.path.join(root, "web", "%s%d.webp" % (p, n)), "rb").read(); v = (p + str(n)).upper()
             f.write("const size_t %s_LEN = %d;\nconst uint8_t %s[] PROGMEM = {" % (v, len(b), v) + ",".join(map(str, b)) + "};\n")
     b = open(os.path.join(root, "web", "dt.webp"), "rb").read(); f.write("const size_t DT_LEN = %d;\nconst uint8_t DTW[] PROGMEM = {" % len(b) + ",".join(map(str, b)) + "};\n")

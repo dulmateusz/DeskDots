@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1338.001
+- Podgląd na żywo: pasek postępu i numer ekranu w pętli (np. 12 / 233) oraz przycisk „Od początku pętli”.
+- Odzyskana pamięć: 12 KB pamięci roboczej i ok. 200 KB pamięci programu (miniatury dla 1 i 2 paneli przeglądarka bierze z GitHuba).
+- Zakres jasności auto w szybkich ustawieniach prowadzi do miejsca, w którym się go zmienia.
+
 ## 26.002912.1327.001
 - Dashboard: godzina w małym kafelku nie zmienia już wielkości co sekundę.
 - Podgląd na żywo: czas całej pętli ekranów, liczony z tego, co urządzenie naprawdę pokazuje.
