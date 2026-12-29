@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2257.001
+
+- iPhone: dolne menu niżej i niższe, więcej miejsca na treść.
+- Ustawienia ekranu pod miniaturą: podpowiedź pasuje do grupy (pogoda: miejsca, samoloty: liczba, zegary: miasto). Radar, przekrój nieba i lista samolotów wyjaśniają, dlaczego nie mają liczby.
+
 ## 26.002912.2248.001
 
 - **Integracje → Samoloty:** klucz FlyItalyADSB, źródło danych i własny odbiornik są teraz obok TomTom. W ustawieniach ekranów zostało, co i jak pokazywać.
