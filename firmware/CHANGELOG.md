@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2131.001
+- Ikony grup zawsze kolorowe: w Ekranach, Kolejności ekranów i Powiadomieniach.
+
 ## 26.002912.2123.001
 - Kolejność ekranów: przycisk „Ukryj nieaktywne” zostawia tylko ekrany, które teraz się pokazują.
 - Powiadomienia o drzwiach: skrzydło raz się otwiera albo zamyka, bez skakania.
