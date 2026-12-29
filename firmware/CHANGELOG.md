@@ -1,5 +1,8 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1601.001
+- „Gdzie patrzeć”: w przekroju samolot leci dziobem od domu, gdy się oddala, i do domu, gdy się zbliża (wcześniej zawsze do domu).
+
 ## 26.002912.1545.001
 - Powiadomienia: trzy rodzaje z własnym czasem – szybkie (3 s), zwykłe (jak ekran) i ważne (15 s). Czasy w Ustawieniach powiadomień, rodzaj pojedynczego powiadomienia pod kółkiem zębatym.
 - Nowy stan tego samego urządzenia od razu zastępuje stary („Drzwi zamknięte” zamiast „Drzwi otwarte”), tak samo powrót internetu i sprzętu. Powtórzony sygnał nie przedłuża komunikatu.
