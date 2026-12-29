@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1908.001
+- Ekrany aktualizacji od nowa: gruby tytuł, duży biały procent, wersja i ostrzeżenie o zasilaniu na każdym. Rakieta leci do planety nocą, Logo zapala kropki z postępem, Etapy mają ikony, Pierścień jest gruby, Fala przygaszona, Wąż to ramka z kropek logo, Pasek ma całą szerokość. Kolor główny to jeden pomarańczowy, bez czerwieni. Usunięte „Zakłócenia” (kto je miał, zobaczy Rakietę).
+- „Długość dnia i nocy”: po zachodzie pokazuje długość nocy, księżyc na łuku i czas do wschodu.
+- Ekran startowy: logo z kropek na każdym wyglądzie, poświata, wersja na dole; nowe „Kropki układają się w logo” i „Wschód” zamiast „Jeden jasny kolor” i „Rozjaśnianie”.
+
 ## 26.002912.1828.001
 - Start: kafelki wykrytych czujników wypełniają całą szerokość; krótszy opis Powiadomień.
 

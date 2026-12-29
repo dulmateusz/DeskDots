@@ -11,7 +11,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 ## Co potrafi
 
-**Ekrany** (254 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
+**Ekrany** (253 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
 - **Dashboard:** 8 gotowych plansz i 4 własne, układane z kafelków.
 - **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe i czas wybranego miasta, data, numer tygodnia, dzień roku, pora roku, imieniny.
 - **Pogoda** (Open-Meteo, a gdy nie odpowiada – MET Norway, CC BY 4.0; bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.

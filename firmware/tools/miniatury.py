@@ -15,7 +15,7 @@ def sheet(im, n, name):
     p = os.path.join(W, name); S.save(p, lossless=True, quality=100, method=6); print(name, len(im), os.path.getsize(p) // 1024, "KB")
 lit = lambda f: sum(1 for p in f.convert("L").getdata() if p > 40)
 ids = [s[0] for s in screens() if s[1] != "gar"]
-BOOT = ["dots", "logo", "wave", "plain", "scan", "fade"]   # wygląd ekranu startowego: osobna miniatura każdego, w połowie animacji
+BOOT = ["dots", "logo", "wave", "plain", "scan", "fade"]   # wygląd ekranu startowego: osobna miniatura każdego, w trakcie animacji
 for n in (1, 2, 3):
     K = 8; q = ["=" + json.dumps(dict(dur=100))]   # z ośmiu chwil wybieramy pierwszą, na której widać wyraźnie najwięcej (mruganie, animacje, przewijanie)
     for i, s in enumerate(ids):
@@ -23,7 +23,7 @@ for n in (1, 2, 3):
     F = frames(q); assert len(F) == len(q) - 1; out = []
     for i in range(len(ids)):
         c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(c[next(j for j in range(K) if v[j] >= max(v) * .985)])
-    for b, k in enumerate(BOOT): out.append(frames(["=" + json.dumps(dict(boot=k))] + [("s_boot", n, 90000 + j * 400) for j in range(5)])[-1])
+    for b, k in enumerate(BOOT): out.append(frames(["=" + json.dumps(dict(boot=k))] + [("s_boot", n, 90000 + j * 400) for j in range({'plain': 3, 'fade': 8}.get(k, 5))])[-1])
     sheet(out, n, f"th{n}.webp")
     q = [("!" + json.dumps(dict(kind=k, title=t, text=a, src=s), ensure_ascii=False), n, 10000000 + i * 20000) for i, (k, g, t, a, s) in enumerate(nt)]; F = frames(q); assert len(F) == len(q); sheet(F, n, f"nt{n}.webp")
 # kafelki dashboardów do edytora: 12 w rzędzie, komórka 62×95 (duży 62×64, pod nim mały 62×31)
