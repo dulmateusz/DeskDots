@@ -18,7 +18,7 @@ ids = [s[0] for s in screens() if s[1] != "gar"]
 for n in (1, 2, 3):
     K = 8; q = ["=" + json.dumps(dict(dur=100))]   # z ośmiu chwil wybieramy pierwszą, na której widać wyraźnie najwięcej (mruganie, animacje, przewijanie)
     for i, s in enumerate(ids):
-        q += [(s, n, 60000 + i * 40)] * 2 + [(s, n, 60200 + i * 40 + j * 733) for j in range(K)]
+        q += [(s, n, 60000 + i * 40)] * 2 + [(s, n, 60200 + i * 40 + j * (1300 if s in ("t_code", "t_life", "t_eq", "t_night", "t_snow") else 733)) for j in range(K)]
     F = frames(q); assert len(F) == len(q) - 1; out = []
     for i in range(len(ids)):
         c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(c[next(j for j in range(K) if v[j] >= max(v) * .985)])

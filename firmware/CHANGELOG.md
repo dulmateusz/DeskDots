@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1257.001
+- Tapety: wszystkie 16 w barwach logo i zawsze z logo albo napisem DESKDOTS. 10 nowych w miejsce Ognia, Plazmy, Zorzy, Korektora, Gwiazd, Lampy lawy, Gry w życie, Deszczu kodu, Śniegu i Nocnego nieba.
+- Dojazd: auto stoi pod domem, „MIN” nie nachodzi na ikonę celu.
+- Kod QR do panelu na środku lewego panelu. Ekran „Wersja”: bez niejasnego podpisu, numer nowej wersji większą czcionką.
+
 ## 26.002912.1242.001
 - Pogoda: ekran pokazuje w każdej pętli wszystkie wybrane miejsca, jedno po drugim (wcześniej tylko jedno na całą pętlę).
 - WIG20 – mapa: duże białe skróty i jasne zmiany na ciemnym tle, siła zmiany na pasku. Erste Bank Polska (EBP) zamiast dawnego SPL.
