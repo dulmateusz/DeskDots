@@ -107,4 +107,4 @@ static void fHeat() { int n = mkt.heatN; if (!n) { noMkt("WIG20 · YAHOO FINANCE
     int x = (i % cols) * cw, y = 9 + (i / cols) * ch; rect(x + 1, y + 1, cw - 2, ch - 2, c); text3C(q.sym, x + cw / 2, y + ch / 2 - (one() ? 2 : 5), WHT); if (!one() && q.ok) text3C(pct(v), x + cw / 2, y + ch / 2 + 1, WHT); } }
 
 // ---------- samoloty ----------
-static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; static const char* P[] = {"PN","PN-WSCH","WSCH","PD-WSCH","PD","PD-ZACH","ZACH","PN-ZACH"}; int i = ((int)lroundf(b / 45)) % 8; return en() ? N[i] : P[i]; }
+static const char* cdir(float b) { static const char* N[] = {"N","NE","E","SE","S","SW","W","NW"}; int i = ((int)lroundf(b / 45)) % 8; return N[i]; }   // kierunki zawsze po angielsku

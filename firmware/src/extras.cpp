@@ -31,6 +31,7 @@ static void alerts() {
 // wersja rr.00ddmm.ggmm.nnn → liczba do porównania (rok, miesiąc, dzień, godzina, minuta, numer)
 static uint64_t verKey(const String& v) { if (v.length() < 18) return 0; int rr = v.substring(0, 2).toInt(), dd = v.substring(5, 7).toInt(), mm = v.substring(7, 9).toInt(), hh = v.substring(10, 12).toInt(), mi = v.substring(12, 14).toInt(), n = v.substring(15).toInt();
   return ((((((uint64_t)rr * 100 + mm) * 100 + dd) * 100 + hh) * 100 + mi) * 1000) + n; }
+volatile bool updSeen = false;   // ktoś otworzył panel: sprawdź nową wersję od razu (najwyżej co 5 min), poza tym co godzinę
 void updCheckNow(bool install) {
   String url = XE()["updUrl"] | ""; if (!url.length()) url = DEF_UPD; if (url == "off") { ext.updErr = "OFF"; return; } if (!url.length()) { ext.updErr = "NO URL"; return; } WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
   h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(8000); int c = hGET(h, "Aktualizacje"); if (c != 200) { ext.updErr = "HTTP " + String(c); h.end(); return; }
@@ -49,5 +50,5 @@ void extrasLoop() {
   time_t s = time(nullptr); struct tm a; localtime_r(&s, &a);
   if (onScr("t_bike") && (!tB || m - tB > 120000UL)) { tB = m; bikes(); return; }
   if (onScr("t_alert") && (!tA || m - tA > 600000UL)) { tA = m; alerts(); return; }
-  if (String(XE()["updUrl"] | "") != "off" && ((!tU && m > 60000UL) || (tU && m - tU > 86400000UL))) { tU = m; updCheckNow(XE()["updAuto"] | false); return; }
+  if (String(XE()["updUrl"] | "") != "off" && ((!tU && m > 60000UL) || (tU && m - tU > (updSeen ? 300000UL : 3600000UL)))) { tU = m; updSeen = false; updCheckNow(XE()["updAuto"] | false); return; }
 }

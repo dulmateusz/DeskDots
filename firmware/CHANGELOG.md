@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1212.001
+- Kolejność ekranów: każdy ekran w osobnej ramce, z ikoną grupy, nazwą i godzinami.
+- Kierunki świata zawsze po angielsku (N, NE, E…). „Gdzie patrzeć”: kąt nad linią, nie na niej.
+- Nowy zegar „Słowny – co do minuty”.
+- Nowa wersja sprawdzana co godzinę i po otwarciu panelu (wcześniej raz dziennie).
+
 ## 26.002912.1204.001
 - Dashboard „Samoloty i Spotify”: najbliższy samolot, okładka z postępem utworu, liczba samolotów i zegar.
 - Trasa lotu: położenie samolotu także na trasach zagranicznych (własna tabela 1338 lotnisk) i nazwy miast.

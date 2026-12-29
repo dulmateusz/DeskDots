@@ -121,7 +121,7 @@ void webBegin() {
   server.on("/api/refresh", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); dataRefreshNow(); uniForce(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/time/sync", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); timeSyncNow(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
-  server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", settingsJson()); });
+  server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern volatile bool updSeen; updSeen = true; r->send(200, "application/json", settingsJson()); });
   server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     bool rs = false; String b = body(r); bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
    
