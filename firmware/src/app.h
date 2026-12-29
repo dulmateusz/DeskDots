@@ -6,7 +6,7 @@
 #include <ArduinoJson.h>
 
 #define FW_NAME    "DeskDots"
-#define FW_VERSION "26.002912.0925.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.002912.0952.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -57,7 +57,7 @@ struct Settings {
 };
 extern Settings cfg;
 class HTTPClient;
-extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; int devState(const char* src); extern const char* ntWhy; extern volatile bool uniSeNow; bool spotLinked(); void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
+extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; int devState(const char* src); const char* devBad(uint32_t ms); const char* sensorGone(); extern volatile int loginBad; extern const char* ntWhy; extern volatile bool uniSeNow; bool spotLinked(); void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();

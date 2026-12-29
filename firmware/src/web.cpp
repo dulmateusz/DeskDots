@@ -18,6 +18,7 @@ static bool authed(AsyncWebServerRequest* r) {
   if (!token.length() || !r->hasHeader("Cookie")) return false;
   return r->header("Cookie").indexOf("dd=" + token) >= 0;
 }
+volatile int loginBad = 0;   // błędne hasła z rzędu – powiadomienie sys.login
 #define NEED_AUTH(r) if (!authed(r)) { r->send(401, "application/json", "{\"auth\":false}"); return; }
 
 static time_t hookAt = 0; static String hookKey, hookKind, hookRaw; static const char* hookWhy = "";   // ostatni sygnał z Alarm Managera (do sprawdzenia w panelu)
@@ -61,8 +62,8 @@ void webBegin() {
   server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", statusFor(r)); });
   server.on("/api/login", HTTP_POST, [](AsyncWebServerRequest* r) {
     JsonDocument d; deserializeJson(d, body(r)); String p = d["pin"] | "";
-    if (cfg.pin.length() && p != cfg.pin) { delay(800); r->send(403, "application/json", "{\"ok\":false}"); return; }
-    char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b;
+    if (cfg.pin.length() && p != cfg.pin) { loginBad = loginBad + 1; delay(800); r->send(403, "application/json", "{\"ok\":false}"); return; }
+    char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b; loginBad = 0;
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", "{\"ok\":true}");
     res->addHeader("Set-Cookie", "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict"); r->send(res); }, nullptr, onBody);
   // zapomniane hasło: kod widać tylko na wyświetlaczu; bez c = pokaż kod, z c = sprawdź i wyłącz hasło

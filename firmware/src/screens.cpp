@@ -414,7 +414,7 @@ static void hDesk() {
 struct Ntf { String title, text, kind, src; bool imp; };
 static Ntf nQ[4]; static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,sys.wifioff,sys.sensor,";
-static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.down" : k0 == "sysn.back" ? "sysn.off" : k0; if (k == "uni.other") return true;   // nierozpoznany sygnał pokazujemy zawsze
+static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.down" : k0 == "sysn.back" ? "sysn.off" : k0; if (k == "uni.other") return true; for (const char* g : {"cal.","wxw.","trans.","fam.","finw.","auto."}) if (k.startsWith(g)) return false;   /* usunięte grupy */   // nierozpoznany sygnał pokazujemy zawsze
   { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; if (l.indexOf("," + k + ",") >= 0) return true;
   return uniTitle(k).length() && l.indexOf("," + k.substring(0, k.indexOf('.')) + ".") < 0 && (l.indexOf(",net.") >= 0 || l.indexOf(",protect.") >= 0 || l.indexOf(",access.") >= 0); }   // lista zapisana przed zmianą grup: nowe są włączone
 static bool nightNow() { return nightActive(); }
@@ -478,8 +478,9 @@ static void ntIcon(const String& k, int cx, int cy, RGB c, bool big) {
 // tytuł w 1 albo 2 wierszach; zwraca wysokość
 static int wrap2(const String& s, int cx, int y, int k, RGB c, int w) { if (tw(s, k) <= w || s.indexOf(' ') < 0) { textC(s, cx, y, k, c); return 7 * k; } int best = -1, bw = 9999; for (int i = s.indexOf(' '); i >= 0; i = s.indexOf(' ', i + 1)) { int q = max(tw(s.substring(0, i), k), tw(s.substring(i + 1), k)); if (q < bw) { bw = q; best = i; } }
   if (bw > w && k > 1) return wrap2(s, cx, y, k - 1, c, w); textC(s.substring(0, best), cx, y, k, c); textC(s.substring(best + 1), cx, y + 7 * k + 1, k, c); return 14 * k + 1; }
+static void nsDraw(int i, bool imp); static int nsIdx(const String& key); static void nsLoop(); static void syDraw(int i, const String& tt, const String& x, bool imp); static int syIdx(const String& key); static void syLoop();
 static void nAlert() {
-  String key = ntKey(nCur.kind); RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = (t / 500) % 2 == 0;
+  String key = ntKey(nCur.kind); { int ns = nsIdx(key); if (ns >= 0) { nsDraw(ns, nCur.imp); return; } int sq = syIdx(key); if (sq >= 0) { syDraw(sq, nCur.title, nCur.text, nCur.imp); return; } } RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = (t / 500) % 2 == 0;
   if ((X()["uniBlink"] | true) && nCur.imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
   RGB ic = nCur.imp && !on ? mixc(c, BLK, .5f) : c; String src = nCur.src.length() ? nCur.src : String("DESKDOTS"), tm = pad2(now.tm_hour) + ":" + pad2(now.tm_min);
   if (one()) { ntIcon(key, 32, key == "bell" ? 16 : 13, ic, false); int h = wrap2(nCur.title, 32, 28, 1, c, 62); int y = min(48, 31 + h); if (tw(nCur.text, 1) <= 62) textC(nCur.text, 32, y, 1, WHT); else text3C(nCur.text, 32, y + 1, WHT); text3C(tm, 32, 58, GRY); return; }
@@ -487,12 +488,10 @@ static void nAlert() {
   int y = min(46, max(30, h + 10)); if (tw(nCur.text, 1) <= w) textC(nCur.text, cc, y, 1, WHT); else text3C(nCur.text, cc, y + 1, WHT); text3C(W > 128 ? src + " · " + tm : tm, cc, 56, GRY);
 }
 // powiadomienia z czujników i systemu (raz na 30 min dla tego samego rodzaju)
-static void ntCal(); static void ntSched();
+static void ntEvents();
 static void ntAuto() {
-  static uint32_t lastCo2 = 0, lostAt = 0; static bool wasOk = true; uint32_t m = millis();
-  int alarm = X()["co2Alarm"] | 1500;
-  if (sens.co2 >= alarm && (!lastCo2 || m - lastCo2 > 1800000UL)) { lastCo2 = m; notifyShow("CO2 " + String(sens.co2) + " PPM", T("PRZEWIETRZ POKÓJ","OPEN A WINDOW"), "sens.co2", T("CZUJNIKI","SENSORS"), false); }
-  ntCal(); ntSched();
+  static uint32_t lostAt = 0; static bool wasOk = true; uint32_t m = millis(); nsLoop(); syLoop();
+  ntEvents();
   bool ok = WiFi.status() == WL_CONNECTED;
   if (netState == NS_OK) { if (wasOk && !ok) lostAt = m; wasOk = ok; }
 }
@@ -831,7 +830,6 @@ static void hRadar() {
 
 #include "screens_more.inc"
 #include "screens_fin.inc"
-#include "screens_car.inc"
 #include "screens_misc.inc"
 #include "screens_uni.inc"
 #include "screens_sport.inc"
@@ -846,7 +844,9 @@ static void hRadar() {
 #include "screens_wxnew.inc"
 #include "screens_cal.inc"
 #include "screens_plane.inc"
-const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"sens","Czujniki","Sensors"},{"home","Dom","Home"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"car","Motoryzacja","Car"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Komunikacja","Public transport"},{"plane","Samoloty","Planes"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
+#include "screens_ntsens.inc"
+#include "screens_ntsys.inc"
+const Group GROUPS[] = {{"dash","Dashboard","Dashboard"},{"clk","Zegar","Clock"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"fin","Finanse","Finance"},{"sens","Czujniki","Sensors"},{"home","Dom","Home"},{"wall","Tapety z logo","Logo wallpapers"},{"media","Media i social","Media & social"},{"cd","Odliczanie","Countdown"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sport","Sport","Sport"},{"trans","Komunikacja","Public transport"},{"plane","Samoloty","Planes"},{"net","Połączenie","Connection"},{"sys","Uruchomienie","Startup"}};
 const int GROUP_COUNT = sizeof(GROUPS) / sizeof(GROUPS[0]);
 const Screen SCREENS[] = {
   {"c_big","clk","Duże cyfry","Large digits",cBig},{"c_bar","clk","Z paskiem sekund","Seconds bar",cBar},{"c_sec","clk","Z sekundami","With seconds",cSec},
@@ -865,8 +865,6 @@ const Screen SCREENS[] = {
   {"h_co2","sens","CO2 – jakość powietrza","CO2 air quality",hCo2},{"h_light","sens","Światło","Light",hLight},
   {"h_desk","sens","Obecność przy biurku","Desk presence",hDesk},{"h_press","sens","Ciśnienie i trend","Pressure & trend",hPress},{"h_voc","sens","Jakość powietrza (VOC)","Air quality (VOC)",hVoc},{"h_all","sens","Wszystko o pokoju","Room at a glance",hAll},{"h_comf","sens","Komfort w pokoju","Room comfort",hComf},{"h_co2g","sens","CO2 – wykres","CO2 chart",hCo2G},{"h_tempg","sens","Temperatura – wykres","Temperature chart",hTempG},{"h_inout","sens","W domu i na dworze","Indoors & outdoors",hInOut},{"h_mold","sens","Punkt rosy i ryzyko pleśni","Dew point & mould risk",hMold},{"h_level","sens","Poziomica","Spirit level",hLevel},{"h_radar","sens","Obecność przy biurku (radar)","Presence at desk (radar)",hRadar},{"h_trash","home","Śmieci – kosz","Waste – bin",hTrash},{"h_trash2","home","Śmieci – duży napis","Waste – large text",hTrash2},{"h_trash3","home","Śmieci – lista","Waste – list",hTrash3},{"h_trash4","home","Śmieci – tydzień","Waste – week",hTrash4},{"h_commute","home","Dojazd do pracy","Commute",hCommute},{"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł","Large title",spBig},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_eq","spot","Korektor","Equalizer",spEq},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_next","spot","Następny utwór","Up next",spNext},{"sp_dev","spot","Urządzenie i głośność","Device & volume",spDev},{"m_yt","media","YouTube – subskrybenci","YouTube – subscribers",mYt},{"m_ytv","media","YouTube – wyświetlenia dziś","YouTube – views today",mYtV},{"m_tw","media","Twitch – na żywo","Twitch – live",mTw},{"m_game","media","Steam – teraz grasz","Steam – now playing",mGame},{"m_pod","media","Podcast – nowy odcinek","Podcast – new episode",mPod},{"m_goal","media","Cel kanału","Channel goal",mGoal},{"p_live","sport","Mecz na żywo","Live match",pLive},{"p_last","sport","Ostatni wynik","Last result",pLast},{"p_next","sport","Następny mecz","Next match",pNext},
   {"u_dash","uni","Przegląd sieci","Network overview",uDash},{"u_traf","uni","Ruch w sieci – wykres","Traffic chart",uTraf},{"u_isp","uni","Łącze z 24 h","Link – last 24 h",uIsp},{"u_apb","uni","Klienci na punktach WiFi","Clients per access point",uApb},{"u_rec","uni","Ostatnio podłączone","Last connected",uRec},{"u_devs","uni","Sprzęt UniFi","UniFi devices",uDevs},{"u_caml","uni","Kamery – lista","Cameras – list",uCamL},{"u_wan","uni","Łącze internetu","Internet link",uWan},{"u_cams","uni","Kamery Protect","Protect cameras",uCams},{"u_hub","uni","Centrum sieci (kilka informacji)","Network hub (several values)",uHub},{"u_gear","uni","Sprzęt w skrócie (kilka informacji)","Gear at a glance (several values)",uGear},{"u_now","uni","Internet teraz","Internet now",uNow},{"u_week","uni","Łącze z 7 dni","Link – last 7 days",uWeek},{"u_ports","uni","Porty switcha","Switch ports",uPorts},{"u_radio","uni","Jakość WiFi","WiFi quality",uRadio},{"u_hw","uni","Stan sprzętu","Device health",uHw},{"u_src","uni","Skąd są urządzenia","Client types",uSrc},{"u_sens","uni","Czujniki Protect","Protect sensors",uSens},{"u_nvr","uni","Rejestrator","Recorder",uNvr},{"u_net","uni","Urządzenia w sieci","Devices on network",uNet},{"u_aps","uni","Punkty dostępowe","Access points",uAps},{"u_who","uni","Kto jest w domu","Who is home",uWho},{"u_new","uni","Nowe urządzenie","New device",uNew},{"u_guest","uni","WiFi dla gości (QR)","Guest WiFi (QR)",uGuest},
-  {"a_srv","car","Serwis auta","Car service",aSrv},{"a_ins","car","Ubezpieczenie","Insurance",aIns},{"a_insp","car","Przegląd techniczny","Inspection",aInsp},{"a_oil","car","Wymiana oleju","Oil change",aOil},
-  {"a_km","car","Przebieg","Mileage",aKm},{"a_swap","car","Zmiana opon","Tyre change",aSwap},{"a_wash","car","Pogoda na myjnię","Car wash weather",aWash},{"a_frost","car","Szron na szybach","Frost on windows",aFrost},{"a_vign","car","Winiety","Vignettes",aVign},
   {"t_plal","plane","Powiadomienia","Alerts",tPlAlert},{"t_plcard","plane","Karta lotu","Flight card",tPlCard},{"t_plinfo","plane","Dane lotu","Flight data",tPlInfo},{"t_plapt","plane","Lotnisko – przyloty i odloty","Airport – arrivals and departures",tPlApt},{"t_plapw","plane","Lotnisko – pogoda","Airport – weather",tPlApw},{"t_plane","plane","Samolot nad domem","Plane overhead",tPlane},{"t_planes","plane","Samoloty – lista","Planes – list",tPlanes},{"t_plradar","plane","Samoloty – radar","Planes – radar",tPlRadar},{"t_plwin","plane","Gdzie patrzeć","Where to look",tPlWin},{"t_plroute","plane","Trasa lotu","Flight route",tPlRoute},{"t_pltype","plane","Jaki to samolot","What plane is it",tPlType},{"t_plfly","plane","Przelot z banerem","Fly-by with a banner",tPlFly},{"t_plalt","plane","Przekrój nieba","Sky cross-section",tPlAlt},{"t_pltop","plane","Najbliżej, najwyżej, najszybciej","Closest, highest, fastest",tPlTop},{"t_plday","plane","Ile samolotów dziś","Planes today",tPlDay},{"t_two","trans","Dwa przystanki","Two stops",tTwo},{"t_bike","trans","Rowery miejskie MEVO","MEVO bikes",tBike},{"t_alert","trans","Utrudnienia","Disruptions",tAlert},{"t_nightl","trans","Linie nocne","Night lines",tNight},{"t_dest","trans","W wybranym kierunku","Towards a direction",tDest},{"t_delay","trans","Opóźnienia","Delays",tDelay},{"t_dep","trans","Najbliższe odjazdy","Next departures",tDep},{"t_next","trans","Następny odjazd (duży)","Next departure (big)",tNext},{"t_board","trans","Tablica z godzinami","Board with times",tBoard},{"t_lines","trans","Odjazdy wg linii","By line",tLines},{"t_leave","trans","Wyjdź z domu za…","Leave in…",tLeave},{"t_tl","trans","Oś czasu 30 min","30-min timeline",tTimeline},{"t_train","trans","Tylko pociągi SKM / PKM","Trains only",tTrain},{"t_bus","trans","Tylko autobusy","Buses only",tBus},{"t_tb","trans","Tylko trolejbusy","Trolleybuses only",tTrolley},
   {"f_fx","fin","Kursy walut NBP","Exchange rates",fFx},{"f_fx1","fin","Waluta z wykresem 30 dni","Currency 30-day chart",fFx1},{"f_conv","fin","Przelicznik 100 → zł","Converter 100 → PLN",fConv},
   {"f_stk","fin","Akcje: pasek","Stocks ticker",fStk},{"f_stk1","fin","Spółka z wykresem","Stock with chart",fStk1},{"f_wig","fin","Indeks WIG20","WIG20 index",fWig},{"f_crypto","fin","Kryptowaluty","Crypto",fCrypto},
@@ -960,17 +958,6 @@ static void updScreen(int p) {   // ekran podczas aktualizacji – 8 wyglądów 
 static void updDemo(const char* id) { updForce = id; updScreen((millis() / 90) % 101); }
 static void sUpd1() { updDemo("s_upd"); } static void sUpd2() { updDemo("s_upd2"); } static void sUpd3() { updDemo("s_upd3"); } static void sUpd4() { updDemo("s_upd4"); }
 static void sUpd5() { updDemo("s_upd5"); } static void sUpd6() { updDemo("s_upd6"); } static void sUpd7() { updDemo("s_upd7"); } static void sUpd8() { updDemo("s_upd8"); }
-static void ntCal() {
-  // przypomnienia z kalendarza i pogody – raz dziennie o ustalonej godzinie
-  static long trashDay = -1, frostDay = -1, bdayDay = -1; long td = today();
-  if (now.tm_hour >= 19 && trashDay != td) { trashDay = td; int NL = max(1, trashLocCount());   // osobno dla każdego adresu (z nazwą)
-    for (int L = 0; L < NL; L++) { Pick P[16]; int n = trashUpcoming(P, 1, NL > 1 ? L : -1);
-      if (n && P[0].dn == td + 1) { String f; for (int k = 0; k < P[0].n; k++) { if (k) f += " + "; f += en() ? frac(P[0].f[k]).en : frac(P[0].f[k]).pl; }
-        String nm = NL > 1 ? trashLocName(L) : String(""); notifyShow(nm.length() ? String(T("KOSZ: ","BIN: ")) + nm : String(T("WYSTAW KOSZ","PUT THE BIN OUT")), String(T("JUTRO ","TOMORROW ")) + f, "cal.trash", T("KALENDARZ","CALENDAR"), false); } } }
-  if (now.tm_hour >= 20 && frostDay != td && WX[0].ok) { frostDay = td; if (WX[0].dmin[1] < 0) notifyShow(String(T("PRZYMROZEK ","FROST ")) + String((int)roundf(WX[0].dmin[1])) + "°C", T("W NOCY · ZABEZPIECZ ROŚLINY","TONIGHT"), "wxw.frost", T("POGODA","WEATHER"), false); }
-  if (now.tm_hour >= 18 && bdayDay != td) { bdayDay = td; int days; RGB col; String nm = nextEvent(days, col); int before = X()["bdayBefore"] | 1; if (nm.length() && (days == before || (before > 1 && days == 1))) { nm.toUpperCase(); notifyShow(days == 1 ? String(T("JUTRO","TOMORROW")) : String(T("ZA ","IN ")) + days + T(" DNI"," DAYS"), nm, "cal.bday", T("KALENDARZ","CALENDAR"), false); } }
-  ntCar(); ntFrostCar();
-}
 // ---------- wyśrodkowanie w pionie (jak vCenter w symulatorze): S = osobno lewy panel i reszta, A = cała szerokość ----------
 static const char* VC_S = ",d_season,h_hum,h_press,h_window,a_srv,o_bday,o_trip,h_voc,h_pm,h_uv,h_noise,h_dist,h_soil,h_water,h_blue,h_storm,h_leak,h_co,h_wash,w_big,h_temp,h_light,o_xmas,o_easter,o_ny,d_trade,m_game,m_pod,m_ytn,u_cams,o_today,h_desk,m_goal,";
 static const char* VC_A = ",s_chip,s_ip,s_up,s_net,f_fx,o_next,u_wan,f_crypto,f_gold,t_nightl,t_dest,t_tb,t_bus,t_train,t_delay,t_dep,t_next,t_leave,t_tl,t_planes,t_alert,u_aps,u_speed,u_who,f_fuel,f_conv,d_quote,d_2w,c_word,c_bin,c_day,c_bar,s_ver,s_upd4,";
@@ -1085,48 +1072,3 @@ void screensLoop() {
   overlay(); if (wifiDot && (millis() / 700) % 2) rect(W - 3, 1, 2, 2, RGB{255,0,0});
 }
 
-// ======================= harmonogram powiadomień (wpisane w panelu) =======================
-// ntCfg: {"fam.sleep":{"y":"at","t":"19:30","d":"1234567","b":15,"ti":"CZAS SPAĆ","tx":"...","i":0}, ...}
-//   at    – codziennie o t w wybrane dni (d: 1=pn … 7=nd), b = ile minut wcześniej
-//   every – co m minut od f do to w wybrane dni
-//   date  – dnia dt (RRRR-MM-DD) o t, oraz b dni wcześniej; r=1 co roku
-//   mon   – co miesiąc dnia dm o t, oraz b dni wcześniej
-//   num   – próg kursu: v (EUR/USD/BTC/złoto), raz przy przekroczeniu
-static JsonDocument NC; static String ncSrc = "-";
-static String ntSrc(const String& k) { String g = k.substring(0, k.indexOf('.'));
-  if (g == "fam") return T("RODZINA","FAMILY"); if (g == "cal") return T("KALENDARZ","CALENDAR"); if (g == "auto") return T("AUTO","CAR");
-  if (g == "finw") return T("FINANSE","FINANCE"); if (g == "sens") return T("CZUJNIKI","SENSORS"); return "DESKDOTS"; }
-static bool dayOk(const char* d, int wd) { if (!d || !*d) return true; char c = '0' + (wd == 0 ? 7 : wd); return strchr(d, c) != nullptr; }   // wd: 0 = niedziela
-static String inDaysN(int n) { return n == 0 ? String(T("DZIŚ","TODAY")) : n == 1 ? String(T("JUTRO","TOMORROW")) : en() ? "IN " + String(n) + " DAYS" : "ZA " + String(n) + " DNI"; }
-static float ntVal(const String& k) {
-  auto fxv = [](const char* c) -> float { for (int i = 0; i < fx.n; i++) if (fx.code[i] == c) return fx.val[i]; return 0; };
-  if (k == "finw.eur" || k == "finw.eurl") return fxv("EUR"); if (k == "finw.usd") return fxv("USD");
-  if (k == "finw.btc" || k == "finw.btcd") { for (int i = 0; i < mkt.crN; i++) if (mkt.cr[i].sym.indexOf("BTC") >= 0 && mkt.cr[i].ok) return mkt.cr[i].v; return 0; }
-  if (k == "finw.eth") { for (int i = 0; i < mkt.crN; i++) if (mkt.cr[i].sym.indexOf("ETH") >= 0 && mkt.cr[i].ok) return mkt.cr[i].v; return 0; }
-  if (k == "finw.gold") { for (int i = 0; i < mkt.metN; i++) if ((mkt.met[i].sym.indexOf("GC") >= 0 || mkt.met[i].sym.indexOf("XAU") >= 0) && mkt.met[i].ok) return mkt.met[i].v; return 0; }
-  return 0; }
-static void ntSched() {
-  ntEvents();
-  static int lastMin = -1; static uint8_t numSt[16] = {0};
-  if (ncSrc != ntCfgStr) { NC.clear(); deserializeJson(NC, ntCfgStr); ncSrc = ntCfgStr; memset(numSt, 0, sizeof numSt); }
-  if (!NC.is<JsonObject>()) return;
-  int mn = now.tm_hour * 60 + now.tm_min; if (mn == lastMin) return; lastMin = mn;
-  long td = today(); int ni = 0;
-  for (JsonPair kv : NC.as<JsonObject>()) {
-    String k = kv.key().c_str(); JsonObject e = kv.value().as<JsonObject>(); if (e.isNull() || (e["off"] | false)) continue;
-    String y = e["y"] | "at", ti = e["ti"] | "", tx = e["tx"] | ""; bool imp = (e["i"] | 0) != 0; String src = ntSrc(k);
-    if (!ti.length()) ti = k.substring(k.indexOf('.') + 1);
-    if (y == "at") { int t = hm2m(e["t"] | "00:00"), b = e["b"] | 0, f = t - b, wdq = now.tm_wday; if (f < 0) { f += 1440; wdq = (wdq + 1) % 7; }   // przypomnienie przed północą na jutro
-      if (mn == f && dayOk(e["d"] | "", wdq)) notifyShow(ti, tx.length() ? tx : (b ? String(en() ? "IN " : "ZA ") + b + " MIN · " + String(e["t"] | "") : String(e["t"] | "")), k, src, imp); }
-    else if (y == "every") { int a = hm2m(e["f"] | "09:00"), z = hm2m(e["to"] | "17:00"), m = max(5, (int)(e["m"] | 60));
-      if (mn > a && mn <= z && (mn - a) % m == 0 && dayOk(e["d"] | "12345", now.tm_wday)) notifyShow(ti, tx, k, src, imp); }
-    else if (y == "date" || y == "mon") { if (mn != hm2m(e["t"] | "09:00")) continue; int b = e["b"] | 0; int ns[2] = {b, 0};
-      for (int q = 0; q < (b ? 2 : 1); q++) { int n = ns[q], yy, mm, d, wd; dateOf(td + n, yy, mm, d, wd); bool hit;
-        if (y == "mon") hit = d == (int)(e["dm"] | 1);
-        else { const char* s2 = e["dt"] | ""; if (strlen(s2) < 10) break; hit = (e["r"] | 0) ? (atoi(s2 + 5) == mm && atoi(s2 + 8) == d) : isoDay(s2) == td + n; }
-        if (hit) { notifyShow(ti, tx.length() ? tx + (n ? " · " + inDaysN(n) : String("")) : inDaysN(n), k, src, imp); break; } } }
-    else if (y == "num" && ni < 16) { float v = ntVal(k), th = e["v"] | 0.0f; int idx = ni++; if (v <= 0 || th <= 0) continue;
-      bool below = k == "finw.eurl" || k == "finw.btcd", over = below ? v < th : v > th;
-      if (over && numSt[idx] != 2) { if (numSt[idx] == 1) notifyShow(ti, String(v, v < 100 ? 4 : 0) + (below ? " < " : " > ") + String(th, th < 100 ? 4 : 0), k, src, imp); numSt[idx] = 2; }
-      else if (!over) numSt[idx] = 1; } }
-}

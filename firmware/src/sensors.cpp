@@ -35,6 +35,7 @@ void sensorsBegin() {
   else if (sens.mot) pinMode(cfg.motionPin, INPUT_PULLDOWN);
   sens.lastMove = millis(); sens.present = true;
 }
+const char* sensorGone() { if (!cfg.i2cOn) return nullptr; if (sens.sht && !ping(0x44)) return "SHT45"; if (sens.scd && !ping(0x62)) return "SCD41"; if (sens.tsl && !ping(0x29)) return "TSL2591"; if (sens.bh && !ping(0x23)) return "BH1750"; if (sens.bme && !ping(0x77) && !ping(0x76)) return "BME688"; if (sens.ina && !ping(0x40)) return "INA260"; return nullptr; }   // czujnik wykryty przy starcie, który przestał odpowiadać
 // TSL2591 mierzy bez przerwy, a tu tylko odczytujemy gotowy wynik – biblioteka czekałaby ok. 0,25 s przy każdym pomiarze i zacinała obraz
 static struct { bool autoGain = true, use = true; int ms = 200, mul = 100; uint32_t rev = 0xFFFFFFFF, skip = 0; } tc;
 static void tslSetup() {

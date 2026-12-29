@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0952.001
+- Powiadomienia z czujników od nowa: 10 rodzajów, każdy z czujnika urządzenia, z własnym progiem, ikoną i skalą (CO₂, gorąco, zimno, sucho, wilgotno, VOC, spadek ciśnienia, za ciemno, przerwa od biurka, pobór prądu). Wcześniej z tej grupy działało tylko CO₂.
+- Powiadomienia systemowe: 13 sygnałów, które urządzenie wykrywa samo (nowa wersja, aktualizacja, restart, internet, WiFi, źródła danych, czujnik, napięcie, temperatura, pamięć, zegar, hasło).
+- Usunięte grupy powiadomień: Transport, Pogoda i ostrzeżenia, Kalendarz, Finanse, Rodzina, Auto oraz „Okno otwarte za długo”, zalanie, czad, hałas, burza, kwiatek i woda.
+- Ustawienia powiadomień: wszystkie progi w jednym miejscu.
+- Ustawienia ekranów: karty Finanse, Sport i Połączenie. Usunięte ustawienia i ekrany motoryzacji (kod na gałęzi motoryzacja).
+
 ## 26.002912.0925.001
 - Samoloty: nowa grafika wszystkich ekranów. Doszły karta lotu, dane lotu (12 wartości), tablica przylotów i odlotów oraz pogoda lotniska (METAR, pas według wiatru).
 - Radar: dom w środku, lotnisko, wszystkie samoloty z kursem, śladem i kolorem wysokości, ruch między odczytami.
