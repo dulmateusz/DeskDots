@@ -1,6 +1,7 @@
 // Panel zarządzania w przeglądarce + API JSON + aktualizacja OTA
 #include "app.h"
 #include <LittleFS.h>
+#include <Preferences.h>
 #include <memory>
 #include <nvs_flash.h>
 void histFormat();
@@ -13,11 +14,16 @@ static AsyncWebServer server(80);
 static bool restartAt = false; static uint32_t restartMs = 0;
 static uint32_t offAt = 0;
 static void restartSoon() { restartAt = true; restartMs = millis() + 1200; }
-// logowanie: hasło z ustawień; po zalogowaniu ciasteczko "dd" z losowym tokenem (ważne do restartu)
-static String token;
+// logowanie: hasło z ustawień; po zalogowaniu ciasteczko "dd" z losowym kodem. Kod jest zapisany w pamięci, więc działa też po restarcie i aktualizacji;
+// zmiana hasła albo wylogowanie unieważnia go na wszystkich urządzeniach
+static String token, tokPin; static bool tokRead = false;
+static void tokenSave() { Preferences p; p.begin("web", false); p.putString("t", token); p.putString("p", tokPin); p.end(); }
+static void tokenCheck() { if (!tokRead) { tokRead = true; Preferences p; p.begin("web", true); token = p.getString("t", ""); tokPin = p.getString("p", ""); p.end(); } if (token.length() && tokPin != cfg.pin) { token = ""; tokPin = ""; tokenSave(); } }
+static void tokenNew() { tokenCheck(); if (token.length()) return; char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b; tokPin = cfg.pin; tokenSave(); }
+static String tokenCookie(bool keep) { return "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict" + (keep ? "; Max-Age=31536000" : ""); }
 static bool authed(AsyncWebServerRequest* r) {
   if (!cfg.pin.length() || netState == NS_AP) return true;              // bez hasła albo pierwsza konfiguracja
-  if (!token.length() || !r->hasHeader("Cookie")) return false;
+  tokenCheck(); if (!token.length() || !r->hasHeader("Cookie")) return false;
   return r->header("Cookie").indexOf("dd=" + token) >= 0;
 }
 volatile int loginBad = 0;   // błędne hasła z rzędu – powiadomienie sys.login
@@ -68,15 +74,15 @@ void webBegin() {
   server.on("/api/login", HTTP_POST, [](AsyncWebServerRequest* r) {
     JsonDocument d; deserializeJson(d, body(r)); String p = d["pin"] | "";
     if (cfg.pin.length() && p != cfg.pin) { loginBad = loginBad + 1; delay(800); r->send(403, "application/json", "{\"ok\":false}"); return; }
-    char b[33]; for (int i = 0; i < 16; i++) sprintf(b + i * 2, "%02x", (uint8_t)esp_random()); token = b; loginBad = 0;
+    tokenNew(); loginBad = 0;
     AsyncWebServerResponse* res = r->beginResponse(200, "application/json", "{\"ok\":true}");
-    res->addHeader("Set-Cookie", "dd=" + token + "; Path=/; HttpOnly; SameSite=Strict"); r->send(res); }, nullptr, onBody);
+    res->addHeader("Set-Cookie", tokenCookie(d["keep"] | true)); r->send(res); }, nullptr, onBody);
   // zapomniane hasło: kod widać tylko na wyświetlaczu; bez c = pokaż kod, z c = sprawdź i wyłącz hasło
   server.on("/api/pinreset", HTTP_POST, [](AsyncWebServerRequest* r) { static uint8_t tries = 0; bool act = pinCode[0] && (int32_t)(pinUntil - millis()) > 0;
     if (!r->hasParam("c")) { if (cfg.pin.length()) { if (!act) { snprintf(pinCode, sizeof pinCode, "%06u", (unsigned)(esp_random() % 1000000)); tries = 0; pinUntil = millis() + 120000UL; } } r->send(200, "application/json", "{\"ok\":true}"); return; }
     if (!act || ++tries > 5 || r->getParam("c")->value() != pinCode) { if (tries > 5) pinCode[0] = 0; r->send(403, "application/json", "{\"ok\":false}"); return; }
     pinCode[0] = 0; cfg.pin = ""; saveSettings(); devLog(1, "System", "Hasło do panelu wyłączone kodem z ekranu"); r->send(200, "application/json", "{\"ok\":true}"); });
-  server.on("/api/logout", HTTP_POST, [](AsyncWebServerRequest* r) { token = ""; r->send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/logout", HTTP_POST, [](AsyncWebServerRequest* r) { token = ""; tokPin = ""; tokenSave(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/log", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", devLogJson()); });
   server.on("/api/log/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); devLogClear(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
@@ -128,9 +134,11 @@ void webBegin() {
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
   server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern volatile bool updSeen; updSeen = true; r->send(200, "application/json", settingsJson()); });
   server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    bool rs = false; String b = body(r); bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
+    bool rs = false; String b = body(r), pin0 = cfg.pin; bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
    
-    r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
+    AsyncWebServerResponse* res = r->beginResponse(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}");
+    if (cfg.pin.length() && cfg.pin != pin0) { tokenNew(); res->addHeader("Set-Cookie", tokenCookie(true)); }   // kto zmienił hasło, zostaje zalogowany; inne urządzenia logują się od nowa
+    r->send(res); if (rs) restartSoon(); }, nullptr, onBody);
   // kopia urządzenia: klucze (zaszyfrowane), pliki historii, wczytanie wszystkiego naraz
   server.on("/api/backup/keys", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern String bkSeal(const String&); JsonDocument d; deserializeJson(d, body(r)); String pw = d["pw"] | ""; if (pw.length() < 8) { r->send(400, "application/json", "{\"ok\":false}"); return; } String b = bkSeal(pw); r->send(b.length() ? 200 : 500, "text/plain", b); }, nullptr, onBody);
   server.on("/api/backup/save", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); histSave(); extern const char* const BK_FILES[]; extern const int BK_N; String o = "["; for (int i = 0; i < BK_N; i++) if (LittleFS.exists(String("/") + BK_FILES[i])) o += String(o.length() > 1 ? "," : "") + "\"" + BK_FILES[i] + "\""; r->send(200, "application/json", o + "]"); });
@@ -159,6 +167,8 @@ void webBegin() {
     cfg.ssid = d["ssid"] | ""; cfg.pass = d["pass"] | ""; saveSettings(); r->send(200, "application/json", "{\"ok\":true,\"restart\":true}"); restartSoon(); }, nullptr, onBody);
   auto thumb = [](const char* u, const uint8_t* d, size_t n) { server.on(u, HTTP_GET, [d, n](AsyncWebServerRequest* r) { AsyncWebServerResponse* res = r->beginResponse(200, "image/webp", d, n); res->addHeader("Cache-Control", "max-age=31536000"); r->send(res); }); };
   for (const char* u : {"/th1.webp", "/th2.webp", "/nt1.webp", "/nt2.webp"}) server.on(u, HTTP_GET, [u](AsyncWebServerRequest* r) { r->redirect(String("https://raw.githubusercontent.com/dulmateusz/DeskDots/v") + FW_VERSION + "/firmware/web" + u); });   // miniatury dla 1 i 2 paneli leżą na GitHubie – oszczędza 200 KB pamięci programu
+  server.on("/ikona.png", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(r->beginResponse(200, "image/png", IKONA, IKONA_LEN)); });   // ikona na ekranie początkowym telefonu
+  server.on("/app.webmanifest", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/manifest+json", "{\"name\":\"DeskDots\",\"short_name\":\"DeskDots\",\"start_url\":\"/\",\"scope\":\"/\",\"display\":\"standalone\",\"background_color\":\"#f3f2ee\",\"theme_color\":\"#f3f2ee\",\"icons\":[{\"src\":\"/ikona.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}"); });
   thumb("/th3.webp", TH3, TH3_LEN); thumb("/nt3.webp", NT3, NT3_LEN); thumb("/dt.webp", DTW, DT_LEN);
   server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });

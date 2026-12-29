@@ -322,7 +322,7 @@ static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, pl
   if (o) text3C("BY MOWMIMEJT", 32, 43, GRY); else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
   int yb = o ? 52 : 50; rect(8, yb, W - 16, 2, RGB{40,40,46}); rect(8, yb, lroundf((W - 16) * ph), 2, AMB); String v = FW_VERSION; if (o) v = v.substring(0, 14); text3C(v, W / 2, 57, GRY);
   if (st == "scan" && ph < 1) for (int yy = 0; yy < yb - 2; yy++) { if (sx >= 0 && sx < W) px(sx, yy, AMB); if (sx > 0 && sx <= W) px(sx - 1, yy, mixc(BLK, AMB, .45f)); }
-  if (st == "fade") { float top = 64 - 70 * min(1.0f, ph * 1.15f); for (int yy = max(0, (int)top); yy < H; yy++) { float q = (yy - top) / 70.0f; RGB g = mixc(BLK, AMB, q * q * .5f + q * .05f); for (int xx = 0; xx < W; xx++) if (!lit(xx, yy)) px(xx, yy, g); } }   // wschód: poświata rośnie od dołu
+  if (st == "fade") { float top = 64 - 70 * min(1.0f, ph * 1.15f); for (int yy = max(0, (int)top); yy < H; yy++) { float q = (yy - top) / 70.0f; float v = q * q * .5f + q * .05f; RGB g = v < .1f ? BLK : mixc(BLK, AMB, v); for (int xx = 0; xx < W; xx++) if (!lit(xx, yy)) px(xx, yy, g); } }   // wschód: poświata rośnie od dołu
   else underGlow(AMB, .16f, 14); }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
 static String fit3(String s, int w);

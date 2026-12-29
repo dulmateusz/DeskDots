@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.2112.001
+- DeskDots jak aplikacja na telefonie: własna ikona i pełny ekran po dodaniu do ekranu początkowego.
+- Logowanie raz na urządzenie: „Nie wylogowuj na tym urządzeniu”, działa też po restarcie i aktualizacji. Zmiana hasła wylogowuje pozostałe urządzenia.
+- „Długość dnia i nocy”, ekrany aktualizacji i startowe: jednolite ciemne tło zamiast przejścia, które na matrycy robiło kolorowe pasy.
+- Ustawienia → Wygląd: język, jasność i czas ekranu pod liczbą paneli.
+
 ## 26.002912.2059.001
 - Kolejność ekranów: po numerze kolorowa ikona grupy, potem nazwa, miniatura i informacje w dwóch wierszach.
 

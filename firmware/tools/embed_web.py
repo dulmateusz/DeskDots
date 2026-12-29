@@ -20,4 +20,6 @@ with open(os.path.join(root, "src", "web_thumbs.h"), "w") as f:   # miniatury ek
             b = open(os.path.join(root, "web", "%s%d.webp" % (p, n)), "rb").read(); v = (p + str(n)).upper()
             f.write("const size_t %s_LEN = %d;\nconst uint8_t %s[] PROGMEM = {" % (v, len(b), v) + ",".join(map(str, b)) + "};\n")
     b = open(os.path.join(root, "web", "dt.webp"), "rb").read(); f.write("const size_t DT_LEN = %d;\nconst uint8_t DTW[] PROGMEM = {" % len(b) + ",".join(map(str, b)) + "};\n")
+with open(os.path.join(root, "src", "web_thumbs.h"), "a") as f:   # ikona na ekran początkowy telefonu
+    b = open(os.path.join(root, "web", "ikona180.png"), "rb").read(); f.write("const size_t IKONA_LEN = %d;\nconst uint8_t IKONA[] PROGMEM = {" % len(b) + ",".join(map(str, b)) + "};\n")
 print("DeskDots: panel WWW %d B (gzip)" % len(data))
