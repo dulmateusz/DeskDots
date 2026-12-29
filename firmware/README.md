@@ -25,9 +25,10 @@ Albo z PlatformIO: `pio run -t upload` w tym folderze.
 Opis zakładek jest w [głównym README](../README.md#panel-zarządzania-i-symulator). Najczęściej potrzebne:
 - **Ustawienia → Wygląd:** język, liczba paneli 1/2/3, jasność i kalibracja światła, tryb nocny, kolejność i obrót paneli, FM6126A.
 - **Ustawienia → Aktualizacja:** instalacja nowej wersji z GitHuba albo z pliku `firmware.bin`.
+- **Ustawienia → Kopia ustawień:** przeniesienie wszystkiego na drugą płytkę jednym plikiem.
 - **Start → dziennik:** błędy, przyczyny restartów i wolna pamięć.
 
-Przyciskom UP i DOWN na płytce przypisuje się akcje w Czujnikach i integracjach.
+Przyciskom UP i DOWN na płytce przypisuje się akcje w Czujnikach.
 
 ## Gdy coś wygląda źle
 

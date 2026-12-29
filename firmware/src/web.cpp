@@ -1,5 +1,6 @@
 // Panel zarządzania w przeglądarce + API JSON + aktualizacja OTA
 #include "app.h"
+#include <LittleFS.h>
 #include <memory>
 #include <nvs_flash.h>
 void histFormat();
@@ -10,6 +11,7 @@ void histFormat();
 #include "web_thumbs.h"
 static AsyncWebServer server(80);
 static bool restartAt = false; static uint32_t restartMs = 0;
+static uint32_t offAt = 0;
 static void restartSoon() { restartAt = true; restartMs = millis() + 1200; }
 // logowanie: hasło z ustawień; po zalogowaniu ciasteczko "dd" z losowym tokenem (ważne do restartu)
 static String token;
@@ -105,7 +107,7 @@ void webBegin() {
     String k = d["kind"] | "uni.other"; ntForce = true; notifyShow(d["title"] | "TEST", d["text"] | "", k, d["src"] | "", d["important"] | false); r->send(200, "application/json", "{\"ok\":true}"); }, nullptr, onBody);
   server.on("/api/notify/raw", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "text/plain; charset=utf-8", hookRaw); });   // treść ostatniego sygnału
   server.on("/api/notify", HTTP_GET | HTTP_POST, [](AsyncWebServerRequest* r) {
-    uint8_t m[6]; WiFi.macAddress(m); char tk[8]; snprintf(tk, sizeof tk, "%02x%02x%02x", m[3], m[4], m[5]); hookAt = time(nullptr);
+    extern String hookTok(); const String tk = hookTok(); hookAt = time(nullptr);
     if (!r->hasParam("k") || r->getParam("k")->value() != tk) { hookWhy = "key"; hookKey = ""; r->send(403, "application/json", "{\"ok\":false}"); return; }
     JsonDocument d; String b = body(r); deserializeJson(d, b); uniSeNow = true; hookRaw = b.substring(0, 1800);
     String ti = d["title"] | "", tx2 = d["text"] | "", src = d["src"] | "", kind = r->hasParam("e") ? r->getParam("e")->value() : String(d["kind"] | "");   // „&e=mon.new” w adresie = to konkretne powiadomienie
@@ -129,6 +131,14 @@ void webBegin() {
     bool rs = false; String b = body(r); bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
    
     r->send(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}"); if (rs) restartSoon(); }, nullptr, onBody);
+  // kopia urządzenia: klucze (zaszyfrowane), pliki historii, wczytanie wszystkiego naraz
+  server.on("/api/backup/keys", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern String bkSeal(const String&); JsonDocument d; deserializeJson(d, body(r)); String pw = d["pw"] | ""; if (pw.length() < 8) { r->send(400, "application/json", "{\"ok\":false}"); return; } String b = bkSeal(pw); r->send(b.length() ? 200 : 500, "text/plain", b); }, nullptr, onBody);
+  server.on("/api/backup/save", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); histSave(); extern const char* const BK_FILES[]; extern const int BK_N; String o = "["; for (int i = 0; i < BK_N; i++) if (LittleFS.exists(String("/") + BK_FILES[i])) o += String(o.length() > 1 ? "," : "") + "\"" + BK_FILES[i] + "\""; r->send(200, "application/json", o + "]"); });
+  server.on("/api/backup/file", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern const char* bkPath(const String&); const char* p = bkPath(r->hasParam("n") ? r->getParam("n")->value() : String("")); if (!p || !LittleFS.exists(String("/") + p)) { r->send(404); return; } r->send(LittleFS, String("/") + p, "application/octet-stream"); });
+  server.on("/api/backup/file", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(r->_tempObject ? 200 : 400, "application/json", r->_tempObject ? "{\"ok\":true}" : "{\"ok\":false}"); free(r->_tempObject); r->_tempObject = nullptr; }, nullptr,
+    [](AsyncWebServerRequest* r, uint8_t* b, size_t len, size_t at, size_t total) { extern bool bkWrite(const String&, const uint8_t*, size_t, size_t, size_t); if (!authed(r)) return; static uint8_t good; if (!at) good = 1; if (good && !bkWrite(r->hasParam("n") ? r->getParam("n")->value() : String(""), b, len, at, total)) good = 0; if (at + len >= total) r->_tempObject = good ? strdup("1") : nullptr; });
+  server.on("/api/backup/restore", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern int bkRestore(JsonDocument&, bool); JsonDocument d; String b = body(r); if (deserializeJson(d, b)) { r->send(400, "application/json", "{\"ok\":false,\"err\":\"file\"}"); return; } b = "";
+    bool chk = r->hasParam("check"); int e = bkRestore(d, chk); r->send(e ? 400 : 200, "application/json", e == 1 ? "{\"ok\":false,\"err\":\"pw\"}" : e ? "{\"ok\":false,\"err\":\"file\"}" : "{\"ok\":true}"); if (!e && !chk) { devLog(0, "Ustawienia", "Wczytano kopię ustawień"); restartSoon(); } }, nullptr, onBody);
   server.on("/api/preview", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
     previewSet(r->hasParam("id") ? r->getParam("id")->value().c_str() : "", r->hasParam("boot") ? r->getParam("boot")->value().c_str() : "", r->hasParam("theme") ? r->getParam("theme")->value().c_str() : "", r->hasParam("s") ? constrain((int)r->getParam("s")->value().toInt(), 5, 1800) : 30); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/frame", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
@@ -157,6 +167,13 @@ void webBegin() {
   server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 0, 100); r->send(204); });
   server.on("/api/garage/sim", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); garSimStart(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/factory", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); if (String(d["confirm"] | "") != "RESET") { r->send(400); return; } r->send(200, "application/json", "{\"ok\":true}"); factoryReset(); }, nullptr, onBody);
+#ifdef DEV_MODE
+  server.on("/api/dev", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern int devRoom(), devCount(); r->send(200, "application/json", "{\"room\":" + String(devRoom()) + ",\"n\":" + String(devCount()) + "}"); });
+  server.on("/api/dev", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern void devOff(), devOn(int, int); extern int devCount(); int n = r->hasParam("n") ? r->getParam("n")->value().toInt() : 0, d = r->hasParam("dur") ? r->getParam("dur")->value().toInt() : 5; if (n > 0) devOn(n, d); else devOff(); r->send(200, "application/json", "{\"n\":" + String(devCount()) + "}"); });
+  server.on("/api/dev/frame", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool ok = r->_tempObject; free(r->_tempObject); r->_tempObject = nullptr; r->send(ok ? 200 : 507, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); }, nullptr,
+    [](AsyncWebServerRequest* r, uint8_t* b, size_t len, size_t at, size_t total) { extern bool devPut(int, const uint8_t*, size_t, size_t, size_t); if (!authed(r)) return; bool ok = (!at || r->_tempObject) && devPut(r->hasParam("i") ? r->getParam("i")->value().toInt() : -1, b, len, at, total); if (ok && !r->_tempObject) r->_tempObject = strdup("1"); else if (!ok) { free(r->_tempObject); r->_tempObject = nullptr; } });
+#endif
+  server.on("/api/off", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); offAt = millis() + 1200; });
   server.on("/api/restart", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", "{\"ok\":true}"); restartSoon(); });
   server.on("/api/update", HTTP_POST, [](AsyncWebServerRequest* r) {
       if (!authed(r)) { r->send(401); return; } bool ok = !Update.hasError(); r->send(ok ? 200 : 500, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); if (ok) restartSoon(); },
@@ -173,5 +190,10 @@ static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis()
   static uint8_t rep = 0; if (rep < 2 && m > (rep ? 3600000UL : 300000UL)) { rep++; TaskHandle_t h = xTaskGetHandle("async_tcp");   // raport 5 min i godzinę po starcie: ile zostaje naprawdę
     devLog(0, "Pamięć", "Wolne " + String((unsigned)f / 1024) + " KB, najmniej " + String((unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024) + " KB, najw. blok " + String((unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB; zapas stosu: WWW " + String(h ? (unsigned)uxTaskGetStackHighWaterMark(h) : 0) + " B, program " + String((unsigned)uxTaskGetStackHighWaterMark(nullptr)) + " B"); }
   if (f < 30000 && (!said || m - said > 600000UL)) { said = m | 1; devLog(2, "Pamięć", "Zostało " + String((unsigned)f / 1024) + " KB szybkiej pamięci, ekran " + currentId + ", działa " + String(m / 60000) + " min"); } }
+// Bezpieczne wyłączenie: zapis danych, WiFi wyłączone, napis przez 20 s, potem ciemny ekran. Przycisk UP lub DOWN na płytce uruchamia ponownie.
+static void powerDown() { extern void offScreen(); histSave(); devLog(0, "System", "Wyłączono z panelu"); delay(300); server.end(); WiFi.disconnect(true); WiFi.mode(WIFI_OFF); offScreen(); displayFlush(); displaySetBrightness(25); uint32_t t0 = millis(); bool dark = false;
+  for (;;) { delay(30); if (!digitalRead(PIN_BUTTON_UP) || !digitalRead(PIN_BUTTON_DOWN)) { delay(300); ESP.restart(); } if (!dark && millis() - t0 > 20000) { dark = true; memset(fb, 0, W * H * 3); displayFlush(); displaySetBrightness(0); statusLed(0, 0, 0); } } }
 void webLoop() { memWatch(); if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
+  if (offAt && millis() > offAt) powerDown();
+  if (noSave) { static uint32_t t0 = 0; if (!t0) t0 = millis(); if (millis() - t0 > 600000UL) ESP.restart(); }   // przerwane wczytywanie kopii: nie zostawiaj urządzenia bez zapisu
   if (restartAt && millis() > restartMs) { histSave(); ESP.restart(); } }

@@ -119,9 +119,6 @@ static void cWord() { static const char* NOM[] = {"DWUNASTA","PIERWSZA","DRUGA",
   if (R == 0 || R == 60) l2 = NOM[R == 60 ? nx : h]; else if (R < 30) { l1 = (R == 15 ? String("KWADRANS") : String(R)) + " PO"; l2 = GEN[h]; }
   else if (R == 30) { l1 = "WPÓŁ DO"; l2 = GEN[nx]; } else { l1 = "ZA " + (R == 45 ? String("KWADRANS") : String(60 - R)); l2 = NOM[nx]; }
   if (!l1.length()) { textC(l2, W / 2, 22, fitK(l2, 2, W - 4), WARM); return; } textC(l1, W / 2, 10, fitK(l1, 2, W - 4), WARM); textC(l2, W / 2, 34, fitK(l2, 2, W - 4), WARM); }
-static void cFlip() { if (W > 128) { cFlipW(); return; } String d = pad2(now.tm_hour) + pad2(now.tm_min); int cw = one() ? 13 : W > 128 ? 32 : 24, gap = one() ? 2 : W > 128 ? 6 : 4, mid = one() ? 4 : 10, tot = 4 * cw + 3 * gap + mid, x0 = W / 2 - tot / 2;
-  for (int i = 0; i < 4; i++) { int x = x0 + i * (cw + gap) + (i > 1 ? mid : 0); rect(x, 14, cw, 32, RGB{38,38,44}); rect(x, 29, cw, 1, BLK); textC(String(d[i]), x + cw / 2, one() ? 25 : 20, one() ? 1 : 3, WHT); }
-  if (!one()) text3C(DN(now.tm_wday), W / 2, 52, GRY); }
 static void cDayBar() { if (W > 128) { cDayW(); return; } int mins = now.tm_hour * 60 + now.tm_min; float p = mins / 1440.0f; textC(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 6, one() ? 1 : 2, WHT); int y = one() ? 26 : 34, w = W - 8;
   for (int h = 0; h < 24; h++) { int x = 4 + w * h / 24; RGB c = h < 6 || h >= 22 ? RGB{40,40,80} : h < 9 ? RGB{200,120,40} : h < 17 ? RGB{220,180,40} : RGB{200,90,40}; rect(x, y, (w + 23) / 24 - 1, 6, mixc(c, BLK, h * 60 > mins ? 0.7f : 0)); }
   rect(4 + (int)(w * p), y - 3, 1, 12, WHT); text3C(String((int)roundf(p * 100)) + T("% DNIA","% OF DAY"), W / 2, y + 12, GRY); }

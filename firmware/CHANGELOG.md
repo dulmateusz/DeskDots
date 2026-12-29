@@ -1,5 +1,17 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1735.001
+- Kopia ustawień od nowa: jeden plik z ustawieniami, kontami, hasłem panelu i historią. Klucze szyfruje samo urządzenie Twoim hasłem. Wczytanie przywraca wszystko naraz i uruchamia DeskDots ponownie.
+- Menu: „Czujniki” i „Integracje” to dwie osobne pozycje.
+- Panel na telefonie: większe logo, sam dzwonek, przyciski po kolei, czas pętli obok „Uśpij”, podgląd można schować bez chowania przycisków, czytelniejszy dziennik i historia czujników.
+- Jeden pasek „Miniatury / Lista” w Ekranach i Powiadomieniach; układanie kolejności także dla powiadomień.
+- Przejścia, ekran startowy, ekran aktualizacji i ekrany uruchomienia zwinięte, z widocznym wyborem.
+- „Wyłącz”: zapisuje dane i gasi wyświetlacz przed odłączeniem zasilania.
+- Pogoda: dokładne miejsce z mapy. Historia lotów pokazuje cały tydzień. Nazwy adresów zostają tak, jak je wpiszesz.
+- Tryb deweloperski: podgląd 15 stylów na prawdziwym wyświetlaczu bez zapisywania ich w urządzeniu.
+- „Podsumowanie dnia”: wiersz „Pozostałe”, żeby linie sumowały się do liczby samolotów; wszystkie kody Wizz Air liczone razem.
+- Usunięty zegar „Klapki”.
+
 ## 26.002912.1634.001
 - „Tylko wybrane strefy” i „Zegar świata”: miasta w wierszach na całą szerokość zamiast kolumn, z różnicą czasu, porą dnia i informacją „jutro” lub „wczoraj”.
 

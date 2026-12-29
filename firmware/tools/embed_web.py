@@ -1,10 +1,13 @@
 # DeskDots: pakuje web/index.html (gzip) do src/web_index.h, zeby panel WWW byl w jednym pliku firmware.
-import gzip, os
+import gzip, os, re
 Import("env")
 root = env.subst("$PROJECT_DIR")
 src = os.path.join(root, "web", "index.html")
 dst = os.path.join(root, "src", "web_index.h")
-data = gzip.compress(open(src, "rb").read(), 9)
+web = open(src, "rb").read()
+if not re.search(rb"^#define DEV_MODE", open(os.path.join(root, "src", "app.h"), "rb").read(), re.M):   # bez trybu deweloperskiego jego część panelu nie wchodzi do oprogramowania
+    web = re.sub(rb"/\*<dev>\*/.*?/\*</dev>\*/", b"", web, flags=re.S)
+data = gzip.compress(web, 9)
 with open(dst, "w") as f:
     f.write("// wygenerowane automatycznie z web/index.html\n#pragma once\n#include <Arduino.h>\n")
     f.write("const size_t WEB_INDEX_GZ_LEN = %d;\nconst uint8_t WEB_INDEX_GZ[] PROGMEM = {" % len(data))

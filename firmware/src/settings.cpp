@@ -8,7 +8,7 @@ static Preferences pr;
 uint32_t cfgRev = 1;
 String ntCfgStr = "{}";   // harmonogram powiadomień z panelu (osobno w NVS „ntc”, nie mieści się w extra)
 // ekrany usunięte w wydaniu 26.002912: zamiana na następców (działa też dla starej kopii ustawień)
-static void migOn(String& on) { static const char* M[][2] = {{"x_sky","x_wx"},{"x_family","x_main"},{"x_unifi","x_net"},{"f_rates","f_eco"},{"f_infl","f_eco"},{"f_port","f_world"},{"c_ring","c_fill"},{"o_xmas","o_fest"},{"o_easter","o_fest"},{"o_ny","o_fest"},{"s_sig","s_rssi"},{"s_chip","s_heap"},{"s_ver","s_updchk"},{"s_dns","s_net"},{"s_qr","s_ip"},{"sp_eq","sp_wave"},{"c_seg","c_big"},{"c_bin","c_rule"},{"c_dots","c_grid"},{"d_hol","o_fest"},{"d_quote","d_word"},{"u_net","u_src"},{"u_aps","u_src"},{"u_apb","u_src"},{"u_devs","u_hw"},{"u_caml","u_hub"},{"u_cams","u_hub"},{"u_nvr","u_hub"},{"u_who","u_src"},{"u_new","u_rec"},{"u_apb","u_aps"},{"u_devs","u_gear"},{"u_caml","u_nvr"},{"u_cams","u_nvr"}};
+static void migOn(String& on) { static const char* M[][2] = {{"x_sky","x_wx"},{"x_family","x_main"},{"x_unifi","x_net"},{"f_rates","f_eco"},{"f_infl","f_eco"},{"f_port","f_world"},{"c_ring","c_fill"},{"o_xmas","o_fest"},{"o_easter","o_fest"},{"o_ny","o_fest"},{"s_sig","s_rssi"},{"s_chip","s_heap"},{"s_ver","s_updchk"},{"s_dns","s_net"},{"s_qr","s_ip"},{"sp_eq","sp_wave"},{"c_seg","c_big"},{"c_flip","c_big"},{"c_bin","c_rule"},{"c_dots","c_grid"},{"d_hol","o_fest"},{"d_quote","d_word"},{"u_net","u_src"},{"u_aps","u_src"},{"u_apb","u_src"},{"u_devs","u_hw"},{"u_caml","u_hub"},{"u_cams","u_hub"},{"u_nvr","u_hub"},{"u_who","u_src"},{"u_new","u_rec"},{"u_apb","u_aps"},{"u_devs","u_gear"},{"u_caml","u_nvr"},{"u_cams","u_nvr"}};
   on = "," + on + ","; for (auto& m : M) { String a = String(",") + m[0] + ","; if (on.indexOf(a) >= 0) on.replace(a, on.indexOf(String(",") + m[1] + ",") >= 0 ? String(",") : String(",") + m[1] + ","); } on = on.substring(1, max(1, (int)on.length() - 1)); }
 void loadSettings() {
   { Preferences p2; p2.begin("ntc", true); ntCfgStr = p2.getString("c", "{}"); p2.end(); }
@@ -119,7 +119,8 @@ String settingsJson(bool withSecrets) {
   d["ntpEvery"] = cfg.ntpEvery; d["tOff"] = cfg.tOff; d["hasPin"] = cfg.pin.length() > 0;
   d["hasUniKey"] = d["uniKey"].is<const char*>() && String((const char*)d["uniKey"]).length() > 0; d.remove("uniKey");   // klucz UniFi nie wraca do przeglądarki
   for (const char* k : {"steamKey","twSec"}) { String h = String("has") + k; d[h] = d[k].is<const char*>() && strlen(d[k] | "") > 0; d.remove(k); }   // klucze Steam i Twitch też nie
-  { uint8_t m[6]; WiFi.macAddress(m); char b[8]; snprintf(b, sizeof b, "%02x%02x%02x", m[3], m[4], m[5]); d["uniTok"] = b; }
+  { extern String hookTok(); d["uniTok"] = hookTok(); }
+  { extern int bkKeys(); d["bkKeys"] = bkKeys(); }   // ile kluczy ma kopia (bez samych kluczy)
   if (withSecrets) d["pass"] = cfg.pass;
   String s; serializeJson(d, s); return s;
 }
@@ -182,7 +183,7 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["fiKey"].is<const char*>() && strlen(d["fiKey"] | "")) { Preferences p2; p2.begin("pl", false); p2.putString("k", d["fiKey"].as<const char*>()); p2.end(); }   // klucz FlyItalyADSB – nigdy nie wraca do przeglądarki
   // klucze, których firmware jeszcze nie obsługuje osobno, zapisujemy w "extra", żeby panel je zachował
   { JsonDocument known; deserializeJson(known, settingsJson(false)); JsonDocument x; deserializeJson(x, cfg.extra); if (!x.is<JsonObject>()) x.to<JsonObject>();
-    static const char* skip[] = {"pass","newPin","ssid","pin","extra","trashDates","ttKey","ytKey","fiKey","ntCfg"}; for (const char* k : {"haToken","haUrl","haEnt","haHeat","haLights","haDoors","haAlarm","haVac","haPv","haPow","haTt","haIg","haX","haLi"}) x.remove(k);   // pozostałości po Home Assistant
+    static const char* skip[] = {"bkKeys","uniTok","hasPin","hasTt","hasYt","hasFi","hasUniKey","hassteamKey","hastwSec","pass","newPin","ssid","pin","extra","trashDates","ttKey","ytKey","fiKey","ntCfg"}; for (const char* k : {"haToken","haUrl","haEnt","haHeat","haLights","haDoors","haAlarm","haVac","haPv","haPow","haTt","haIg","haX","haLi"}) x.remove(k);   // pozostałości po Home Assistant
     x.remove("ntCfg"); x.remove("trashDates"); x.remove("ttKey"); x.remove("ytKey"); x.remove("fiKey");
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }

@@ -11,7 +11,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 ## Co potrafi
 
-**Ekrany** (255 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
+**Ekrany** (254 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
 - **Dashboard:** 8 gotowych plansz i 4 własne, układane z kafelków.
 - **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe i czas wybranego miasta, data, numer tygodnia, dzień roku, pora roku, imieniny.
 - **Pogoda** (Open-Meteo, a gdy nie odpowiada – MET Norway, CC BY 4.0; bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
@@ -74,7 +74,8 @@ Panel jest wbudowany w firmware i działa pod adresem urządzenia, na komputerze
 - **Kolejność ekranów** – kolejność, godziny, powielanie,
 - **Ustawienia ekranów** – miejsca, waluty, adresy i inne źródła danych,
 - **Powiadomienia** i **Ustawienia powiadomień**,
-- **Czujniki i integracje**,
+- **Czujniki** i **Integracje** (osobno),
+- **Kopia ustawień**: jeden plik z ustawieniami, kontami (zaszyfrowane hasłem) i historią, do przeniesienia na drugą płytkę,
 - **Ustawienia** – wyświetlacz, WiFi, test, aktualizacja, system.
 
 Panel można chronić hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.

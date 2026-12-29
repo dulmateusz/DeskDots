@@ -46,7 +46,14 @@ static void applyBrightness() {
   briOut = b;
 }
 void setup() {
-  Serial.begin(115200); Serial.setTxTimeoutMs(0); wdtRelax(); String crumb = crumbText();
+  Serial.begin(115200); 
+#ifndef BK_TEST
+  Serial.setTxTimeoutMs(0);
+#endif
+#ifdef BK_TEST
+  Serial.println("T0"); memBegin(); Serial.println("T1"); loadSettings(); { extern void bkTest(); bkTest(); }
+#endif
+  wdtRelax(); String crumb = crumbText();
   mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
   statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
   loadSettings(); trashLoad();
