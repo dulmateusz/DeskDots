@@ -1,4 +1,5 @@
 // DeskDots by mowmimejt – Adafruit Matrix Portal S3 + 1..3 panele HUB75 64x64 P2.5
+#include <Preferences.h>
 #include "app.h"
 #include <mbedtls/platform.h>
 // bufory TLS (2 × 16 KB na połączenie) w PSRAM – w pamięci wewnętrznej brakowało na nie miejsca obok obrazu i WiFi
@@ -54,6 +55,10 @@ void setup() {
   sensorsBegin(); memLog("po czujnikach");
   { esp_reset_reason_t r = esp_reset_reason(); const char* rs = r == ESP_RST_POWERON ? "włączenie zasilania" : r == ESP_RST_SW ? "restart z panelu / po aktualizacji" : r == ESP_RST_PANIC ? "błąd programu (crash)" : r == ESP_RST_BROWNOUT ? "za niskie napięcie zasilania" : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? "zawieszenie (watchdog)" : "inny powód";
     devLog(r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 2 : 0, "System", String("Start: ") + rs + (crumb.length() && r != ESP_RST_SW && r != ESP_RST_POWERON ? " " + crumb : String(""))); }
+  {   // historia startów w pamięci stałej: „P.S.X” – litera = powód, kropka = działało co najmniej minutę; bez kropki = start szybko się powtórzył
+    Preferences p; p.begin("boots", false); String b = p.getString("b", ""); esp_reset_reason_t r = esp_reset_reason(); int q = 0; for (int i = b.length() - 1; i >= 0 && b[i] != '.'; i--) q++;
+    if (q && b.length()) devLog(q > 1 ? 2 : 1, "System", String("Poprzedni start trwał krócej niż minutę (") + q + (q == 1 ? " raz" : " razy") + " z rzędu, powody: " + b.substring(b.length() - q) + "; W zasilanie, R restart, B błąd, N za niskie napięcie, Z zawieszenie)");
+    b += r == ESP_RST_POWERON ? 'W' : r == ESP_RST_SW ? 'R' : r == ESP_RST_PANIC ? 'B' : r == ESP_RST_BROWNOUT ? 'N' : r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT ? 'Z' : 'I'; if (b.length() > 24) b = b.substring(b.length() - 24); p.putString("b", b); p.end(); }
   netBegin(); memLog("po WiFi");
   webBegin(); memLog("po panelu WWW");
   inputBegin();
@@ -68,6 +73,7 @@ void loop() {
   netLoop(); webLoop(); inputLoop(); if (!introOn) { static uint32_t nw = 0; dayLoop();
     if (!netBusy() || millis() - nw > 20000UL) { nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
     sensorsLoop(); trashLoop(); uniLoop(); alertsLoop(); calLoop(); histLoop(); spotLoop(); pingLoop(); }
+  { static bool ok1 = false; if (!ok1 && millis() > 60000) { ok1 = true; Preferences p; p.begin("boots", false); p.putString("b", p.getString("b", "") + "."); p.end(); } }
   bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); applyBrightness(); screensLoop(); displayFlush(); crumbFrame(); } perf(fr);
   delay(1);
 }

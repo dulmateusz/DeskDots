@@ -11,7 +11,7 @@ static void scrollText(const String& s, int x0, int x1, int y, int k, RGB c) {  
 static void uGuestW(const String& ss, const String& pw);
 static void uGuest() { String ss = X()["guestSsid"] | "", pw = X()["guestPass"] | ""; if (!ss.length()) { eF = true; info(T("WIFI DLA GOŚCI","GUEST WIFI"), GRY, icWifi, "--", GRY, T("WPISZ SIEĆ W PANELU","SET IT IN THE PANEL"), WHT, T("USTAWIENIA EKRANÓW → UNIFI","SCREEN SETTINGS → UNIFI"), GRY); return; }
   if (W > 128) { uGuestW(ss, pw); return; }
-  String url = "WIFI:T:" + String(pw.length() ? "WPA" : "nopass") + ";S:" + ss + ";" + (pw.length() ? "P:" + pw + ";" : "") + ";"; qrDraw(url, one() ? 8 : 7, one() ? 6 : 7, 2); if (one()) return;
+  String url = "WIFI:T:" + String(pw.length() ? "WPA" : "nopass") + ";S:" + ss + ";" + (pw.length() ? "P:" + pw + ";" : "") + ";"; int qz = max(0, (64 - qrSize(url) * 2) / 2); qrDraw(url, qz, qz, 2); if (one()) return;
   int c = RF(), w = rwF(), x0 = c - w / 2, x1 = c + w / 2; String su = ss, pu = pw; su.toUpperCase();
   textC(T("WIFI DLA GOŚCI","GUEST WIFI"), c, 4, cfg.panels == 3 ? 2 : 1, AMB); scrollText(su, x0, x1, cfg.panels == 3 ? 24 : 18, 1, WHT);
   if (pw.length()) { String p = String(T("HASŁO ","PASSWORD ")) + pu; if (tw3(p) <= w) text3C(p, c, cfg.panels == 3 ? 37 : 31, GRY); else scrollText(pu, x0, x1, cfg.panels == 3 ? 36 : 30, 1, GRY); }

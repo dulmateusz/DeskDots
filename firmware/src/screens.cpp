@@ -82,6 +82,7 @@ static void tree(int cx, int b, int h) {
   for (int i = 0; i < h / 3; i++) { int j = 3 + (i * 7) % (h - 4), w = lroundf((j % third) * 0.8f + j * 0.28f), x = cx - w + (i * 5) % (2 * w + 1);
     int k = (t / 400 + i) % 3; px(x, b - h + j, k == 0 ? RED : (i % 2 ? YEL : CY)); }
 }
+static int qrSize(const String& txt) { for (uint8_t v = 2; v <= 4; v++) { QRCode q; uint8_t buf[200]; if (qrcode_initText(&q, buf, v, ECC_LOW, txt.c_str()) == 0) return q.size; } return 33; }   // bok kodu w modułach – do wyśrodkowania
 static void qrDraw(const String& txt, int x, int y, int sc) {
   for (uint8_t v = 2; v <= 4; v++) {
     QRCode q; uint8_t buf[200];
@@ -300,10 +301,11 @@ static void sConn() {
 }
 static void logoDots(int cx, int cy, int r, int n);
 char previewBoot[12] = "", previewTheme[12] = "";   // wybór z panelu jeszcze przed zapisaniem
+extern bool introOn;
 static void sBoot() {
   static uint32_t t0 = 0, last = 0; static String was; uint32_t m = millis(); String st = previewId == "s_boot" && previewBoot[0] ? String(previewBoot) : String((const char*)(X()["boot"] | "dots"));
-  if (!last || m - last > 500 || st != was) { t0 = m; was = st; } last = m;   // animacja od zera przy każdym pokazaniu i po zmianie wyglądu
-  float ph = min(1.0f, ((m - t0) % 3400) / 2700.0f); String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12, y1 = y + 7 * k; const RGB L{245,245,245};
+  if (introOn) { if (!last) t0 = m; was = st; } else if (!last || m - last > 500 || st != was) { t0 = m; was = st; } last = m;   // animacja od zera przy każdym pokazaniu i po zmianie wyglądu
+  float ph = min(1.0f, (introOn ? m - t0 : (m - t0) % 3400) / 2700.0f); String s = "DESKDOTS"; int k = fitK(s, one() ? 1 : 3, W - 6), x = (W - tw(s, k)) / 2, y = one() ? 18 : 12, y1 = y + 7 * k; const RGB L{245,245,245};
   if (st == "logo") { int n = min(6, (int)(ph * 9)); if (one()) { logoDots(32, y + lroundf(7 * k / 2.0f), 3, n); textC(s, 32, y + 16, 1, L); } else { int kk = fitK(s, 3, W - 48), tot = 40 + tw(s, kk), x0 = (W - tot) / 2; logoDots(x0 + 17, y + lroundf(7 * kk / 2.0f), 4, n); text(s, x0 + 40, y, kk, L); } }
   else if (st == "fade") { uint8_t v = lroundf(40 + 205 * min(1.0f, ph * 1.6f)); text(s, x, y, k, RGB{v,v,v}); }
   else { text(s, x, y, k, L); int sx = (int)(ph * (W + 20)) - 10;
@@ -475,11 +477,17 @@ static void ntIcon(const String& k, int cx, int cy, RGB c, bool big) {
 static int wrap2(const String& s, int cx, int y, int k, RGB c, int w) { if (tw(s, k) <= w || s.indexOf(' ') < 0) { textC(s, cx, y, k, c); return 7 * k; } int best = -1, bw = 9999; for (int i = s.indexOf(' '); i >= 0; i = s.indexOf(' ', i + 1)) { int q = max(tw(s.substring(0, i), k), tw(s.substring(i + 1), k)); if (q < bw) { bw = q; best = i; } }
   if (bw > w && k > 1) return wrap2(s, cx, y, k - 1, c, w); textC(s.substring(0, best), cx, y, k, c); textC(s.substring(best + 1), cx, y + 7 * k + 1, k, c); return 14 * k + 1; }
 static void nsDraw(int i, bool imp); static int nsIdx(const String& key); static int nmIdx(const String& key); static void nmDraw(int i, bool imp); static void nsLoop(); static void syDraw(int i, const String& tt, const String& x, bool imp); static int syIdx(const String& key); static void syLoop();
+static int iconBig(IconFn icon, int cy, int maxW, int maxH, int cxv = -1); static void ntIcon(const String& key, int cx, int cy, RGB c, bool big);
 static void nAlert() {
   String key = ntKey(nCur.kind); { int ns = nsIdx(key); if (ns >= 0) { nsDraw(ns, nCur.imp); return; } int nm = nmIdx(key); if (nm >= 0) { nmDraw(nm, nCur.imp); return; } int sq = syIdx(key); if (sq >= 0) { syDraw(sq, nCur.title, nCur.text, nCur.imp); return; } } RGB c = nCur.kind == "wxw.rain" ? CY : ntCol(key); bool on = (t / 500) % 2 == 0;
   if ((X()["uniBlink"] | true) && nCur.imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
   RGB ic = nCur.imp && !on ? mixc(c, BLK, .5f) : c; String src = nCur.src.length() ? nCur.src : String("DESKDOTS"), tm = pad2(now.tm_hour) + ":" + pad2(now.tm_min);
   if (one()) { ntIcon(key, 32, key == "bell" ? 16 : 13, ic, false); int h = wrap2(nCur.title, 32, 28, 1, c, 62); int y = min(48, 31 + h); if (tw(nCur.text, 1) <= 62) textC(nCur.text, 32, y, 1, WHT); else text3C(nCur.text, 32, y + 1, WHT); text3C(tm, 32, 58, GRY); return; }
+  if (W > 128) {   // ten sam układ co powiadomienia z czujników: tło w kolorze zdarzenia, duża ikona, treść od lewej, na dole pasek czasu
+    for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); static String nk; static RGB nc; nk = key; nc = ic; iconBig([](int x, int y) { ntIcon(nk, x, y, nc, true); }, 32 + lroundf(sinf(t / 500.0f)), 56, 56, 31);
+    int x0 = 62, w = W - x0 - 5; String a = nCur.title, b = ""; int k = 2; if (tw(a, 2) > w) { int bs = -1, bw = 9999; for (int i = 1; i < (int)a.length() - 1; i++) if (a[i] == ' ') { int m = max(tw(a.substring(0, i), 2), tw(a.substring(i + 1), 2)); if (m < bw) { bw = m; bs = i; } } if (bs > 0 && bw <= w) { b = a.substring(bs + 1); a = a.substring(0, bs); } else k = 1; }
+    int y = b.length() ? 2 : k == 2 ? 9 : 12; if (k == 2) text(a, x0, y, 2, c); else textL(a, w, x0, y, c); if (b.length()) { y += 15; text(b, x0, y, 2, c); } y += 7 * k + (b.length() ? 7 : 8); textL(nCur.text, w, x0, y, WHT);
+    uint32_t tot = constrain((int)(X()["uniDur"] | 10), 3, 120) * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
   ntIcon(key, 32, 30, ic, true); int cc = RF(), w = rwF(), h; if (W > 128 && tw(nCur.title, 3) <= w) { textC(nCur.title, cc, 4, 3, c); h = 21; } else if (tw(nCur.title, 2) <= w) { textC(nCur.title, cc, 5, 2, c); h = 14; } else h = wrap2(nCur.title, cc, 3, W > 128 ? 2 : 1, c, w);
   int y = min(46, max(30, h + 10)); if (tw(nCur.text, 1) <= w) textC(nCur.text, cc, y, 1, WHT); else text3C(nCur.text, cc, y + 1, WHT); text3C(W > 128 ? src + " · " + tm : tm, cc, 56, GRY);
 }

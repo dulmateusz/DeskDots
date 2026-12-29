@@ -48,7 +48,7 @@ static String normRaw(const String& s) { String o; o.reserve(s.length()); for (s
     static const char LX[] = "AAAAAACCCCCCCCDDDDEEEEEEEEEEGGGGGGGGHHHHIIIIIIIIIIIIJJKKKLLLLLLLLLLNNNNNNNNNOOOOOOOORRRRRRSSSSSSSSTTTTTTUUUUUUUUUUUUWWYYYZZZZZZS";
     char c = cp >= 0xC0 && cp < 0x100 ? L1[cp - 0xC0] : cp >= 0x100 && cp < 0x180 ? LX[cp - 0x100] : ' '; for (int k = 0; k < 9; k++) if (PLCP[k] == cp || PLLO[k] == cp) c = (char)(2 + k); o += c; }
   else if (ch == 0xE2 && i + 2 < s.length()) { uint16_t cp = ((ch & 0x0F) << 12) | (((uint8_t)s[i + 1] & 0x3F) << 6) | ((uint8_t)s[i + 2] & 0x3F); i += 2;   // strzałki i serce – najbliższy znak
-    o += cp == 0x2191 || cp == 0x2197 ? '+' : cp == 0x2193 || cp == 0x2198 ? '-' : cp == 0x2192 ? '>' : cp == 0x2190 ? '<' : ' '; }
+    o += cp == 0x2191 || cp == 0x2197 ? '+' : cp == 0x2193 || cp == 0x2198 ? '-' : cp == 0x2013 || cp == 0x2014 || cp == 0x2212 ? '-' : cp == 0x2018 || cp == 0x2019 ? '\'' : cp == 0x2192 ? '>' : cp == 0x2190 ? '<' : ' '; }
   else o += (char)ch; } return o; }
 static const uint8_t* glyph5(char ch) {
   if (ch >= '0' && ch <= '9') return F5[ch - '0']; if (ch >= 'A' && ch <= 'Z') return F5[10 + ch - 'A'];

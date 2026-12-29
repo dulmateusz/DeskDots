@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1319.001
+- Powiadomienia z UniFi i systemu w stylu powiadomień z czujników: tło w kolorze zdarzenia, duża ikona, pasek pozostałego czasu.
+- Ekran startowy: pasek ładowania biegnie raz, od początku do końca. Dziennik zapisuje, gdy urządzenie uruchamia się kilka razy z rzędu, i podaje powody.
+- Telefon: szybkie ustawienia na Start, niższy podgląd u góry, zakładki w jednym rzędzie, przełączniki obok nazw, aktywna pozycja menu zawsze widoczna.
+- Przy włączonej jasności auto suwak jasności jest wszędzie tylko do odczytu.
+- Ustawienia powiadomień: przycisk „Domyślna” przy każdym suwaku.
+- UniFi: długie nazwy urządzeń i punktów dostępu przewijają się, „Zużycie internetu dziś” pokazuje sumę dnia, kod QR gości na środku.
+
 ## 26.002912.1257.001
 - Tapety: wszystkie 16 w barwach logo i zawsze z logo albo napisem DESKDOTS. 10 nowych w miejsce Ognia, Plazmy, Zorzy, Korektora, Gwiazd, Lampy lawy, Gry w życie, Deszczu kodu, Śniegu i Nocnego nieba.
 - Dojazd: auto stoi pod domem, „MIN” nie nachodzi na ikonę celu.
