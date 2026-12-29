@@ -412,7 +412,7 @@ static void hDesk() {
 }
 // ---------- POWIADOMIENIA: jednorazowe, na czas z ustawień, ważne przed zwykłymi ----------
 // rodzaj "grupa.id" jak w panelu (sens.co2, access.door, protect.ring, net.wan, sys.upd…)
-struct Ntf { String title, text, kind, src; bool imp; bool ex = false; };
+struct Ntf { String title, text, kind, src; bool imp; bool ex = false; char cls = 'n'; uint32_t at = 0; String dev; };   // cls: q szybkie, n zwykłe, i ważne; dev = urządzenie, które wysłało sygnał
 #define nQ (*nQ_p)
 static Ntf PSVAR(Ntf, [4], nQ); static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,sys.wifioff,sys.sensor,";
@@ -420,20 +420,34 @@ static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.d
   { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; if (l.indexOf("," + k + ",") >= 0) return true;
   return uniTitle(k).length() && l.indexOf("," + k.substring(0, k.indexOf('.')) + ".") < 0 && (l.indexOf(",net.") >= 0 || l.indexOf(",protect.") >= 0 || l.indexOf(",access.") >= 0); }   // lista zapisana przed zmianą grup: nowe są włączone
 static bool nightNow() { return nightActive(); }
-static int ntSec() { int v = X()["uniDur"] | 0; return constrain(v ? v : (int)cfg.dur, 3, 120); }   // 0 = tyle, ile zwykły ekran
-static void ntStart(const Ntf& n) { nCur = n; int sec = ntSec(); nUntil = millis() + sec * 1000UL; }
+static const char* NT_QUICK = ",mon.new,mon.con,mon.dis,mon.mcon,mon.mdis,mon.roam,sysn.vcon,sysn.vdis,pcam.ai,pcam.person,pcam.car,pcam.pkg,pcam.animal,pcam.sound,pcam.motion,pcam.din,pdoor.open,pdoor.close,pdoor.scan,psen.btn,psen.relay,psite.geo,psite.arm,psite.disarm,";   // ta sama lista w panelu: NTQ
+static char ntOwn(const String& k) { JsonVariant v = X()["ntCls"]; String b = k == "inet.back" ? "inet.down" : k == "sysn.back" ? "sysn.off" : k; const char* c = v[b] | ""; return k != b ? 0 : *c == 'q' || *c == 'n' || *c == 'i' ? *c : 0; }   // rodzaj wybrany w panelu (powrót internetu i sprzętu jest zawsze zwykły)
+// pary „stan i jego odwrotność”: nowy stan tego samego urządzenia od razu zastępuje poprzedni
+static const char* ntPair(const String& k) { static const char* P[][5] = {{"pdoor.open","pdoor.close","pdoor.openl","pdoor.closel"},{"inet.down","inet.back"},{"sysn.off","sysn.back"},{"mon.con","mon.dis","mon.new","mon.roam"},{"mon.mcon","mon.mdis"},{"sysn.vcon","sysn.vdis"},{"psite.arm","psite.disarm"}}; for (auto& p : P) for (const char* q : p) if (q && k == q) return p[0]; return nullptr; }
+static bool ntSame(const Ntf& a, const Ntf& b) { const char *p = ntPair(a.kind), *q = ntPair(b.kind); return p && p == q && (a.dev == b.dev && a.dev.length() || (!a.dev.length() || !b.dev.length()) && strncmp(p, "mon.", 4) && strcmp(p, "sysn.off")); }   // bez nazwy urządzenia łączymy tylko to, co w domu jest jedno
+String ntDev;   // urządzenie z ostatniego sygnału (ustawia web.cpp przed notifyShow)
+static int ntSec(char c) { int v = c == 'q' ? (int)(X()["ntQ"] | 3) : c == 'i' ? (int)(X()["ntI"] | 15) : (int)(X()["uniDur"] | 0); return constrain(v ? v : (int)cfg.dur, c == 'q' ? 1 : 3, 120); }   // zwykłe: 0 = tyle, ile ekran
+static void ntStart(const Ntf& n) { nCur = n; nUntil = millis() + ntSec(n.cls) * 1000UL; }
+static void ntDrop(int i) { for (nQn--; i < nQn; i++) nQ[i] = nQ[i + 1]; }
+String ntName() { return millis() < nUntil ? nCur.title : String(""); }
 bool ntForce = false;   // „Pokaż” w panelu – także gdy rodzaj jest wyłączony albo trwa cisza
 const char* ntWhy = "";   // dlaczego ostatnie powiadomienie nie zostało pokazane
 void notifyShow(const String& title, const String& text, const String& kind0, const String& src, bool imp) {
   String kind = kind0.length() ? kind0 : "uni.other";
-  bool force = ntForce; ntForce = false; ntWhy = ""; if (!force && !ntEnabled(kind)) { ntWhy = "off"; return; }
+  bool force = ntForce; ntForce = false; ntWhy = ""; String dev = ntDev; ntDev = ""; if (!force && !ntEnabled(kind)) { ntWhy = "off"; return; }
   bool important = force || imp || String(IMPORTANT).indexOf("," + kind + ",") >= 0 || uniImp(kind);
+  char own = ntOwn(kind); if (own && !force) important = own == 'i' || imp;
+  Ntf n{title, text, kind, src, important}; n.title.toUpperCase(); n.text.toUpperCase(); n.src.toUpperCase(); n.ex = force; n.dev = dev; n.at = millis();
+  n.cls = own ? own : kind == "sens.co2" ? 'n' : String(NT_QUICK).indexOf("," + kind + ",") >= 0 ? 'q' : imp || uniImp(kind) || String(IMPORTANT).indexOf("," + kind + ",") >= 0 ? 'i' : 'n';
+  bool live = millis() < nUntil, swap = !force && live && ntSame(n, nCur);
+  if (!force) for (int i = nQn - 1; i >= 0; i--) if (ntSame(n, nQ[i])) ntDrop(i);   // czekający stary stan jest już nieaktualny
   JsonVariant mu = X()["ntMute"];                                                          // przycisk w panelu: true = wyciszone, false = włączone (też w nocy), brak = automatycznie
   if (!important && mu.is<bool>() && mu.as<bool>()) { ntWhy = "mute"; return; }
   if (!important && !mu.is<bool>() && (X()["uniQuiet"] | true) && nightNow()) { ntWhy = "night"; return; }                      // cisza w nocy: tylko ważne
-  Ntf n{title, text, kind, src, important}; n.title.toUpperCase(); n.text.toUpperCase(); n.src.toUpperCase(); n.ex = force;
+  if (swap) { if (n.kind != nCur.kind || n.text != nCur.text) ntStart(n); return; }           // ten sam sygnał drugi raz nie przedłuża komunikatu
   if (force) { nQn = 0; previewId = ""; }                                                  // podgląd z panelu – od razu
   if (force || millis() >= nUntil || (important && !nCur.imp)) { ntStart(n); return; }            // ważne przerywa zwykłe
+  if (nQn == 4) for (int i = 0; i < nQn; i++) if (nQ[i].cls == 'q') { ntDrop(i); break; }
   if (nQn < 4) nQ[nQn++] = n;
 }
 void notifyShow(const String& title, const String& text) { notifyShow(title, text, "", "", false); }
@@ -492,7 +506,8 @@ static void nAlert() {
     for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); static String nk; static RGB nc; nk = key; nc = ic; iconBig([](int x, int y) { ntIcon(nk, x, y, nc, true); }, 32 + lroundf(sinf(t / 500.0f)), 56, 56, 31);
     int x0 = 62, w = W - x0 - 5; String a = nCur.title, b = ""; int k = 2; if (tw(a, 2) > w) { int bs = -1, bw = 9999; for (int i = 1; i < (int)a.length() - 1; i++) if (a[i] == ' ') { int m = max(tw(a.substring(0, i), 2), tw(a.substring(i + 1), 2)); if (m < bw) { bw = m; bs = i; } } if (bs > 0 && bw <= w) { b = a.substring(bs + 1); a = a.substring(0, bs); } else k = 1; }
     int y = b.length() ? 2 : k == 2 ? 9 : 12; if (k == 2) text(a, x0, y, 2, c); else textL(a, w, x0, y, c); if (b.length()) { y += 15; text(b, x0, y, 2, c); } y += 7 * k + (b.length() ? 7 : 8); textL(nCur.text, w, x0, y, WHT);
-    uint32_t tot = ntSec() * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
+    if (nCur.cls == 'q') { text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }   // szybkie: bez paska czasu
+    uint32_t tot = ntSec(nCur.cls) * 1000UL, lf = nUntil > millis() ? nUntil - millis() : 0; rect(x0, 49, w, 2, RGB{30,30,36}); rect(x0, 49, lroundf(w * min(1.0f, (float)lf / tot)), 2, mixc(c, BLK, .25f)); text3(src, x0, 55, GRY); text3(tm, W - 5 - tw3(tm), 55, GRY); return; }
   ntIcon(key, 32, 30, ic, true); int cc = RF(), w = rwF(), h; if (W > 128 && tw(nCur.title, 3) <= w) { textC(nCur.title, cc, 4, 3, c); h = 21; } else if (tw(nCur.title, 2) <= w) { textC(nCur.title, cc, 5, 2, c); h = 14; } else h = wrap2(nCur.title, cc, 3, W > 128 ? 2 : 1, c, w);
   int y = min(46, max(30, h + 10)); if (tw(nCur.text, 1) <= w) textC(nCur.text, cc, y, 1, WHT); else text3C(nCur.text, cc, y + 1, WHT); text3C(W > 128 ? src + " · " + tm : tm, cc, 56, GRY);
 }
@@ -1027,8 +1042,9 @@ void screensLoop() {
   if (!s && garSimStep()) { gPark(); currentId = "g_park"; return; }
   if (timeOk) ntAuto();
   rssiSample();
-  if (millis() >= nUntil && nQn) { ntStart(nQ[0]); for (int i = 1; i < nQn; i++) nQ[i - 1] = nQ[i]; nQn--; }
-  if (!s && millis() < nUntil) { gClear(); nAlert(); currentId = "n_alert"; return; }
+  if (millis() >= nUntil) while (nQn) { Ntf q = nQ[0]; ntDrop(0); if (q.cls == 'q' && millis() - q.at > 5000) continue; ntStart(q); break; }   // spóźnione szybkie przepadają
+  static uint32_t ntAt = 0; if (millis() >= nUntil && ntAt) { rT0 += min((uint32_t)(millis() - ntAt), (uint32_t)(millis() - rT0)); ntAt = 0; }   // powiadomienie nie zabiera czasu pętli: przerwany ekran dokańcza swoje
+  if (!s && millis() < nUntil) { if (!ntAt) ntAt = millis() | 1; gClear(); nAlert(); currentId = "n_alert"; return; }
   if (!s && previewId.startsWith("z_") && millis() < previewUntil) { standbyDraw(previewId.substring(2)); currentId = "z_sleep"; return; }   // podgląd ekranu czuwania
   if (!s && previewId.length() && millis() < previewUntil) s = findScreen(previewId);
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }

@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.1545.001
+- Powiadomienia: trzy rodzaje z własnym czasem – szybkie (3 s), zwykłe (jak ekran) i ważne (15 s). Czasy w Ustawieniach powiadomień, rodzaj pojedynczego powiadomienia pod kółkiem zębatym.
+- Nowy stan tego samego urządzenia od razu zastępuje stary („Drzwi zamknięte” zamiast „Drzwi otwarte”), tak samo powrót internetu i sprzętu. Powtórzony sygnał nie przedłuża komunikatu.
+- Szybkie powiadomienie, które czekałoby ponad 5 s, przepada; szybkie nie mają paska czasu.
+- Po powiadomieniu pętla wraca do przerwanego ekranu i dokańcza jego czas.
+- Podgląd na żywo pokazuje nazwę powiadomienia. Lotnisko przeniesione do karty „Gdzie jest dom”, z nazwą wybranego.
+
 ## 26.002912.1510.001
 - Ekrany: zamiast pola wyboru jest przycisk „Dodaj” i licznik (− 2× +). Ten sam ekran można dodać kilka razy z innymi ustawieniami: inne miejsce pogody, inna liczba samolotów, czas innego miasta, inne godziny pokazywania.
 - Kółko zębate przy ekranie otwiera ustawienia od razu pod miniaturami, tak jak w powiadomieniach.
