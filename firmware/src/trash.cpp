@@ -72,11 +72,15 @@ static void loadLocs() {   // adresy z panelu (trashLocs); starsze ustawienia = 
   if (raw.length()) { JsonDocument a; deserializeJson(a, raw); for (JsonObject o : a.as<JsonArray>()) { if (jlN >= 8) break; TLoc& l = JL[jlN++]; l.n = o["n"] | ""; l.c = o["c"] | "gdansk"; l.s = o["s"] | ""; l.no = o["no"] | ""; l.town = o["townId"] | ""; l.wielo = String((const char*)(o["ty"] | "jedno")).startsWith("wielo"); l.lock = o["lock"] | false; } }
   else if (String((const char*)(x["trashStreet"] | "")).length()) { TLoc& l = JL[jlN++]; l.n = ""; l.c = x["trashCity"] | "gdansk"; l.s = x["trashStreet"] | ""; l.no = x["trashNo"] | ""; l.town = x["trashTownId"] | ""; l.wielo = String((const char*)(x["trashType"] | "jedno")).startsWith("wielo"); l.lock = false; }
   }   // bez adresu w panelu nic nie pobieramy
-static bool runEco(int L) {   // jeden adres z EcoHarmonogramu
+static bool ecoPeriod(int L, const String& town, const String& per);
+static bool runEco(int L) {   // jeden adres z EcoHarmonogramu: bieżący okres i następny, jeśli zaczyna się w ciągu 2 miesięcy
   String town = jCity == "gdansk" ? "2149" : jCity == "sopot" ? "6633" : jTown; if (!town.length()) { jobMsg = "Nie znam miejscowości – pobierz raz z panelu"; return false; }
   JsonDocument P; if (!ecoGet("action=getSchedulePeriods&townId=" + town, P)) { jobMsg = "EcoHarmonogram nie odpowiada"; return false; }
-  String td = dnIso(time(nullptr) / 86400), per; for (JsonObject p : P["schedulePeriods"].as<JsonArray>()) { String a = p["startDate"] | "", b = p["endDate"] | ""; per = p["id"] | ""; if (a <= td && b >= td) break; }
-  if (!per.length()) { jobMsg = "Brak harmonogramu"; return false; }
+  long d0 = time(nullptr) / 86400; String td = dnIso(d0), hz = dnIso(d0 + 62), last; bool any = false; int n = 0;
+  for (JsonObject p : P["schedulePeriods"].as<JsonArray>()) { String a = p["startDate"] | "", b = p["endDate"] | "", id = p["id"] | ""; last = id; if (b < td || a > hz || n >= 3) continue; n++; any |= ecoPeriod(L, town, id); }
+  if (!n) { if (!last.length()) { jobMsg = "Brak harmonogramu"; return false; } any = ecoPeriod(L, town, last); }
+  return any; }
+static bool ecoPeriod(int L, const String& town, const String& per) {
   JsonDocument S; if (!ecoGet("action=getStreets&townId=" + town + "&streetName=" + urlEnc(jStreet) + "&number=" + urlEnc(jNo) + "&schedulePeriodId=" + per, S)) { jobMsg = "Błąd pobierania ulic"; return false; }
   const char* want = jWielo ? "wielorodzin" : "jednorodzin"; JsonDocument best; bool got = false, match = false;
   for (JsonObject st : S["streets"].as<JsonArray>()) { String ids = String((const char*)(st["id"] | "")) + ",";
@@ -141,8 +145,8 @@ static void job(void*) { nN = 0; memset(locDone, 0, sizeof locDone); bool any = 
 bool trashFetchStart(int only) {
   if (jobState == 1 || WiFi.status() != WL_CONNECTED) return false; loadLocs(); if (!jlN) return false; jOnly = only; jobMsg = ""; jobState = 1;
   if (!netRun(job, "trash")) { jobState = 3; jobMsg = "Urządzenie jest zajęte – spróbuj za chwilę"; return false; } return true; }
-String trashStatusJson() { JsonDocument d; d["state"] = jobState == 1 ? "busy" : jobState == 2 ? "ok" : jobState == 3 ? "err" : "idle"; d["msg"] = jobMsg; d["n"] = trN;
-  String s; serializeJson(d, s); if (jobState == 2) s = s.substring(0, s.length() - 1) + ",\"dates\":" + trashJson() + "}"; return s; }
+String trashStatusJson() { JsonDocument d; d["state"] = jobState == 1 || (jobState == 2 && nN) ? "busy" : jobState == 2 ? "ok" : jobState == 3 ? "err" : "idle"; d["msg"] = jobMsg; d["n"] = trN;
+  String s; serializeJson(d, s); if (jobState == 2 && !nN) s = s.substring(0, s.length() - 1) + ",\"dates\":" + trashJson() + "}"; return s; }
 
 void trashLoop() {   // wyniki z zadania + odświeżanie raz w tygodniu (gmina potrafi zmienić terminy)
   if (jobState == 2 && nN) {   // podmieniamy terminy tylko pobranych adresów, reszta zostaje

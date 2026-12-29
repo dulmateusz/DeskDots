@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.002912.0158.001
+- Wywóz śmieci: „Pobierz harmonogram” najpierw zapisuje adres, zmiana adresu kasuje stare terminy, a wynik lub błąd zostaje widoczny pod przyciskiem. Zapis ustawień nie cofa terminów odświeżonych przez urządzenie.
+- Wywóz śmieci w miastach z EcoHarmonogramu: pobierany jest też następny okres, gdy jest już opublikowany.
+- Integracja UniFi: jeden układ kart dla stanu, liczb, sprzętu, czujników i domowników.
+- Karta „Powiadomienia z Alarm Managera” przeniesiona do Ustawień powiadomień.
+
 ## 26.002912.0149.001
 - Liczniki dnia (samoloty z wykresem i rekordami, energia z INA260, przyrost YouTube) są zapisywane w pamięci i zostają po restarcie i aktualizacji.
 - Samoloty: powyżej 600 maszyn w ciągu dnia te same nie są już liczone od nowa (limit 2000).
