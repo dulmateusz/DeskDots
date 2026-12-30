@@ -31,6 +31,7 @@ for n,st,(w,h,t,comp),M,lab in Z.BOARDS:
         sel=(V[:,0]>=xs[a]-0.01)&(V[:,0]<=xs[a+1]+0.01)&(V[:,1]>=ys[b]-0.01)&(V[:,1]<=ys[b+1]+0.01)
         if sel.sum()>3: ms.append(m3d.Manifold.hull_points(q[sel].tolist()))
     parts['B_'+n]=m3d.Manifold.batch_boolean(ms,m3d.OpType.Add)
+for n,m in Z.plugs(): parts['W_'+n]=m
 names=list(parts)
 def iv(a,b): return (a^b).volume()
 print('--- static vs shell / cover')

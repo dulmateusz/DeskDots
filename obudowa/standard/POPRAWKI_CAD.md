@@ -120,3 +120,15 @@ Uwaga do 58 i 61: przy druku czołem w dół okrągły otwór ma płaski strop �
 ## Do wprowadzenia (30.12)
 63. Miernik prądu to teraz INA228 (zamiast INA260): zmienić mocowanie po zmierzeniu płytki (wymiary, rozstaw otworów) i zostawić miejsce na oprawkę bezpiecznika oraz zworkę Vin+ → VBus.
 64. Płytkę zasila przewód USB-C z Vin−: przewidzieć miejsce na wtyczkę i mały bezpiecznik 2 A wewnątrz obudowy.
+
+## Status 30.12 – v3.6 (Ryflowany i Drewniany v1.1): wymiary z pomiarów prawdziwych części
+65. Grubość panelu 15 mm (zmierzone 14,5–15) zamiast 13.
+66. Otwory paneli 95 × 140 mm (w v3.5 było 85 × 142, śruby by nie trafiły); słupki szersze (14,5 mm od osi).
+67. TSL2591: płytka 25,4 × 17,8, 4 otwory jak APDS9960.
+68. Listewka czujników 5 mm zamiast 10, żeby nie zasłaniała gniazd QT.
+69. INA228 (pkt 63): 25,4 × 20,3, 2 otwory, zaciski do tyłu.
+70. Matrix Portal 45 mm niżej i 2 mm bliżej paneli; wspornik wycięty nad gniazdem J1 i pod lutami listwy goldpin.
+71. Standard: głębokość 56 mm zamiast 50, żeby zmieściła się wtyczka taśmy (18 mm nad płytką).
+72. Kątowa wtyczka USB-C (pkt 64): wnęka w lewym słupku i przepust w półce otwarty od tyłu.
+73. Gniazda na podkładki nóżek 0,8 mm zamiast 1,6, żeby guma wystawała.
+- Kontrola 2p i 3p we wszystkich trzech modelach: bez kolizji, także z wtyczkami; jedyny styk to celowe żeberka radaru. Do potwierdzenia: wymiary wtyczki USB-C, bezpiecznik, wydruk próbny.

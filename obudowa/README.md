@@ -2,7 +2,7 @@
 
 Trzy warianty tej samej konstrukcji. Każdy jest w wersji na 2 albo 3 panele i ma w środku te same mocowania płytek, czujników i paneli.
 
-| [Standard](standard/) v3.5 | [Ribbed](ribbed/) – ryflowana v1.0 | [Wooden](wooden/) – drewniana v1.0 |
+| [Standard](standard/) v3.6 | [Ribbed](ribbed/) – ryflowana v1.1 | [Wooden](wooden/) – drewniana v1.1 |
 |---|---|---|
 | [![Standard](standard/podglady/3p_1_przod.png)](standard/) | [![Ribbed](ribbed/podglady/3p_1_przod.png)](ribbed/) | [![Wooden](wooden/podglady/3p_1_przod.png)](wooden/) |
 | zaokrąglona, w całości drukowana, osobna szybka plexi na każdy panel, nóżki | ryflowane boki i góra, jedna przyciemniana plexi na cały front, niska podstawa | rama z litego drewna, w środku drukowany korpus, jedna przyciemniana plexi, podstawa wysunięta do przodu |
@@ -19,6 +19,6 @@ Trzy warianty tej samej konstrukcji. Każdy jest w wersji na 2 albo 3 panele i m
 | `podglady` | rendery |
 | `cad` | skrypty Python, z których powstaje model |
 
-Dodatkowo `wooden/drewno` ma rysunek ramy dla stolarza (PDF, DXF, STEP), a `standard` instrukcję PDF, próbkę pasowań i naklejkę.
+Dodatkowo `wooden/drewno` ma rysunek ramy dla stolarza (PDF, DXF, STEP), a `standard` próbkę pasowań i naklejkę.
 
-Modele sprawdzono w CAD. `ribbed` i `wooden` to pierwsze wersje, jeszcze bez wydruku próbnego.
+Modele sprawdzono w CAD. Wymiary paneli, taśm, płytek i czujników pochodzą z pomiarów prawdziwych części (30.12.2026). Żadna z obudów nie była jeszcze drukowana, zacznij od próbki pasowań.

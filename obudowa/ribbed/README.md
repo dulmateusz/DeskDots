@@ -1,4 +1,4 @@
-# DeskDots Ryflowany v1.0 (druk 3D)
+# DeskDots Ryflowany v1.1 (druk 3D)
 
 Osobny model obudowy DeskDots: jedna przyciemniana płyta plexi na cały front, ryflowane boki i góra, niska podstawa zamiast nóżek. Wnętrze i mocowania pochodzą z obudowy v3.5, która zostaje bez zmian w folderze [`standard`](../standard).
 
@@ -7,13 +7,13 @@ Osobny model obudowy DeskDots: jedna przyciemniana płyta plexi na cały front, 
 | Folder | Zawartość |
 |---|---|
 | `step/3_panele`, `step/2_panele` | części do druku w STEP, liczba sztuk w nazwie (`_x2` = dwie sztuki) |
-| `step/DeskDots_Ryflowany_v1.0_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie z płytkami, panelami i przewodami (spakowane, rozpakuj przed otwarciem) |
+| `step/DeskDots_Ryflowany_v1.1_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie z płytkami, panelami i przewodami (spakowane, rozpakuj przed otwarciem) |
 | `stl/3_panele`, `stl/2_panele` | te same części w STL |
 | `plexi` | rysunki DXF do cięcia laserem |
 | `podglady` | rendery i przekrój |
 | `cad` | skrypty, z których powstaje model |
 
-Wymiary z podstawą: 507 × 220 × 57 mm (3 panele), 347 × 220 × 57 mm (2 panele).
+Wymiary z podstawą: 507 × 220 × 72 mm (3 panele), 347 × 220 × 72 mm (2 panele).
 
 ## Części
 
@@ -49,10 +49,12 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 | Element | 3 panele | 2 panele | Do czego |
 |---|---|---|---|
 | M3 × 12 | 12 | 8 | panele do słupków |
-| M3 × 8 | 29 | 21 | słupki, pokrywy, wspornik, grzebień, listewka |
+| M3 × 8 | 26 | 18 | słupki, pokrywy, wspornik, grzebień |
+| M3 × 6 | 2 | 2 | listewka czujników |
+| M3 × 6, łeb stożkowy | 1 | 1 | górny zaczep wspornika, we wnęce słupka |
 | M3 × 10, łeb na imbus | 8 | 4 | podstawa, od środka |
 | Wkładka M3 (otwór Ø 4) | 37 | 25 | jak wyżej |
-| M2.5 × 6 z wkładką | 16 | 16 | płytki |
+| M2.5 × 6 z wkładką | 18 | 18 | płytki |
 | Taśma VHB 0,5 × 8 mm | ok. 2 m | ok. 1,5 m | plexi do czoła |
 | Podkładki gumowe Ø 12,7 × 1,6 mm | 8 | 4 | pod podstawę |
 
@@ -61,15 +63,22 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 1. Wtop wkładki. Ustaw moduły czołem do stołu, włóż kołki i dosuń moduły.
 2. Zrób próbę na sucho: skręć moduły słupkami bez paneli i sprawdź linijką, czy czoło jest równe na łączeniach. Potem odkręć słupki.
 3. Włóż panele od tyłu, przykręć do nich słupki, a słupki do modułów.
-4. Zamontuj czujniki, Matrix Portal, INA260 i przewody tak samo jak w v3.5. Uruchom całość i sprawdź każdy panel, **zanim przykleisz plexi**.
+4. Zamontuj czujniki, Matrix Portal, INA228 i przewody (opis niżej). Uruchom całość i sprawdź każdy panel, **zanim przykleisz plexi**.
 5. Odtłuść czoło i plexi. Naklej taśmę VHB: rama dookoła i dwa pasy na dole. Górny z nich odcina światło paneli od okienek czujników.
 6. Załóż oba przymiary na górne rogi i dociśnij plexi. Zdejmij przymiary.
 7. Przykręć podstawę od środka wkrętami M3 × 10, krótkim ramieniem klucza imbusowego (nad łbem jest ok. 29 mm). Jej przedni rant wchodzi przed plexi i trzyma ją także wtedy, gdyby taśma puściła.
 8. Załóż pokrywy.
 
+## Podłączenie i ułożenie przewodów
+
+- **Panele:** gniazdo J1 (wejście, przy trójkącie z dłonią) po stronie Matrix Portala. Taśma: Matrix Portal → J1 pierwszego panelu, J2 → J1 następnego. Zapas taśmy złóż na płasko za panelami.
+- **Matrix Portal:** zasilanie kątową wtyczką USB-C, przewód w górę wzdłuż ściany. Pod wtyczką jest wnęka w słupku. Listwa goldpin: piny od spodu przytnij do 1,5 mm.
+- **INA228:** zaciskami do tyłu, przy wejściu zasilania. Przewody przykręć przed włożeniem płytki.
+- Przewody z listwy do Matrix Portala przechodzą przepustem w półce, otwartym od tyłu.
+
 ## Sprawdź przed drukiem i cięciem
 
-- **Grubość panelu z tulejami.** Model zakłada 13 mm, a luz do plexi to 1 mm. Panel grubszy niż 14 mm oprze się o plexi. Zmień `PT` w `cad/ryflowany.py`.
+- **Panele.** Model zakłada grubość do 15 mm (zmierzone 14,5–15) i otwory w rozstawie 95 × 140 mm. Inne panele: `PT` i `PANEL_SCREWS` w `cad/ryflowany.py`.
 - **Gesty i czujnik światła przez plexi.** Przyłóż kawałek przyciemnianej plexi do APDS9960 i TSL2591. Radar działa przez plexi.
 - **Próbka pasowań** z [`standard/stl/probka`](../standard/stl/probka) pasuje też do tego modelu.
 
@@ -77,10 +86,10 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 
 - brak kolizji części, płytek i przewodów, także przy wsuwaniu; jedyny styk to celowe żeberka dociskające radar,
 - każda część to jedna zamknięta bryła, a objętość STEP zgadza się z siatką co do 0,5 %,
-- nad Matrix Portalem zostaje 9,3 mm do pokrywy (w v3.5 było 3,2 mm),
-- obudowa przewraca się do przodu dopiero po przechyleniu o ok. 10°, do tyłu o ok. 15° (obliczenia: `cad/obliczenia.py`).
+- wtyczka taśmy w Matrix Portalu ma ok. 2 mm luzu do pokrywy (wysokość wtyczki 18 mm, oszacowana ze zdjęć),
+- obudowa przewraca się do przodu dopiero po przechyleniu o ok. 11°, do tyłu o ok. 15° (obliczenia: `cad/obliczenia.py`).
 
-Nie sprawdzono na wydruku: to pierwsza wersja modelu.
+Nie sprawdzono na wydruku.
 
 ## Generowanie
 
@@ -97,4 +106,5 @@ DD_NP=3 python3 render_r.py ../podglady
 
 ## Wersje
 
+- **v1.1** (30.12.2026): wymiary z pomiarów części. Otwory paneli 95 × 140 mm i grubość 15 mm, Matrix Portal i przyciski 45 mm niżej, miejsce na wtyczki taśm i kątową wtyczkę USB-C, INA228 zamiast INA260, TSL2591 na 4 otworach, niższa listewka czujników. Podstawa o 15 mm dłuższa z przodu, żeby obudowa trudniej się przewracała.
 - **v1.0** (22.12.2026): pierwsza wersja.

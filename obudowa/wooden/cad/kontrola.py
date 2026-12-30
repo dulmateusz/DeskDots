@@ -33,6 +33,7 @@ for n,st,(w,h,t,comp),M,lab in Z.BOARDS:
     parts['B_'+n]=m3d.Manifold.batch_boolean(ms,m3d.OpType.Add)
 for n,m in o.frame_boards().items(): parts[n]=m
 for i,x in enumerate(o.BASE_X): parts[f'steel{i}']=o.steel().translate([x,0,0])
+for n,m in Z.plugs(): parts['W_'+n]=m
 names=list(parts)
 def iv(a,b): return (a^b).volume()
 print('--- static vs shell / cover')

@@ -1,4 +1,4 @@
-"""Podglądy obudowy v3.5 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render3c.py ../podglady"""
+"""Podglądy obudowy v3.6 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render3c.py ../podglady"""
 import math, os, sys, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import obudowa3 as o, zlozenie3 as Z, stepload as SL
@@ -69,7 +69,7 @@ def recolor(p):
     elif n.startswith(('listewka', 'grzebien')): c = ORG
     elif n.startswith('pianka'): c = (0.15, 0.15, 0.15)
     elif lab == 'board' and n != 'Matrix_Portal_S3':
-        c = {'LD2410C_radar': PUR, 'INA260_pobor_pradu': (0.10, 0.55, 0.45), 'hub_STEMMA_QT_5x': (0.20, 0.20, 0.55)}.get(n, BLU)
+        c = {'LD2410C_radar': PUR, 'INA228_pobor_pradu': (0.10, 0.55, 0.45), 'hub_STEMMA_QT_5x': (0.20, 0.20, 0.55)}.get(n, BLU)
     return (n, c, V, Fc, lab)
 P = [recolor(p) for p in PARTS]
 def bg_fn(Wp, Hp):
@@ -90,7 +90,7 @@ def title(img, t, s=''):
     if s: d.text((84, 58), s, fill=(100, 100, 100), font=fnt(19))
     return img
 LEG = [('moduł skrajny', MODC['lewy']), ('moduł środkowy', MODC['srodkowy']), ('słupki (wyjmowane)', YEL), ('wspornik / popychacze', ORG),
-       ('plexi', (0.70, 0.82, 0.90)), ('czujniki', BLU), ('radar', PUR), ('INA260', (0.10, 0.55, 0.45)), ('pokrywy', (0.80, 0.80, 0.78)), ('kołki', (0.85, 0.15, 0.15))]
+       ('plexi', (0.70, 0.82, 0.90)), ('czujniki', BLU), ('radar', PUR), ('INA228', (0.10, 0.55, 0.45)), ('pokrywy', (0.80, 0.80, 0.78)), ('kołki', (0.85, 0.15, 0.15))]
 def legend(img):
     d = ImageDraw.Draw(img); Wp, Hp = img.size; x = 30; y = Hp - 44
     for n, c in LEG:
@@ -132,7 +132,7 @@ def led_on(img, pj, path):
     mask = Image.new('L', img.size, 0); ImageDraw.Draw(mask).polygon(dst, fill=255)
     img.paste(warped, (0, 0), mask); return img
 PW_ = o.PW
-img = led_on(img, pj, f'/tmp/led{NP}.png'); legend(title(img, f'DeskDots v3.5 – {NP} panele', 'widok z przodu')).save(f'{out}/{NP}p_1_przod.png')
+img = led_on(img, pj, f'/tmp/led{NP}.png'); legend(title(img, f'DeskDots v3.6 – {NP} panele', 'widok z przodu')).save(f'{out}/{NP}p_1_przod.png')
 img, _, _ = render(sel(noc), 200, 18, 1800, 1050, pad=90); legend(title(img, 'Wnętrze od tyłu (bez pokryw)', 'żółte słupki, pomarańczowy wspornik Matrix Portal, listwa z czujnikami')).save(f'{out}/{NP}p_2_wnetrze.png')
 img, _, _ = render(explode(P), 205, 24, 1800, 1050, pad=90); legend(title(img, 'Widok rozłożony', 'moduły, plexi, panele, słupki, wspornik, pokrywy')).save(f'{out}/{NP}p_7_rozlozony.png')
 if NP == 3:
@@ -149,9 +149,9 @@ if NP == 3:
     except Exception as e: print('naklejka', e)
     legend(title(img, 'Tył – pokrywy z kropkami', 'kropki (półton) na każdym panelu, dziurki na wkręt w górnych rogach, naklejka, wycięcie na zasilanie')).save(f'{out}/{NP}p_3_tyl.png')
     L = sel(lambda p: noc(p) and p[2][:, 0].max() > o.W - 180 and p[0] != 'modul_srodkowy' and p[4] not in ('panel', 'plexi', 'foam') and not p[0].startswith(f'slupek_{o.NP}'))
-    img, _, _ = render(L, 205, 30, 1600, 1100, pad=90); legend(title(img, 'Lewy moduł od tyłu', 'Matrix Portal na wsporniku z grzebieniem popychaczy, INA260, hub, radar, gesty')).save(f'{out}/{NP}p_4_lewy.png')
+    img, _, _ = render(L, 205, 30, 1600, 1100, pad=90); legend(title(img, 'Lewy moduł od tyłu', 'Matrix Portal na wsporniku z grzebieniem popychaczy, INA228, hub, radar, gesty')).save(f'{out}/{NP}p_4_lewy.png')
     Rt = sel(lambda p: noc(p) and p[0] != 'modul_srodkowy' and p[2][:, 0].min() < 175 and p[4] not in ('panel', 'plexi', 'bar', 'foam') and p[2][:, 1].min() < o.CHIN + 2)
-    img, _, _ = render(Rt, 160, 35, 1600, 1100, pad=90); legend(title(img, 'Prawy moduł – komora powietrza', 'SCD41, BME688, SHT40 w rowkach + listewka blokująca; kropki w dnie i w boku')).save(f'{out}/{NP}p_5_komora.png')
+    img, _, _ = render(Rt, 160, 35, 1600, 1100, pad=90); legend(title(img, 'Prawy moduł – komora powietrza', 'SCD41, BME688, SHT45 w rowkach + listewka blokująca; kropki w dnie i w boku')).save(f'{out}/{NP}p_5_komora.png')
 print('ok')
 if NP == 3:
     a = math.radians(6.0); Rx = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
@@ -161,7 +161,7 @@ if NP == 3:
     img, pj2, _ = render(PT_, -62, 8, 1800, 1050, pad=90); title(img, 'Wariant: nóżki pochylone 6°', 'obudowa odchylona do tyłu – lepszy kąt patrzenia przy biurku; obie nóżki mają gniazda na podkładki gumowe').save(f'{out}/{NP}p_8_pochylone.png')
     print('ok2')
 if NP == 3:
-    # zbliżenia zmian v3.5
+    # zbliżenia zmian v3.6
     near = lambda lo, hi: [p for p in P if (p[2].min(0) < hi).all() and (p[2].max(0) > lo).all()]
     S_ = [p for p in P if p[4] not in ('cable',)]
     def crop_parts(parts, lo, hi):
@@ -173,11 +173,17 @@ if NP == 3:
             if len(Fm):
                 u, inv = np.unique(Fm.ravel(), return_inverse=True); out.append((n, c, V[u], inv.reshape(-1, 3), l))
         return out
-    lo, hi = np.array([o.W - 100, 95, 18]), np.array([o.W + 2, 175, 50])
-    img, _, _ = render(crop_parts([p for p in S_ if p[4] not in ('cover', 'panel', 'plexi', 'foam')], lo, hi), 205, 25, 1400, 1000, pad=60)
+    def crop_solid(names, lo, hi):               # przycięcie brył, nie siatki
+        r = []
+        for n, c, m, lab in Z.housing_parts():
+            if not names(n): continue
+            q = m ^ o.box(*lo, *hi)
+            if q.volume() > 0.01: V, Fc = mm(q); r.append(next((n, p_[1], V, Fc, lab) for p_ in P if p_[0] == n))
+        return r
+    img, _, _ = render(crop_solid(lambda n: n.startswith(('wspornik', 'grzebien', 'popychacz', f'slupek_{NP+1}', 'wtyczka_USB')), (o.W - 100, 40, 5), (o.W + 5, 145, 60)) + [p for p in P if p[0] == 'Matrix_Portal_S3'], 205, 25, 1400, 1000, pad=110)
     title(img, 'Wspornik Matrix Portal + grzebień', 'płyta z kropkami (przewiew pod MP), grzebień na 2 wkręty, popychacze UP/DOWN wystające, RESET schowany').save(f'{out}/3p_9_wspornik.png')
-    lo, hi = np.array([-2, -2, -2]), np.array([100, 40, 52])
-    img, _, _ = render(crop_parts([p for p in S_ if p[4] not in ('cover', 'panel', 'plexi', 'foam')], lo, hi), 150, 30, 1400, 1000, pad=60)
+    lo, hi = np.array([-2, -2, -2]), np.array([100, 40, 58])
+    img, _, _ = render(crop_solid(lambda n: n.startswith(('modul', 'listewka')), lo, hi) + [p for p in P if p[4] == 'board' and p[2][:, 0].max() < hi[0] + 2], 150, 30, 1400, 1000, pad=60)
     title(img, 'Komora powietrza', 'półka podwójna, pianka uszczelniająca od tyłu, listewka na dnie, kropki w boku i w dnie').save(f'{out}/3p_10_komora.png')
     Rz = np.diag([-1.0, -1.0, 1.0])
     sel_b = [p for p in S_ if p[0] in ('modul_prawy', 'listewka_blokujaca_czujniki', 'nozka_1') or p[0].startswith(('SCD41', 'BME688', 'SHT40'))]
@@ -189,11 +195,11 @@ if NP == 3:
     title(img, 'Dziurka na wkręt', 'w górnym rogu pokrywy, od środka kieszeń na łeb').save(f'{out}/3p_12_dziurka.png')
     pb = o.mp_T((0.0, o.MP_Y0 + o.MP_BTN_Y[1], o.MP_Z + 2.2))
     lo, hi = np.array([o.W - 30, pb[1] - 22, 5]), np.array([o.W + 4, pb[1] + 22, 48])
-    img, _, _ = render(crop_parts([p for p in S_ if p[0] in ('modul_lewy',) or p[0].startswith('popychacz')], lo, hi), 68, 12, 1400, 1000, pad=60)
+    img, _, _ = render(crop_solid(lambda n: n == 'modul_lewy' or n.startswith('popychacz'), lo, hi), 68, 12, 1400, 1000, pad=110)
     title(img, 'Przyciski Matrix Portal (lewy bok)', 'od góry: DOWN ▼, UP ▲ (główki 2 mm), RESET ○ (schowany – nie da się wcisnąć przypadkiem)').save(f'{out}/3p_13_przyciski.png')
     lo, hi = np.array([-2, -2, -2]), np.array([150, 40, 14])
-    img, _, _ = render(crop_parts([p for p in S_ if p[4] not in ('cover', 'panel', 'plexi', 'foam')], lo, hi), 165, 20, 1400, 1000, pad=60)
-    title(img, 'Logo i czujnik światła od środka', 'logo z 6 otworów przy ścianie (przed SHT40), TSL2591 z podparciem dolnej krawędzi').save(f'{out}/3p_14_logo_tsl.png')
+    img, _, _ = render(crop_solid(lambda n: n.startswith(('modul', 'listewka')), lo, hi) + [p for p in P if p[4] == 'board' and p[2][:, 0].max() < hi[0] + 2], 165, 20, 1400, 1000, pad=60)
+    title(img, 'Logo i czujnik światła od środka', 'logo z 6 otworów przy ścianie (przed SHT45), TSL2591 na 4 otworach').save(f'{out}/3p_14_logo_tsl.png')
     img, _, _ = render([p for p in S_ if p[0] == 'wspornik_matrix_portal'], 200, 25, 1400, 1000, pad=80)
     title(img, 'Wspornik Matrix Portal', 'kropki tylko w cienkiej płycie, zgrubienia z pełnego materiału, 4 otwory pod płytkę').save(f'{out}/3p_15_wspornik_sam.png')
     print('ok3')

@@ -32,7 +32,7 @@ def dimv(y0, y1, x, s):
 def ords(us, y, lab=None, rot=90):
     for u in us: ax.plot([X0 + u, X0 + u], [y, y + 8], color='#456', lw=.5); tx(X0 + u, y - 2, f(u), 7, ha='center', va='top', color='#234', rotation=rot)
 X0 = 45.0
-tx(30, PH - 24, f'DeskDots Drewniany v1.0 – rama, wersja na {o.NP} panele', 15, weight='bold', va='center')
+tx(30, PH - 24, f'DeskDots Drewniany v1.1 – rama, wersja na {o.NP} panele', 15, weight='bold', va='center')
 tx(30, PH - 39, 'wymiary w mm · wszystkie położenia otworów liczone od lewego końca deski i od PRZEDNIEJ krawędzi · deski sklejone na ucios 45° w jedną ramę', 8, va='center')
 # widok z przodu (skala 0,55)
 s0 = 0.55; fx, fy = 45.0, PH - 60 - B * s0
@@ -62,4 +62,4 @@ ax.add_patch(Rectangle((X0, y), B, DZ, fc=WD, ec='#222', lw=1.1)); [ax.plot([X0 
 bx = X0 + B + 12; tx(bx, y + DZ - 4, 'LEWA (patrząc z przodu) – widok z zewnątrz, DÓŁ deski po lewej, przednia krawędź na dole rysunku', 8.6, weight='bold')
 for u, v in btn: ax.add_patch(Circle((X0 + u, y + v), 2.5, fc='white', ec='#b00', lw=.9))
 tx(bx, y + DZ - 18, f'3 × otwór Ø5 na wylot: {" / ".join(f(u) for u, v in btn)} od dolnego końca, {f(btn[0][1])} od przodu', 8); tx(bx, y + DZ - 31, 'PRAWA: taka sama długość, bez otworów', 8); tx(bx, y + DZ - 44, 'Linie przerywane: wewnętrzna krawędź uciosu (12 mm od końca).  Modele 3D desek: pliki STEP.', 8)
-fn = f'{OUT}/{o.NAME}_{o.VER}_rama_rysunek_{o.NP}p.pdf'; fig.savefig(fn); fig.savefig(f'/tmp/w/rys{o.NP}.png', dpi=130); print(fn, 'dol', [f(u) for u in feet], [f(u) for u in vents], 'gora', [f(u) for u in tops], f(tz), 'przyciski', [(f(a), f(b)) for a, b in btn])
+fn = f'{OUT}/{o.NAME}_{o.VER}_rama_rysunek_{o.NP}p.pdf'; fig.savefig(fn); fig.savefig(f'/tmp/ww/rys{o.NP}.png', dpi=130); print(fn, 'dol', [f(u) for u in feet], [f(u) for u in vents], 'gora', [f(u) for u in tops], f(tz), 'przyciski', [(f(a), f(b)) for a, b in btn])

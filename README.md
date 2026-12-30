@@ -84,7 +84,7 @@ Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce (
 
 ## Obudowa
 
-Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.5), **ribbed** (ryflowana, v1.0) i **wooden** (drewniana rama, v1.0). Poniżej opis wariantu standard.
+Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.6), **ribbed** (ryflowana, v1.1) i **wooden** (drewniana rama, v1.1). Poniżej opis wariantu standard.
 
 Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
 

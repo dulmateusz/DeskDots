@@ -1,4 +1,4 @@
-# DeskDots Drewniany v1.0
+# DeskDots Drewniany v1.1
 
 Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemniana płyta plexi na cały front. Wnętrze i mocowania pochodzą z obudowy v3.5. To osobny model; v3.5 i Ryflowany zostają bez zmian.
 
@@ -8,7 +8,7 @@ Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemn
 |---|---|
 | `drewno/3_panele`, `drewno/2_panele` | rysunek dla stolarza (PDF), deski z otworami (DXF) i modele desek (STEP) |
 | `step/3_panele`, `step/2_panele` | części do druku w STEP, liczba sztuk w nazwie (`_x2` = dwie sztuki) |
-| `step/DeskDots_Drewniany_v1.0_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie (spakowane, rozpakuj przed otwarciem) |
+| `step/DeskDots_Drewniany_v1.1_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie (spakowane, rozpakuj przed otwarciem) |
 | `stl` | części do druku w STL |
 | `plexi` | rysunki DXF do cięcia laserem |
 | `podglady`, `cad` | rendery, skrypty modelu |
@@ -48,10 +48,10 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 | M3 × 16 | (8) | (4) | zamiast M3 × 25, gdy montujesz bez podstawy |
 | Wkręt do drewna 3 × 12, łeb płaski od spodu | 3 | 2 | górna deska, od środka |
 | M3 × 12 | 12 | 8 | panele do słupków |
-| M3 × 8 | 27 | 19 | słupki, pokrywy, wspornik, grzebień |
-| M3 × 8, łeb stożkowy | 2 | 2 | listewka czujników, od spodu korpusu |
+| M3 × 8 | 26 | 18 | słupki, pokrywy, wspornik, grzebień |
+| M3 × 6, łeb stożkowy | 3 | 3 | listewka czujników (2, od spodu korpusu) i górny zaczep wspornika (1, we wnęce słupka) |
 | Wkładka M3 (otwór Ø 4) | 37 | 25 | jak wyżej |
-| M2.5 × 6 z wkładką | 16 | 16 | płytki |
+| M2.5 × 6 z wkładką | 18 | 18 | płytki |
 | Taśma VHB 0,5 × 8 mm | ok. 2 m | ok. 1,5 m | plexi do czoła korpusu |
 | Płaskownik stalowy 30 × 5 × 130 mm | 2 | 1 | obciążenie w podstawie (opcja) |
 | Podkładki gumowe Ø 12,7 × 1,6 mm | 8 | 4 | pod podstawę |
@@ -60,7 +60,7 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 
 1. Wtop wkładki; te na wkręty M3 × 25 wchodzą od spodu korpusu. Połącz moduły kołkami.
 2. Włóż panele, przykręć do nich słupki, a słupki do modułów.
-3. Zamontuj czujniki i listewkę (wkręty stożkowe, łby równo z dnem), INA260, hub i przewody. Matrix Portal, grzebień i popychacze na razie tylko podłącz na próbę. Uruchom całość i sprawdź każdy panel.
+3. Zamontuj czujniki i listewkę (wkręty stożkowe, łby równo z dnem), INA228, hub i przewody. Matrix Portal, grzebień i popychacze na razie tylko podłącz na próbę. Uruchom całość i sprawdź każdy panel.
 4. Odłącz i wyjmij Matrix Portal ze wspornikiem, grzebień i popychacze.
 5. Odtłuść czoło i plexi, naklej taśmę VHB, załóż przymiary na górne rogi i dociśnij plexi. Zdejmij przymiary.
 6. Połóż ramę frontem w dół na miękkim podłożu i wsuń korpus od tyłu, aż jego tył będzie 3 mm poniżej krawędzi ramy (tyle ma pokrywa).
@@ -71,9 +71,17 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 
 **Bez podstawy** (jak na wizualizacji): dolna deska ma pogłębienia na łby, więc wystarczą wkręty M3 × 16 i cztery podkładki gumowe naklejone na drewno. Obudowa jest wtedy łatwiejsza do przewrócenia, więc tak montuj ją tylko na ścianie albo w półce.
 
+## Podłączenie i ułożenie przewodów
+
+- **Panele:** gniazdo J1 (wejście, przy trójkącie z dłonią) po stronie Matrix Portala. Taśma: Matrix Portal → J1 pierwszego panelu, J2 → J1 następnego. Zapas taśmy złóż na płasko za panelami.
+- **Matrix Portal:** zasilanie kątową wtyczką USB-C, przewód w górę wzdłuż ściany. Pod wtyczką jest wnęka w słupku. Listwa goldpin: piny od spodu przytnij do 1,5 mm.
+- **INA228:** zaciskami do tyłu, przy wejściu zasilania. Przewody przykręć przed włożeniem płytki.
+- Przewody z listwy do Matrix Portala przechodzą przepustem w półce, otwartym od tyłu.
+
 ## Sprawdź przed zamówieniem
 
-- **Grubość panelu z tulejami.** Model zakłada 13 mm; powyżej 14 mm panel oprze się o plexi (`PT` w `cad/drewniany.py`).
+- **Panele.** Model zakłada grubość do 15 mm (zmierzone 14,5–15) i otwory w rozstawie 95 × 140 mm (`PT` i `PANEL_SCREWS` w `cad/drewniany.py`).
+- **Otwory przycisków** w lewej desce są w innym miejscu niż w v1.0. Nie używaj starego rysunku.
 - **Czujnik gestów i światła** przez kawałek przyciemnianej plexi.
 - **Najpierw zmierz gotową ramę**, potem drukuj duże części. Jeśli światło wyszło inne, zmień luz `WG` w `cad/drewniany.py`.
 
@@ -81,10 +89,11 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 
 - brak kolizji części, płytek, przewodów i drewna, także przy wsuwaniu korpusu i popychaczy; jedyny styk to celowe żeberka dociskające radar,
 - przewrócenie do przodu: po przechyleniu o ok. 16°, z płaskownikami ok. 17–18°; do tyłu ok. 13–14°,
-- nad Matrix Portalem zostaje 9,3 mm do pokrywy.
+- wtyczka taśmy w Matrix Portalu ma ok. 2 mm luzu do pokrywy (wysokość wtyczki 18 mm, oszacowana ze zdjęć).
 
-Nie sprawdzono na wydruku ani na gotowej ramie: to pierwsza wersja modelu.
+Nie sprawdzono na wydruku ani na gotowej ramie: to nadal model bez wydruku próbnego.
 
 ## Wersje
 
+- **v1.1** (30.12.2026): wymiary z pomiarów części. Otwory paneli 95 × 140 mm i grubość 15 mm, Matrix Portal i przyciski 45 mm niżej, miejsce na wtyczki taśm i kątową wtyczkę USB-C, INA228 zamiast INA260, TSL2591 na 4 otworach, niższa listewka czujników.
 - **v1.0** (22.12.2026): pierwsza wersja.

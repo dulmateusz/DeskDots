@@ -1,4 +1,5 @@
-"""DeskDots – obudowa v3.5 (modułowa: 2 albo 3 panele).
+"""DeskDots – obudowa v3.6 (modułowa: 2 albo 3 panele).
+v3.5 → v3.6 (pkt 65–73): wymiary z pomiarów prawdziwych paneli, taśm i płytek.
 v3.4 → v3.5 (pkt 62): wspornik MP – zgrubienia i pas przy zaczepach z pełnego materiału, kropki tylko w cienkiej płycie.
 v3.3 → v3.4 (pkt 58–61): przepusty i pogłębienia okrągłe, kropki na całym wsporniku MP, pełne otwory pod MP, mostki na opaski poza płytkami.
 v3.2 → v3.3 (POPRAWKI_CAD.md pkt 45–57): kropki dna komory w sekcjach, logo przy ścianie, podparcie TSL2591, popychacze
@@ -22,20 +23,20 @@ NP = int(os.environ.get('DD_NP', '3'))
 SIDE, TOP, CHIN = 12.0, 12.0, 38.0
 W = 2 * SIDE + NP * PW
 H = CHIN + PW + TOP
-D = 50.0
+D = 56.0                          # pkt 71: miejsce na wtyczkę taśmy nad Matrix Portalem
 R = 8.0
 WALL = 2.6
 LIP = 2.4
 PLX = 3.0
 FOAM = 1.0                        # pianka EPDM 1,5 mm ściśnięta do ~1 mm między plexi a ramą panelu
 PZ0 = WALL + PLX + FOAM           # czoło paneli (6,6)
-PT = 13.0                         # grubość panelu (zmierz!)
+PT = 15.0                         # grubość panelu: zmierzone 14,5–15 (pkt 65)
 PB = PZ0 + PT
 BACK = 3.0
 X0 = SIDE
 XB = [X0 + k * PW for k in range(NP + 1)]
 SPLITS = tuple(XB[1:-1])
-BAR_HW, BAR_Z = 13.0, (PB, PB + 10.0)
+BAR_HW, BAR_Z = 14.5, (PB, PB + 10.0)
 TAB_Z = (BAR_Z[1], BAR_Z[1] + 4.0)
 BLK_HW = 15.0
 TOPB_Y = (CHIN + PW + 0.5, H - WALL + 0.5)
@@ -43,7 +44,7 @@ CHB_Y = (29.5, CHIN - 2.0 + 0.3)                    # blok w listwie tuż pod p�
 TOPB_YC, CHB_YC = (TOPB_Y[0] + H - WALL) / 2, 33.0
 SHELF = (CHIN - 2.0, CHIN)
 FIT = 0.3                         # luz pasowań – jeden parametr dla plexi, kołków, rowków płytek, popychaczy, pokrywy (pkt 56)
-PANEL_SCREWS = [(9.0, 37.5), (151.0, 37.5), (9.0, 122.5), (151.0, 122.5)]
+PANEL_SCREWS = [(10.0, 32.5), (150.0, 32.5), (10.0, 127.5), (150.0, 127.5)]   # zmierzone: rozstaw 140 × 95 (pkt 66)
 
 def box(x0, y0, z0, x1, y1, z1): return m3d.Manifold.cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0])
 def cyl(ax, c, a0, a1, r, n=40, r1=None):
@@ -94,27 +95,27 @@ WIN_R = 3.5                                   # okienka Ø7, zaokrąglenie 1 mm
 AIR_X = (WALL, 92.0)                          # komora powietrza – prawy koniec listwy (z przodu)
 AX1 = AIR_X[1]                                # przegroda: x 90,2–92
 FOOT_X = (100.0, W - 100.0)
-SIZES = {'apds': (25.4, 17.78), 'tsl': (19.05, 16.51), 'ld': (22.0, 16.0), 'bme': (25.4, 17.78), 'sht': (25.4, 17.78), 'scd': (25.4, 22.86), 'hub': (25.4, 17.78), 'ina': (22.86, 22.86)}
+SIZES = {'apds': (25.4, 17.78), 'tsl': (25.4, 17.78), 'ld': (22.0, 16.0), 'bme': (25.4, 17.78), 'sht': (25.4, 17.78), 'scd': (25.4, 22.86), 'hub': (25.4, 17.78), 'ina': (25.4, 20.32)}
 H4 = [(2.54, 2.54), (2.54, 15.24), (22.86, 2.54), (22.86, 15.24)]
-HOLES = {'apds': H4, 'hub': H4, 'tsl': [(2.54, 13.97), (16.51, 13.97)], 'ina': [(2.54, 20.32), (20.32, 20.32)]}
-INA_REST = [(5.0, 6.5), (17.86, 6.5)]
-TSL_REST = [(2.54, 2.6), (16.51, 2.6)]
+HOLES = {'apds': H4, 'hub': H4, 'tsl': H4, 'ina': [(2.54, 17.78), (22.86, 17.78)]}
+INA_REST = [(7.5, 5.5), (17.9, 5.5)]           # INA228 (pkt 63), zaciski do tyłu
 FLAT_H0 = 4.0
-FLAT = [('hub', XL(128.0 + 25.4), 14.0), ('ina', XL(28.0 + 22.86), 10.0)]
+FLAT = [('hub', XL(128.0 + 25.4), 14.0), ('ina', XL(24.0 + 25.4), 5.0)]
 # czujniki powietrza pionowo; elementy w stronę +x (do przegrody); płytka z 8,0–33,4
 VERT = [('scd', AX1 - 18.0), ('bme', AX1 - 38.0), ('sht', AX1 - 60.0)]
 VERT_Z0, VERT_L = 8.0, 25.4
 CLAMP_Z = (VERT_Z0 + VERT_L + 0.4, VERT_Z0 + VERT_L + 6.4)   # listewka blokująca na dnie za płytkami (pkt 39)
-CLAMP_H = 10.0
+CLAMP_H = 5.0                                 # niżej niż gniazda QT (pkt 68)
 SHELF2 = (32.6, 33.8)                         # dolna płyta podwójnej półki nad komorą (pkt 40): szczelina powietrza 33,8–36,8
 KEY_X = (XB[0] + 18.0, XB[-1] - 18.0)         # dziurki na wkręt w górnych rogach pokrywy (pkt 38)
 KEY_Y = H - 26.0
-MPB_TABS = (115.5 - 3.0, 160.5 - 3.0)         # zaczepy wspornika MP (układ „przy x = 0”): poza rzędami śrub paneli (pkt 43)
+MPB_A, MPB_B = 49.5, 4.5                      # zaczepy wspornika MP (od dołu płytki, układ „przy x = 0”): A na słupku, B we wnęce słupka pod wtyczką USB (pkt 70)
+NOTCH_Y, NOTCH_Z = (94.0, 136.0), PB + 5.5    # wnęka w lewym słupku na kątową wtyczkę USB-C (pkt 72)
 COMB_SCREWS = (23.5, 33.5)                    # wkręty grzebienia do słupka (między rzędami popychaczy, pkt 44)
 # Matrix Portal S3 – układ liczony „przy x = 0” (jak w v3) i obracany o 180° wokół z na lewą stronę (z przodu)
 MP_W, MP_H = 64.6, 44.5
-MP_D = BAR_HW + XB[0] + 1.5                   # odległość lewej krawędzi płytki od ściany (26,5)
-MP_Y0, MP_Z = CHIN + 70.0, PB + 12.0          # dół płytki, spód płytki
+MP_D = BAR_HW + XB[0] + 1.5                   # odległość lewej krawędzi płytki od ściany (28)
+MP_Y0, MP_Z = CHIN + 25.0, PB + 10.0          # dół płytki, spód płytki
 MP_BTN_Y = (18.5, 28.5, 38.5)                 # od strony USB: DOWN, UP, RESET (pkt 54)
 MP_BTN = ('down', 'up', 'reset')
 PIN_R = 1.9
@@ -132,7 +133,7 @@ TIE_X = [AX1 + 30.0] + ([W / 2 + 14.0] if NP == 3 else []) + [XL(163.0), XL(76.0
 STICKER = (64.0, 32.0)                        # naklejka (szer. × wys.) – wgłębienie 0,4 mm na pokrywie nad panelem lewym (z przodu)
 
 def front_xy(k, c, lx, ly): w, h = SIZES[k]; return (c[0] + w / 2 - lx, c[1] - h / 2 + ly)
-def flat_xz(x, z, d, lx, ly): return (x + lx, z + d - ly)
+def flat_xz(x, z, d, lx, ly, k=None): return (x + SIZES[k][0] - lx, z + ly) if k == 'ina' else (x + lx, z + d - ly)     # INA228 zaciskami do tyłu
 
 END_BLK_Y = (SHELF[1] - 0.1, SHELF[1] + 12.0)            # blok skrajnego słupka nad półką, przy boku (poza drogą plexi)
 def end_blk_x(k): return (WALL - 0.1, X0 - 0.3) if k == 0 else (W - X0 + 0.3, W - WALL + 0.1)
@@ -215,7 +216,7 @@ def shell():
     # nad komorą: półka podwójna – górna 1,2 mm, szczelina 3 mm, dolna 1,2 mm, szczelina zamknięta z tyłu (pkt 40)
     sh = sh - box(WALL + 1.2, SHELF[0] - 0.1, LIP + 1.2, AX1, SHELF[1] - 1.2, D - BACK - 2.6)
     sh = sh + box(WALL, SHELF2[0], LIP, AX1, SHELF2[1], D - BACK - 0.4) + box(WALL, SHELF2[0], D - BACK - 2.6, AX1, SHELF[1], D - BACK - 0.4)
-    sh = sh - cyl('y', (XL(60.0), 38.0), SHELF[0] - 1, SHELF[1] + 1, 6.0)
+    sh = sh - box(XL(70.0), SHELF[0] - 1, 30.0, XL(50.0), SHELF[1] + 1, D)      # przepust otwarty od tyłu: przejdzie kątowa wtyczka USB-C (pkt 72)
     s = s + sh
     s = s + (box(AX1 - 1.8, WALL, WALL, AX1, SHELF[0], D - BACK - 0.4) - cyl('x', (20.0, 38.0), AX1 - 3, AX1 + 1, 5.0))
     s = s - U([box(c[0] - 0.01, c[1], c[2], c[3] + 0.01, c[4], D) for c in CH_FOAM])      # miejsce na piankę komory
@@ -248,16 +249,14 @@ def shell():
         for lx, ly in HOLES[k]:
             x, y = front_xy(k, c, lx, ly)
             s = s + cyl('z', (x, y), WALL - 0.1, WALL + 5.3, 2.4) - cyl('z', (x, y), WALL + 0.6, WALL + 5.4, 1.05)
-    for lx, ly in TSL_REST:                            # podparcie dolnej krawędzi TSL2591 (pkt 47)
-        x, y = front_xy('tsl', TSL_C, lx, ly); s = s + cyl('z', (x, y), WALL - 0.1, WALL + 5.3, 1.6)
     for k, x0, z0 in FLAT:
         w, d = SIZES[k]
         for lx, ly in HOLES[k]:
-            x, z = flat_xz(x0, z0, d, lx, ly)
+            x, z = flat_xz(x0, z0, d, lx, ly, k)
             s = s + cyl('y', (x, z), WALL - 0.1, WALL + FLAT_H0, 2.4) - cyl('y', (x, z), WALL + 0.6, WALL + FLAT_H0 + 0.1, 1.05)
         if k == 'ina':
             for lx, ly in INA_REST:
-                x, z = flat_xz(x0, z0, d, lx, ly); s = s + cyl('y', (x, z), WALL - 0.1, WALL + FLAT_H0, 1.6)
+                x, z = flat_xz(x0, z0, d, lx, ly, k); s = s + cyl('y', (x, z), WALL - 0.1, WALL + FLAT_H0, 1.6)
     for xt in TIE_X:                                  # uchwyty na opaski (pkt 33)
         s = s + (box(xt - 3.0, WALL - 0.1, 27.0, xt + 3.0, WALL + 3.6, 35.0) - box(xt - 2.1, WALL - 0.2, 26.9, xt + 2.1, WALL + 1.7, 35.1))
     # odciążenie przewodu zasilania (pkt 51): mostek na opaskę tuż za wejściem, kabel przypięty do dna
@@ -322,9 +321,12 @@ def bar(k):
                 x = XB[i] + sx
                 if x0 + 2 < x < x1 - 2: b = b - cyl('z', (x, CHIN + sy), BAR_Z[0] - 1, BAR_Z[1] + 1, 1.7) - cyl('z', (x, CHIN + sy), BAR_Z[1] - 3, BAR_Z[1] + 1, 3.0)
     if k == NP:
-        for y in [t + 3.0 for t in MPB_TABS] + [MP_Y0 + c for c in COMB_SCREWS]:
-            xx = XB[0] + 4 if y in [t + 3.0 for t in MPB_TABS] else XB[0] + 3.0
-            p = mp_T((xx, y, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[1] - 6, BAR_Z[1] + 0.1, 2.0)
+        b = b - box(x0 - 1, NOTCH_Y[0], NOTCH_Z, x1 + 1, NOTCH_Y[1], TAB_Z[1] + 1)
+        for c in MP_BTN_Y:                       # rowki pod kołnierze popychaczy, żeby dało się je wsunąć przy zamontowanym słupku
+            y = mp_T((0.0, MP_Y0 + c, 0))[1]; b = b - box(x0 - 1, y - 3.2, BAR_Z[1] - 1.1, x1 + 1, y + 3.2, BAR_Z[1] + 0.1)
+        for dx, y in [(4.0, MPB_A + 3.0)] + [(3.0, c) for c in COMB_SCREWS]:
+            p = mp_T((XB[0] + dx, MP_Y0 + y, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[1] - 6, BAR_Z[1] + 0.1, 2.0)
+        p = mp_T((XB[0] + 4.0, MP_Y0 + MPB_B + 3.0, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[0] - 1, NOTCH_Z + 0.1, 2.0)
     return b
 
 def mp_bracket():
@@ -335,13 +337,13 @@ def mp_bracket():
     p = p - box(mx + 53.0, my + 8.0, mz - 6, mx + 61.5, my + 36.5, mz)
     p = p + box(mx + 4, my + 15.5, mz - 5.0, mx + 43.7, my + 24.5, mz - 0.5) + box(mx + 43.7, my + 2, mz - 5.0, mx + 52, my + 42, mz - 0.5)
     for hx, hy in MP_HOLES: p = p + cyl('z', (mx + hx, my + hy), mz - 5.0, mz, 2.4) - cyl('z', (mx + hx, my + hy), mz - 5.1, mz + 0.1, 1.1)
-    xb = XB[0]
-    for y0 in MPB_TABS:
-        t = box(xb + 0.5, y0, TAB_Z[0], mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, min(y0, my - 2.0), mz - 5.0, mx + 7.8, y0 + 6.0, TAB_Z[0] + 2.0)
-        p = p + t - cyl('z', (xb + 4, y0 + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 3, 1.7)
+    xb = XB[0]; ya, yb = my + MPB_A, my + MPB_B
+    p = p + box(xb + 0.5, ya, TAB_Z[0], mx + 7.8, ya + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, my + 45.2, mz - 5.0, mx + 7.8, ya + 6.0, TAB_Z[0] + 2.0) - cyl('z', (xb + 4, ya + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 3, 1.7)
+    p = p + box(xb + 0.5, yb, NOTCH_Z + 0.1, mx + 1.0, yb + 6.0, mz - 2.0) - cyl('z', (xb + 4, yb + 3.0), NOTCH_Z - 1, mz, 1.7) - cyl('z', (xb + 4, yb + 3.0), mz - 3.6, mz - 1.9, 1.7, 40, 3.4)   # M3 × 6 z łbem stożkowym
+    p = p - box(mx + 8.5, my - 3.0, mz - 6.0, mx + 43.5, my + 6.0, mz + 1.0)                                                  # wycięcie nad gniazdem J1 panelu i pod lutami listwy goldpin
     # kropki tylko w cienkiej płycie (pkt 49, 59, 62); omijają zgrubienia, tulejki, okno i krawędzie
     av = [(mx + 52.5, my + 7.5, mx + 62.0, my + 37.0), (mx + 62.5, my - 5, mx + 80, my + 50)]
-    av += [(mx + 4, my + 15.5, mx + 43.7, my + 24.5), (mx + 43.7, my + 2, mx + 52, my + 42), (mx - 1, my - 60, mx + 7.2, my + 60)]   # zgrubienia i pas przy zaczepach – pełny materiał (pkt 62)
+    av += [(mx + 4, my + 15.5, mx + 43.7, my + 24.5), (mx + 43.7, my + 2, mx + 52, my + 42), (mx - 1, my - 60, mx + 7.2, my + 60), (mx + 8.0, my - 5.0, mx + 44.0, my + 6.5)]   # zgrubienia i pas przy zaczepach – pełny materiał (pkt 62)
     av += [(mx + hx - 2.4, my + hy - 2.4, mx + hx + 2.4, my + hy + 2.4) for hx, hy in MP_HOLES]
     p = p - dots_cut(dot_grid(mx + 3.3, mx + 69.7, my - 1.0, my + 45.5, 4.5, 1.5, avoid=av), 'z', mz - 6, mz + 1)
     for hx, hy in MP_HOLES: p = p - cyl('z', (mx + hx, my + hy), mz - 6.0, mz + 1.0, 1.1)     # na końcu: pas przy zaczepach nie zalewa otworów
@@ -353,7 +355,7 @@ def comb():
     y0, y1 = my + MP_BTN_Y[0] - 4.0, my + MP_BTN_Y[-1] + 4.0
     c = box(WALL + 1.5, y0, zc - 1.0, mx - 3.0, y1, zc + 4.0) + box(XB[0] - 3.0, y0, TAB_Z[0] + 0.05, mx - 3.0, y1, zc - 0.9)
     for by in MP_BTN_Y:
-        c = c - cyl('x', (my + by, zc), WALL, mx, 1.7, 24) - box(WALL, my + by - 1.3, zc - 2.0, mx, my + by + 1.3, zc)
+        c = c - cyl('x', (my + by, zc), WALL, mx, 1.7, 24) - box(WALL, my + by - 1.3, zc - 2.4, mx, my + by + 1.3, zc)
     for cy in COMB_SCREWS:
         c = c - cyl('z', (XB[0] + 3.0, my + cy), TAB_Z[0] - 1, zc + 5, 1.7) - cyl('z', (XB[0] + 3.0, my + cy), zc + 1.2, zc + 5, 3.0)
     return mp_Tm(c)
@@ -382,10 +384,10 @@ def button_marks():
 def clamp():
     """listewka blokująca na dnie za płytkami czujników; 2 wkręty M3 od spodu we wkładki (pkt 39)"""
     xs = [x for k, x in VERT]; c = box(min(xs) - 3.5, WALL + 0.05, CLAMP_Z[0], max(xs) + 3.5, WALL + CLAMP_H, CLAMP_Z[1])
-    for xc, zc in clamp_screws(): c = c - cyl('y', (xc, zc), WALL - 0.1, WALL + 6.0, 2.0)
+    for xc, zc in clamp_screws(): c = c - cyl('y', (xc, zc), WALL - 0.1, WALL + CLAMP_H + 0.1, 2.0)
     return c
 def foot(tilt=0.0, frame='housing'):
-    """nóżka prosta (tilt = 0) albo pochylona do tyłu o tilt°; 2 gniazda Ø13 × 1,6 na podkładki gumowe od spodu.
+    """nóżka prosta (tilt = 0) albo pochylona do tyłu o tilt°; 2 gniazda Ø13 × 0,8 na podkładki gumowe od spodu.
     frame='table' – do druku (spód płaski na stole), 'housing' – w układzie obudowy (do złożenia)."""
     hs = rbox(-40, 0, 0, 40, H, D + R, R) - box(-40, -1, D, 40, H + 1, D + R + 1)
     holes = U([cyl('y', (0, zf), -7.0, 0.1, 2.0) for zf in (12.0, 36.0)])
@@ -394,7 +396,7 @@ def foot(tilt=0.0, frame='housing'):
     if tilt: blk = m3d.Manifold.batch_hull([blk, rbox(-11, b[1], b[2] + 2, 11, b[1] + 4.0, b[5] - 2, 2.0)])
     f = blk - rot(hs) - rot(holes)
     bb = f.bounding_box(); y0 = bb[1]
-    for zp in (bb[2] + 10.0, bb[5] - 10.0): f = f - cyl('y', (0, zp), y0 - 1, y0 + 1.6, 6.5, 32)
+    for zp in (bb[2] + 10.0, bb[5] - 10.0): f = f - cyl('y', (0, zp), y0 - 1, y0 + 0.8, 6.5, 32)
     return f.rotate([-tilt, 0, 0]) if (tilt and frame == 'housing') else f
 def dowel(): return cyl('x', (0, 0), -4.8, 4.8, 1.6 - FIT / 2)
 
