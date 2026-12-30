@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.0751.001
+
+- **Dojazd do pracy ma pięć wyglądów** (na końcu grupy Transport): droga, prosty, ikona z lewej, kolumny i pasek czasu. Różnią się na 3 panelach.
+- Dojazd: czarne tło zamiast kolorowej poświaty, mniejsze minuty i znak celu w środku wiersza, spokojniejsza, krótsza droga.
+
 ## 26.003012.0035.001
 
 - **Miernik prądu INA228, INA237 i INA238** (płytka z rezystorem 15 mΩ, do 10 A): wykrywany sam pod adresem 0x40, także podłączony w trakcie pracy. INA260 działa jak dotąd. Gdy brakuje połączenia Vin+ z VBus, panel to pokazuje i liczy moc dla 5 V.

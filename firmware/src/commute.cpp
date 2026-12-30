@@ -52,7 +52,7 @@ static void fetchCommute(bool all) {   // all = sprawdzenie z panelu albo podglÄ
 void commuteLoop() {
   static uint32_t last = 0; if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
   if (cForce) { cForce = false; fetchCommute(true); cBusy = false; return; }
-  static uint32_t pvAt = 0; if (previewId == "h_commute" && (!pvAt || millis() - pvAt > 60000UL)) { pvAt = millis(); fetchCommute(true); return; }
+  static uint32_t pvAt = 0; if (previewId.startsWith("h_commute") && (!pvAt || millis() - pvAt > 60000UL)) { pvAt = millis(); fetchCommute(true); return; }
   String on = onList(); if (on.indexOf(",h_commute,") < 0) return;
   if (last && millis() - last < 300000UL && cfgRev == 0) return; static uint32_t rev = 0; if (last && millis() - last < 300000UL && rev == cfgRev) return;
   last = millis(); rev = cfgRev; fetchCommute(false); }
