@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.2029.001
+
+- Ustawienia: pierwsza zakładka nazywa się „Ogólne”.
+
 ## 26.003012.1959.001
 
 - Kafelki „Podłączone czujniki” mają stałą wysokość i nie skaczą, gdy zmieniają się odczyty. Położenie pokazuje odchylenie od pionu.
