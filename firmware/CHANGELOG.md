@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1549.001
+
+- Nowa, zwarta instrukcja „Podłączanie czujników” (po polsku i angielsku).
+- Próg ekranu „Kiedy wietrzyć” jest teraz w Czujniki → CO₂.
+
 ## 26.003012.1533.001
 
 - **Cztery nowe ekrany czujnika obecności:** Radar z góry, Ruch w strefach, Dzień przy biurku i Tydzień przy biurku.
