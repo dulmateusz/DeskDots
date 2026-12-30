@@ -67,7 +67,7 @@ static bool tslReg(uint8_t reg, uint16_t& v) { Wire.beginTransmission(0x29); Wir
 static void readTsl() {
   if (tc.rev != cfgRev) { tslSetup(); return; }                                                          // zmienione ustawienia
   if ((int32_t)(millis() - tc.skip) < 0) return;                                                          // po zmianie wzmocnienia poczekaj na pełny pomiar
-  uint16_t full, ir; if (!tslReg(0x14, full) || !tslReg(0x16, ir)) return; sens.ir = ir; sens.full = full;
+  static uint32_t okAt = 0; uint16_t full, ir; if (!tslReg(0x14, full) || !tslReg(0x16, ir)) { if (okAt && millis() - okAt > 10000 && !sens.bh) { sens.lux = NAN; okAt = 0; } return; } okAt = millis();   // odłączony czujnik: jasność wraca do ręcznej sens.ir = ir; sens.full = full;
   const uint16_t top = tc.ms <= 100 ? 33000 : 60000; bool chg = false;
   if (tc.autoGain) { tsl2591Gain_t g = tsl.getGain(), n = g;                                              // auto: dobierz wzmocnienie do jasności
     if (full > top) n = g == TSL2591_GAIN_MAX ? TSL2591_GAIN_HIGH : g == TSL2591_GAIN_HIGH ? TSL2591_GAIN_MED : TSL2591_GAIN_LOW;

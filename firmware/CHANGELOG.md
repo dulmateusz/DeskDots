@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1559.001
+
+- **Automatyczna jasność:** luksy dla ciemnego i jasnego pokoju można wpisać ręcznie, a „Sprawdź działanie” udaje wybrane światło i pokazuje, czy wyświetlacz świeci tak, jak powinien (także bez czujnika). Po odłączeniu czujnika jasność wraca do ręcznej.
+- **Zakres wykresów:** skalowanie automatyczne albo stałe, z wartościami domyślnymi i przyciskiem „Przywróć domyślne”.
+- Zielone kropki przy działających czujnikach, osobna karta „Symulacje” i rozwijane części w jednym stylu.
+
 ## 26.003012.1549.001
 
 - Nowa, zwarta instrukcja „Podłączanie czujników” (po polsku i angielsku).
