@@ -73,3 +73,7 @@ void demoRun(int panels, uint32_t ms) { gMs = ms; cfg.panels = panels; W = panel
 void demoPrev(const char* id) { previewId = id; previewUntil = id[0] ? 0x7fffffff : 0; }
 
 void dataAges(JsonDocument& d) { d["wxAgo"] = 240; d["airAgo"] = 900; d["fxAgo"] = 7200; d["depAgo"] = 20; }
+
+int offSecs() { return cfg.offAfter ? cfg.offAfter * 60 : 600; }
+int ldHoldS() { return 30; }
+volatile bool ldPend = false;

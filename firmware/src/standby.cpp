@@ -3,7 +3,7 @@
 #include "gfx.h"
 
 bool sleepNow = false;                 // „Uśpij teraz” z panelu (do „Obudź” albo następnego ekranu)
-static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; bool dark = false; uint32_t rev = 0xFFFFFFFF; int bri = 15; } sb;
+static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; bool dark = false; uint32_t rev = 0xFFFFFFFF; int bri = 15, off = 600, hold = 0; } sb;
 static int hmin(JsonVariantConst v, int d) {   // „23:30” albo dawna pełna godzina (23) → minuty od północy
   if (v.is<int>()) return constrain(v.as<int>(), 0, 23) * 60; const char* s = v | ""; if (!isdigit((uint8_t)*s)) return d; const char* c = strchr(s, ':'); return constrain(atoi(s), 0, 23) * 60 + (c ? constrain(atoi(c + 1), 0, 59) : 0); }
 static void sbCfg() {
@@ -11,13 +11,14 @@ static void sbCfg() {
   sb.mode = x["sleepMode"] | (cfg.offAfter ? "presence" : "on"); sb.scr = x["sleepScr"] | "pixel"; if (sb.scr == "moon" || sb.scr == "candle") sb.scr = "logo";   // usunięte wyglądy
   sb.bri = constrain((int)(x["sleepBri"] | max(3, min((int)cfg.nightBri, 20))), 1, 100);
   sb.dark = x["offDark"] | false;
+  sb.off = offSecs(); sb.hold = cfg.motion == "ld2410u" ? ldHoldS() : 0;
   sb.from = hmin(x["sleepFrom"], 1380); sb.to = hmin(x["sleepTo"], 360);
 }
 // zgaszone światło: poniżej 2 lx przez 20 s wyświetlacz gaśnie, powyżej 4 lx od razu wraca
 static bool darkRoom() { static bool on = false; static uint32_t t0 = 0; if (!sb.dark || !(sens.tsl || sens.bh) || isnan(sens.lux)) { on = false; t0 = 0; return false; } if (on) { if (sens.lux > 4) { on = false; t0 = 0; } } else if (sens.lux < 2) { if (!t0) t0 = millis() | 1; else if (millis() - t0 > 20000UL) on = true; } else t0 = 0; return on; }
 bool standbyActive() {
   sbCfg(); if (sleepNow || darkRoom()) return true;
-  bool pres = (sb.mode == "presence" || sb.mode == "both") && sens.mot && millis() - sens.lastMove > (cfg.offAfter ? cfg.offAfter : 10) * 60000UL;
+  bool pres = (sb.mode == "presence" || sb.mode == "both") && sens.mot && (cfg.motion != "ld2410u" || sens.ldOk) && millis() - sens.lastMove > max(1, sb.off - sb.hold) * 1000UL;   // czas liczony razem z tym, który odczekuje sam radar
   bool hrs = false; struct tm t;
   if ((sb.mode == "hours" || sb.mode == "both") && ts.synced && nowTm(&t)) { int h = t.tm_hour * 60 + t.tm_min; hrs = sb.from > sb.to ? (h >= sb.from || h < sb.to) : (h >= sb.from && h < sb.to); }
   return pres || hrs;

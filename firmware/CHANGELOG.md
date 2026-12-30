@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1459.001
+
+- **Czujnik obecności:** stan wraca do „pusto”, gdy nikogo nie ma (wcześniej zostawał „ktoś jest”, jeśli wygaszanie po czasie było na 0).
+- LD2410C przez UART: urządzenie sprawdza, czy czujnik wysyła dane i odbiera ustawienia, a w razie kłopotu panel podpowiada, który przewód sprawdzić. Przy tym trybie nie ma już wyboru pinu, bo wyjście OUT jest niepotrzebne.
+- **Czuwanie podczas nieobecności:** czas ustawiany w minutach i sekundach (od 5 s). Liczy się razem z opóźnieniem radaru. Gdy radar jest odłączony, wyświetlacz nie zasypia przez pomyłkę.
+- Zasięg i czułość radaru działają od razu po zapisaniu (wcześniej dopiero po kolejnym zapisie).
+
 ## 26.003012.1303.001
 
 - **Wszystko o pokoju** na 1 i 2 panelach: ostatnia strona jest zawsze pełna, bez pustego dołu.

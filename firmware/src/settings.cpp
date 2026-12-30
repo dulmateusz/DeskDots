@@ -173,7 +173,6 @@ bool applySettingsJson(const String& body, bool& needRestart) {
   if (d["tOff"].is<float>()) cfg.tOff = d["tOff"];
   if (d["newPin"].is<const char*>()) cfg.pin = d["newPin"].as<String>();   // zmiana hasła do panelu ("" = wyłącz logowanie)
   if (cfg.motion + "/" + String(cfg.motionPin) + "/" + String(cfg.i2cOn) != oldSens) sensorsBegin();   // tylko gdy zmieniło się podłączenie
-  ldApplyConfig();
   if (d["tz"].is<const char*>() || d["ntp"].is<const char*>() || d["ntp2"].is<const char*>() || d["ntpEvery"].is<int>()) { if (WiFi.status() == WL_CONNECTED) timeBegin(); }
   if (cfg.events.length() > 3800) cfg.events = "[]";
   if (!d["trashDates"].isNull()) trashSetJson(d["trashDates"]);
@@ -188,6 +187,7 @@ bool applySettingsJson(const String& body, bool& needRestart) {
     for (JsonPair kv : d.as<JsonObject>()) { const char* k = kv.key().c_str(); bool sk = false; for (auto s2 : skip) if (!strcmp(k, s2)) sk = true;
       if (!sk && (known[k].isNull() || x[k].is<JsonVariant>() && !x[k].isNull())) x[k] = kv.value(); }
     String o; serializeJson(x, o); if (o.length() < 16000) cfg.extra = o; else devLog(2, "Ustawienia", "Za dużo danych – nie zapisano"); }
+  ldPend = true;   // radar dostaje nowe wartości w pętli głównej, już po zapisaniu
   saveSettings();
   return true;
 }

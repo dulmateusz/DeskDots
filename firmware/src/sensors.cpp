@@ -112,16 +112,19 @@ static void pickRoom() { static JsonDocument x; static uint32_t rev = 0xFFFFFFFF
 static void ldCmd(uint16_t cmd, const uint8_t* d = nullptr, uint8_t n = 0) {
   uint8_t h[] = {0xFD, 0xFC, 0xFB, 0xFA, (uint8_t)(n + 2), 0, (uint8_t)(cmd & 0xFF), (uint8_t)(cmd >> 8)}; Serial1.write(h, 8);
   if (n) Serial1.write(d, n); const uint8_t t[] = {0x04, 0x03, 0x02, 0x01}; Serial1.write(t, 4); Serial1.flush(); delay(60);
-  while (Serial1.available()) Serial1.read();   // potwierdzenie (ACK) pomijamy
+  int k = 0; const uint8_t A[] = {0xFD, 0xFC, 0xFB, 0xFA}; while (Serial1.available()) { uint8_t c = Serial1.read(); k = c == A[k] ? k + 1 : c == 0xFD; if (k == 4) { sens.ldAck = true; k = 0; } }   // potwierdzenie = radar słyszy płytkę
 }
 static void ldCfgOn() { const uint8_t v[] = {0x01, 0x00}; ldCmd(0x00FF, v, 2); }
 static void ldCfgOff() { ldCmd(0x00FE); }
 static void put32(uint8_t* p, uint16_t key, uint32_t v) { p[0] = key; p[1] = key >> 8; p[2] = v; p[3] = v >> 8; p[4] = v >> 16; p[5] = v >> 24; }
 static void ldGateSens(uint16_t gate, uint8_t move, uint8_t still) { uint8_t d[18]; put32(d, 0, gate); put32(d + 6, 1, move); put32(d + 12, 2, still); ldCmd(0x0064, d, 18); }
 static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; return x[k] | def; }
+volatile bool ldPend = false; static String ldSig;
+int offSecs() { int s = (int)ex("offSec", 0); return s > 0 ? constrain(s, 5, 14400) : cfg.offAfter ? cfg.offAfter * 60 : 600; }   // po ilu sekundach bez nikogo zaczyna się czuwanie
+int ldHoldS() { return constrain((int)ex("ldHold", 30), 1, max(1, offSecs())); }   // radar nie może czekać dłużej, niż wynosi czas do czuwania
 void ldApplyConfig() {
   if (cfg.motion != "ld2410u") return;
-  int gates = constrain((int)roundf(ex("ldGate", 3) / 0.75f), 2, 8), hold = constrain((int)ex("ldHold", 30), 1, 65535);
+  int gates = constrain((int)roundf(ex("ldGate", 3) / 0.75f), 2, 8), hold = ldHoldS();
   uint8_t mv = 100 - constrain((int)ex("ldMove", 50), 0, 100), st = 100 - constrain((int)ex("ldStill", 40), 0, 100);   // czułość % → próg energii
   ldCfgOn();
   uint8_t d[18]; put32(d, 0, gates); put32(d + 6, 1, gates); put32(d + 12, 2, hold); ldCmd(0x0060, d, 18);         // zasięg i czas „pusto”
@@ -155,7 +158,7 @@ static void readLd() {
     if (n >= 6) { int len = b[4] | (b[5] << 8); if (len > 40) { n = 0; continue; }
       if (n == 6 + len + 4) {
         if (b[n - 4] == 0xF8 && b[n - 1] == 0xF5 && b[7] == 0xAA) {
-          sens.ldState = b[8]; sens.ldMove = b[11]; sens.ldStill = b[14]; sens.ldDist = b[15] | (b[16] << 8); sens.ldOk = true;
+          sens.ldState = b[8]; sens.ldMove = b[11]; sens.ldStill = b[14]; sens.ldDist = b[15] | (b[16] << 8); sens.ldAt = millis(); if (!sens.ldOk) { sens.ldOk = true; devLog(0, "Czujniki", "Czujnik obecności LD2410C wysyła dane"); }
           if (b[6] == 0x01 && sens.ldCal >= 0 && sens.ldCal < 100) for (int g = 0; g < 9; g++) {   // ramka inżynierska: 9 bramek ruchu i 9 bezruchu
             sens.ldMaxM[g] = max(sens.ldMaxM[g], b[19 + g]); sens.ldMaxS[g] = max(sens.ldMaxS[g], b[28 + g]); }
           if (sens.ldState) { sens.lastMove = millis(); sens.present = true; }
@@ -165,10 +168,13 @@ static void readLd() {
 }
 void sensorsLoop() {
   static uint32_t tI2c = 0; uint32_t m = millis();
-  if (cfg.motion == "ld2410u") { readLd();
+  if (cfg.motion == "ld2410u") { readLd(); static uint32_t tA = 0; static uint8_t tries = 0;
+    if (ldPend && sens.ldCal != 0 && !(sens.ldCal > 0 && sens.ldCal < 100)) { ldPend = false; String g = String(ex("ldGate", 3)) + "/" + ldHoldS() + "/" + ex("ldMove", 50) + "/" + ex("ldStill", 40) + "/" + ex("ldBt", 0) + "/" + ex("ldCalOk", 0); if (g != ldSig) { ldSig = g; ldApplyConfig(); } }   // tylko gdy coś się zmieniło
+    if (sens.ldOk && !sens.ldAck && tries < 3 && m - tA > 5000) { tA = m; tries++; ldApplyConfig(); if (sens.ldAck) devLog(0, "Czujniki", "Czujnik obecności przyjął ustawienia"); else if (tries == 3) devLog(1, "Czujniki", "Czujnik obecności nie odbiera ustawień – sprawdź przewód TX płytki do RX czujnika"); }   // radar bywa gotowy później niż płytka
+    if (sens.ldOk && millis() - sens.ldAt > 10000) { sens.ldOk = false; sens.ldAck = false; tries = 0; sens.ldState = 0; devLog(1, "Czujniki", "Czujnik obecności przestał wysyłać dane"); }
     if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
   else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
-  if (sens.mot && cfg.offAfter && m - sens.lastMove > cfg.offAfter * 60000UL) sens.present = false;
+  if (sens.mot && sens.present && millis() - sens.lastMove > (cfg.motion == "ld2410u" ? 3000UL : 60000UL)) sens.present = false;   // radar sam odczekuje „czas do pusto”, PIR potrzebuje podtrzymania
   if (sens.scd && scdCfg()) return;
   if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh && !(sens.tsl && tc.use)) readBh(); if (sens.scd) readScd(); pickRoom(); }
   if (sens.tsl) { static uint32_t tL = 0; if (m - tL >= 200) { tL = m; readTsl(); } }
@@ -190,7 +196,7 @@ String sensorsJson() {
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; }
-  if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; }
+  if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { d["ldDist"] = sens.ldDist; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; d["ldAck"] = sens.ldAck; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
   if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }
   if (!isnan(sens.scdT)) { d["scdT"] = f1(sens.scdT); d["scdH"] = (int)sens.scdH; } if (!isnan(sens.bmeT)) { d["bmeT"] = f1(sens.bmeT); d["bmeH"] = (int)sens.bmeH; }

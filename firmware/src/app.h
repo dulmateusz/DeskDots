@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.1303.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1459.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -157,7 +157,7 @@ struct Sensors {
   float press = NAN, gas = NAN; int iaq = -1;               // BME688: hPa, opór gazu [kΩ], przybliżony indeks jakości powietrza 0–500
   float t = NAN, h = NAN, lux = NAN; int co2 = 0;
   bool present = false; uint32_t lastMove = 0;
-  int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false;
+  int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false; bool ldAck = false; uint32_t ldAt = 0;
   int ldCal = -1; uint32_t ldCalStart = 0; uint8_t ldMaxM[9] = {0}, ldMaxS[9] = {0};   // kalibracja: -1 brak, 0–99 w toku (%), 100 gotowe   // LD2410C przez UART: cm, energia 0–100, 0=pusto 1=ruch 2=bezruch 3=oba
   float shtT = NAN, shtH = NAN, scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
   int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła
@@ -170,6 +170,7 @@ void sensorsBegin();
 void sensorsLoop();
 String sensorsJson();
 void ldCalibrate();            // LD2410C: kalibracja pustego pokoju (10 s)
+int offSecs(); int ldHoldS(); extern volatile bool ldPend;
 void ldApplyConfig();          // LD2410C: zasięg, czułość, czas „pusto” z ustawień
 void dataLoop();               // cykliczne pobieranie
 void dataRefreshNow();

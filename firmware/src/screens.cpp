@@ -409,7 +409,7 @@ static void hDesk() {
   if (W > 128) { hDeskW(); return; }
   textC(sens.present ? T("JESTEŚ","PRESENT") : T("PUSTO","EMPTY"), W / 2, 12, one() ? 1 : 2, sens.present ? GRN : GRY);
   uint32_t ago = (millis() - sens.lastMove) / 60000; text3C(T("RUCH ","MOTION ") + String(ago) + T(" MIN TEMU"," MIN AGO"), W / 2, 40, GRY);
-  if (cfg.offAfter) text3C(T("WYGASZANIE PO ","OFF AFTER ") + String(cfg.offAfter) + " MIN", W / 2, 52, SOFT);
+  if (cfg.offAfter) { int o = offSecs(); text3C(T("WYGASZANIE PO ","OFF AFTER ") + (o >= 60 ? String(o / 60) + " MIN" : String("")) + (o % 60 ? String(o >= 60 ? " " : "") + String(o % 60) + " S" : String("")), W / 2, 52, SOFT); }
 }
 // ---------- POWIADOMIENIA: jednorazowe, na czas z ustawień, ważne przed zwykłymi ----------
 // rodzaj "grupa.id" jak w panelu (sens.co2, access.door, protect.ring, net.wan, sys.upd…)
