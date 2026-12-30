@@ -119,7 +119,7 @@ static void ldCfgOff() { ldCmd(0x00FE); }
 static void put32(uint8_t* p, uint16_t key, uint32_t v) { p[0] = key; p[1] = key >> 8; p[2] = v; p[3] = v >> 8; p[4] = v >> 16; p[5] = v >> 24; }
 static void ldGateSens(uint16_t gate, uint8_t move, uint8_t still) { uint8_t d[18]; put32(d, 0, gate); put32(d + 6, 1, move); put32(d + 12, 2, still); ldCmd(0x0064, d, 18); }
 static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; return x[k] | def; }
-volatile bool ldPend = false; static String ldSig;
+volatile bool ldPend = false; static String ldSig; static volatile uint32_t ldLook = 0; static bool ldEng = false; static uint8_t ldGM[9], ldGS[9];
 int offSecs() { int s = (int)ex("offSec", 0); return s > 0 ? constrain(s, 5, 14400) : cfg.offAfter ? cfg.offAfter * 60 : 600; }   // po ilu sekundach bez nikogo zaczyna się czuwanie
 int ldHoldS() { return constrain((int)ex("ldHold", 30), 1, max(1, offSecs())); }   // radar nie może czekać dłużej, niż wynosi czas do czuwania
 void ldApplyConfig() {
@@ -145,7 +145,7 @@ void ldCalibrate() {
 static void ldCalFinish() {
   ldCfgOn(); ldCmd(0x0063);               // koniec trybu inżynierskiego
   for (int g = 0; g < 9; g++) ldGateSens(g, min(100, sens.ldMaxM[g] + 10), min(100, sens.ldMaxS[g] + 10));
-  ldCfgOff(); sens.ldCal = 100;
+  ldCfgOff(); ldEng = false; sens.ldCal = 100;
   JsonDocument x; deserializeJson(x, cfg.extra); x["ldCalOk"] = 1; cfg.extra = ""; serializeJson(x, cfg.extra); saveSettings();
 }
 // LD2410C: ramka danych F4 F3 F2 F1 | długość(2) | typ 0x02 | 0xAA | stan | ruch cm(2) | energia ruchu | bezruch cm(2) | energia bezruchu | odległość(2) | 0x55 0x00 | F8 F7 F6 F5
@@ -159,6 +159,7 @@ static void readLd() {
       if (n == 6 + len + 4) {
         if (b[n - 4] == 0xF8 && b[n - 1] == 0xF5 && b[7] == 0xAA) {
           sens.ldState = b[8]; sens.ldMove = b[11]; sens.ldStill = b[14]; sens.ldDist = b[15] | (b[16] << 8); sens.ldAt = millis(); if (!sens.ldOk) { sens.ldOk = true; devLog(0, "Czujniki", "Czujnik obecności LD2410C wysyła dane"); }
+          if (b[6] == 0x01 && len >= 31) for (int g = 0; g < 9; g++) { ldGM[g] = b[19 + g]; ldGS[g] = b[28 + g]; }
           if (b[6] == 0x01 && sens.ldCal >= 0 && sens.ldCal < 100) for (int g = 0; g < 9; g++) {   // ramka inżynierska: 9 bramek ruchu i 9 bezruchu
             sens.ldMaxM[g] = max(sens.ldMaxM[g], b[19 + g]); sens.ldMaxS[g] = max(sens.ldMaxS[g], b[28 + g]); }
           if (sens.ldState) { sens.lastMove = millis(); sens.present = true; }
@@ -169,9 +170,10 @@ static void readLd() {
 void sensorsLoop() {
   static uint32_t tI2c = 0; uint32_t m = millis();
   if (cfg.motion == "ld2410u") { readLd(); static uint32_t tA = 0; static uint8_t tries = 0;
-    if (ldPend && sens.ldCal != 0 && !(sens.ldCal > 0 && sens.ldCal < 100)) { ldPend = false; String g = String(ex("ldGate", 3)) + "/" + ldHoldS() + "/" + ex("ldMove", 50) + "/" + ex("ldStill", 40) + "/" + ex("ldBt", 0) + "/" + ex("ldCalOk", 0); if (g != ldSig) { ldSig = g; ldApplyConfig(); } }   // tylko gdy coś się zmieniło
+    if (ldPend && sens.ldCal != 0 && !(sens.ldCal > 0 && sens.ldCal < 100)) { ldPend = false; String g = String(ex("ldGate", 3)) + "/" + ldHoldS() + "/" + ex("ldMove", 50) + "/" + ex("ldStill", 40) + "/" + ex("ldBt", 0) + "/" + ex("ldCalOk", 0); if (g != ldSig) { ldSig = g; ldApplyConfig(); ldEng = false; } }   // tylko gdy coś się zmieniło
+    { bool cal = sens.ldCal >= 0 && sens.ldCal < 100, want = ldLook && millis() - ldLook < 4000; if (sens.ldOk && !cal && want != ldEng) { ldEng = want; if (!want) ldLook = 0; ldCfgOn(); ldCmd(want ? 0x0062 : 0x0063); ldCfgOff(); } }   // energie stref tylko wtedy, gdy ktoś patrzy na podgląd w panelu
     if (sens.ldOk && !sens.ldAck && tries < 3 && m - tA > 5000) { tA = m; tries++; ldApplyConfig(); if (sens.ldAck) devLog(0, "Czujniki", "Czujnik obecności przyjął ustawienia"); else if (tries == 3) devLog(1, "Czujniki", "Czujnik obecności nie odbiera ustawień – sprawdź przewód TX płytki do RX czujnika"); }   // radar bywa gotowy później niż płytka
-    if (sens.ldOk && millis() - sens.ldAt > 10000) { sens.ldOk = false; sens.ldAck = false; tries = 0; sens.ldState = 0; devLog(1, "Czujniki", "Czujnik obecności przestał wysyłać dane"); }
+    if (sens.ldOk && millis() - sens.ldAt > 10000) { sens.ldOk = false; sens.ldAck = false; ldEng = false; tries = 0; sens.ldState = 0; devLog(1, "Czujniki", "Czujnik obecności przestał wysyłać dane"); }
     if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
   else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
   if (sens.mot && sens.present && millis() - sens.lastMove > (cfg.motion == "ld2410u" ? 3000UL : 60000UL)) sens.present = false;   // radar sam odczekuje „czas do pusto”, PIR potrzebuje podtrzymania
@@ -190,6 +192,8 @@ void sensorsLoop() {
           notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", sens.inaChip, true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
       else low = 0; } }
 }
+// podgląd „co widzi radar”: stan, odległości i energia w 9 strefach po 0,75 m
+String ldLive() { ldLook = millis() | 1; JsonDocument d; d["ok"] = sens.ldOk; d["s"] = sens.ldState; d["d"] = sens.ldDist; d["m"] = sens.ldMove; d["st"] = sens.ldStill; d["eng"] = ldEng; for (int g = 0; g < 9; g++) { d["gm"][g] = ldGM[g]; d["gs"][g] = ldGS[g]; } String s; serializeJson(d, s); return s; }
 String sensorsJson() {
   JsonDocument d;
   d["ina"] = sens.ina; if (briLimited) d["lim"] = true; if (sens.ina) { d["inaChip"] = sens.inaChip; if (sens.noVbus) d["noVbus"] = true; if (!isnan(sens.pw)) d["pw"] = roundf(sens.pw * 100) / 100; if (!isnan(sens.vbus)) d["vbus"] = roundf(sens.vbus * 1000) / 1000; if (!isnan(sens.cur)) d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }

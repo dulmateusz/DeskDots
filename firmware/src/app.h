@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.1459.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1508.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -168,7 +168,7 @@ struct Sensors {
 extern Sensors sens;
 void sensorsBegin();
 void sensorsLoop();
-String sensorsJson();
+String sensorsJson(); String ldLive();
 void ldCalibrate();            // LD2410C: kalibracja pustego pokoju (10 s)
 int offSecs(); int ldHoldS(); extern volatile bool ldPend;
 void ldApplyConfig();          // LD2410C: zasięg, czułość, czas „pusto” z ustawień

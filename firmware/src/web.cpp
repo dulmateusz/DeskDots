@@ -87,6 +87,7 @@ void webBegin() {
   server.on("/api/log", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", devLogJson()); });
   server.on("/api/log/clear", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); devLogClear(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
+  server.on("/api/ld/live", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", ldLive()); });
   server.on("/api/ld/calibrate", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); if (cfg.motion != "ld2410u") { r->send(400, "application/json", "{\"ok\":false}"); return; } ldCalibrate(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/spotify/start", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); String c = d["cid"] | "";
     if (c.length() < 16) { r->send(400, "application/json", "{\"ok\":false}"); return; } JsonDocument o; o["url"] = spotStart(c); String s; serializeJson(o, s); r->send(200, "application/json", s); }, nullptr, onBody);

@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1508.001
+
+- **Podgląd na żywo „co widzi radar”** (Czujniki → Obecność): widok z góry z odległością, siła ruchu i bezruchu w strefach co 0,75 m razem z progiem wykrycia oraz odległość w ostatniej minucie.
+
 ## 26.003012.1459.001
 
 - **Czujnik obecności:** stan wraca do „pusto”, gdy nikogo nie ma (wcześniej zostawał „ktoś jest”, jeśli wygaszanie po czasie było na 0).
