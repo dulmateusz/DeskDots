@@ -1,5 +1,9 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.0800.001
+
+- Samoloty: ramka na ekranie „Powiadomienia” miga przy włączonym miganiu, a przy wyłączonym całkiem znika (wcześniej świeciła stale).
+
 ## 26.003012.0751.001
 
 - **Dojazd do pracy ma pięć wyglądów** (na końcu grupy Transport): droga, prosty, ikona z lewej, kolumny i pasek czasu. Różnią się na 3 panelach.
