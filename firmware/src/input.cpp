@@ -49,6 +49,9 @@ static void accel() {
   // stuknięcie: akcja po 0,35 s, żeby początek potrząsania nie przełączał ekranu
   uint8_t c = lis.getClick(); if ((c & 0x30) && millis() - shakeT > 1500) { tapK = (c & 0x20) ? 2 : max(tapK, (uint8_t)1); if (!tapT || !(tapK == 2)) tapT = millis(); }
   if (tapK && millis() - tapT > 350) { if (millis() - moveT > 700) { sens.tapAt = millis(); screenAction(act(tapK == 2 ? "tap2" : "tap1", tapK == 2 ? "dash" : "next")); } tapK = 0; tapT = 0; }
+  if (flag("moveAlert", false)) { static uint8_t mv = 0; static uint32_t quiet = 0, said = 0; static bool moved = false; uint32_t q = millis();   // przesunięcie: ruch trwający co najmniej pół sekundy, bez potrząsania; stuknięcie jest krótsze
+    if (m2 > .25f) { if (mv < 40) mv++; quiet = q; if (mv >= 25) moved = true; } else if (mv && q - quiet > 200) mv--;
+    if (moved && q - quiet > 1500) { moved = false; mv = 0; if (q > 60000UL && q - shakeT > 4000 && (!said || q - said > 60000UL)) { said = q; notifyShow(T("PRZESUNIĘTO DESKDOTS","DESKDOTS MOVED"), T("CZUJNIK POŁOŻENIA","POSITION SENSOR"), "", T("SYSTEM","SYSTEM"), false); } } }
   if (flag("autoRot", true)) { static int cnt = 0; String up = act("upAx", "y+");   // która oś pokazuje „w górę”, gdy DeskDots stoi prosto (kalibracja w panelu)
     float v = (up[0] == 'x' ? e.acceleration.x : up[0] == 'z' ? e.acceleration.z : e.acceleration.y) * (up[1] == '-' ? -1 : 1); bool ud = v < -6;
     if (ud != upsideDown) { if (++cnt > 25) { upsideDown = ud; cnt = 0; } } else cnt = 0; }

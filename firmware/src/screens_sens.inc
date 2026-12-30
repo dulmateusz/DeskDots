@@ -1,8 +1,8 @@
 // ======================= ekrany z własnych czujników (SHT45, SCD40, BME688, TSL2591, LIS3DH) =======================
 static const RGB LIM{160,220,60}, GRID{45,45,52};
 static RGB sTc(float v) { return v < 18 ? CY : v < 20 ? RGB{120,220,200} : v <= 24 ? GRN : v <= 26 ? AMB : RED; }
-static RGB sHc(float v) { return v < 30 || v > 70 ? RED : v < 40 || v > 60 ? AMB : GRN; }
-static RGB sCc(float v) { return v < 800 ? GRN : v < 1200 ? AMB : RED; }
+static RGB sHc(float v) { return v < humLo() - 5 || v > humHi() + 10 ? RED : v < humLo() || v > humHi() ? AMB : GRN; }
+static RGB sCc(float v) { return v < co2W() ? GRN : v < co2A() ? AMB : RED; }
 static RGB sIc(float v) { return v < 50 ? GRN : v < 100 ? LIM : v < 150 ? AMB : RED; }
 // liczba ze znakiem stopnia bez przeliczania na °F (kąt, różnica temperatur)
 static int degW(const String& s, int k) { return tw(s, k) + 5 * k; }

@@ -21,7 +21,7 @@ static void nsIcon(int i, int x, int y, int k, RGB c) { for (int r = 0; r < 16; 
 static void nsDraw(int i, bool imp) { const NsD& d = NSD[i]; float v = nsVal(i), L = nsLim(i); if (isnan(v) || (nCur.ex && (d.up ? v < L : v > L))) v = d.up ? L + (d.hi - L) * 0.25f : L - (L - d.lo) * 0.25f; RGB c = d.c; bool on = bl5(); String tt = T(d.pl, d.en), a = T(d.apl, d.aen), V = nf(v, i == 1 || i == 2 || i == 6 || i == 9 ? 1 : 0); if (i == 6) V = String("-") + V; String U = i == 1 || i == 2 ? String("°C") : String(d.u);
   float f = constrain((v - d.lo) / (d.hi - d.lo), 0.02f, 1.0f), g = constrain((L - d.lo) / (d.hi - d.lo), 0.0f, 1.0f);
   if (one()) { nsIcon(i, 4, 1, 1, c); int k = tw(V, 2) <= 40 ? 2 : 1; text(V, 62 - tw(V, k), k == 2 ? 2 : 5, k, WHT); text3(U, 62 - tw3(U), 18, GRY); if (tw(tt, 1) <= 62) textC(tt, 32, 27, 1, c); else text3CW(tt, 62, 32, 28, c); text3CW(a, 62, 32, 39, WHT); rect(3, 50, 58, 4, RGB{30,30,36}); rect(3, 50, lroundf(58 * f), 4, c); rect(3 + lroundf(57 * g), 48, 1, 8, WHT); text3C(String(T("PRÓG ","LIMIT ")) + nf(L, 0), 32, 58, GRY); return; }
-  int by = i == 7 && !on ? 0 : lroundf(sinf(t / 500.0f)); for (int y = 1; y < 63; y++) rect(0, y, W, 1, mixc(BLK, c, .02f + .13f * y / 64)); if (imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
+  int by = i == 7 && !on ? 0 : lroundf(sinf(t / 500.0f)); for (int y = 1; y < 63; y++) rect(0, y, W, 1, bgc(mixc(BLK, c, .02f + .13f * y / 64))); if (imp && on) for (int x = 0; x < W; x += 2) { px(x, 0, c); px(x, 63, c); }
   bool wd = W > 128; int is = wd ? 3 : 2; nsIcon(i, wd ? 6 : 4, (64 - 16 * is) / 2 + by, is, c); int x0 = wd ? 62 : 42, w = W - x0 - 5; if (tw(tt, 1) <= w) text(tt, x0, 4, 1, c); else text3L(tt, w, x0, 5, c);
   text(V, x0, 15, 2, WHT); text3(U, x0 + tw(V, 2) + 3, 24, GRY);
   if (wd) { const char* nn[2] = {nullptr, nullptr}; String vv[2]; int q = 0; auto add = [&](const char* n, float z, int dg, const char* u) { if (q < 2 && !isnan(z)) { nn[q] = n; vv[q++] = nf(z, dg) + u; } };   // obok głównego odczytu dwa inne, które pomagają ocenić sytuację
@@ -39,7 +39,7 @@ static float nsLim(int i) { if (i == 0) return X()["co2Alarm"] | 1500; JsonVaria
 static void nmLoop(uint32_t m);
 static void nsLoop() { static uint32_t at = 0, since[NSN] = {0}, last[NSN] = {0}; uint32_t m = millis(); if (m - at < 5000 || m < 120000UL) return; at = m;
   if (!isnan(sens.press) && (!nsPt || m - nsPt > 900000UL)) { nsPt = m; if (nsPn == 13) { for (int i = 0; i < 12; i++) nsPr[i] = nsPr[i + 1]; nsPn = 12; } nsPr[nsPn++] = sens.press; }
-  if (sens.mot) { if (sens.present) { nsSeen = m; if (!nsSit) nsSit = m; } else if (nsSit && m - nsSeen > 300000UL) nsSit = 0; }   // 5 minut bez nikogo = przerwa
+  if (sens.mot && !workNow()) nsSit = 0; else if (sens.mot) { if (sens.present) { nsSeen = m; if (!nsSit) nsSit = m; } else if (nsSit && m - nsSeen > 300000UL) nsSit = 0; }   // 5 minut bez nikogo = przerwa
   nmLoop(m);
   uint32_t rep = (uint32_t)constrain((int)(X()["nsRep"] | 60), 10, 720) * 60000UL;
   for (int i = 0; i < NSN; i++) { float v = nsVal(i), L = nsLim(i); if (isnan(v)) { since[i] = 0; continue; } bool h = NSD[i].up ? v >= L : v <= L; if (i == 7 && (!sens.mot || !sens.present)) h = false;   // za ciemno: tylko gdy ktoś jest przy biurku

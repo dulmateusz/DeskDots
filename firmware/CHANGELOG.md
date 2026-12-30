@@ -1,5 +1,16 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1114.001
+
+- **Deszcz:** ekran „Powiadomienia” pogodowe pokazuje się też wtedy, gdy pada, a prognoza co 15 minut ma zero; najsłabszy opad (0,1 mm) i śnieg są teraz liczone. Działa również z zapasowym źródłem pogody.
+- **Tła poprawione:** ciemne poświaty (pogoda, samoloty, muzyka, odjazdy, wydarzenia, odpady, powiadomienia, sieć) są spokojniejsze i mają czysty odcień. Na pełnej jasności robiły się czerwonawe.
+- **Przekrój nieba:** skala wysokości do wyboru (automatyczna albo do 3, 6, 9, 12, 15 km).
+- **Godziny wyświetlania:** kilka zakresów na ekran i na osobę w dojeździe, z paskiem doby.
+- **Panel:** nowe podpisy po polsku i angielsku, przegląd w Integracje → Ogólne, zakładka „Ogólne” zawsze pierwsza, znaczek „Nowe” przy nowych ekranach, podsumowanie nocy na Pulpicie.
+- **Dziennik zdarzeń** ma 200 wpisów i przetrwa restart.
+- Czujniki: poprawka wilgotności, wysokość n.p.m. i kalibracja CO₂, wygaszanie w ciemnym pokoju oraz powiadomienie o poruszeniu urządzenia.
+- Miernik prądu znów poprawia szacunek poboru w zwykłej pracy (linia była przypadkiem wyłączona).
+
 ## 26.003012.0958.001
 
 - **Kalendarz od nowa** na 3 panelach: Plan dnia, Jutro, Dziś i jutro, Weekend, Tydzień, Miesiąc, Urodziny i rocznice oraz Osoby. Trzy nowe Agendy (prosta, wyróżnione dziś, kolumny z kropek) w miejsce „Agenda – tablica”; dotychczasowa Agenda z pogodą zostaje.

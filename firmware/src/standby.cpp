@@ -3,24 +3,27 @@
 #include "gfx.h"
 
 bool sleepNow = false;                 // „Uśpij teraz” z panelu (do „Obudź” albo następnego ekranu)
-static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; uint32_t rev = 0xFFFFFFFF; int bri = 15; } sb;
+static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; bool dark = false; uint32_t rev = 0xFFFFFFFF; int bri = 15; } sb;
 static int hmin(JsonVariantConst v, int d) {   // „23:30” albo dawna pełna godzina (23) → minuty od północy
   if (v.is<int>()) return constrain(v.as<int>(), 0, 23) * 60; const char* s = v | ""; if (!isdigit((uint8_t)*s)) return d; const char* c = strchr(s, ':'); return constrain(atoi(s), 0, 23) * 60 + (c ? constrain(atoi(c + 1), 0, 59) : 0); }
 static void sbCfg() {
   if (sb.rev == cfgRev) return; sb.rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra);
   sb.mode = x["sleepMode"] | (cfg.offAfter ? "presence" : "on"); sb.scr = x["sleepScr"] | "pixel"; if (sb.scr == "moon" || sb.scr == "candle") sb.scr = "logo";   // usunięte wyglądy
   sb.bri = constrain((int)(x["sleepBri"] | max(3, min((int)cfg.nightBri, 20))), 1, 100);
+  sb.dark = x["offDark"] | false;
   sb.from = hmin(x["sleepFrom"], 1380); sb.to = hmin(x["sleepTo"], 360);
 }
+// zgaszone światło: poniżej 2 lx przez 20 s wyświetlacz gaśnie, powyżej 4 lx od razu wraca
+static bool darkRoom() { static bool on = false; static uint32_t t0 = 0; if (!sb.dark || !(sens.tsl || sens.bh) || isnan(sens.lux)) { on = false; t0 = 0; return false; } if (on) { if (sens.lux > 4) { on = false; t0 = 0; } } else if (sens.lux < 2) { if (!t0) t0 = millis() | 1; else if (millis() - t0 > 20000UL) on = true; } else t0 = 0; return on; }
 bool standbyActive() {
-  sbCfg(); if (sleepNow) return true;
+  sbCfg(); if (sleepNow || darkRoom()) return true;
   bool pres = (sb.mode == "presence" || sb.mode == "both") && sens.mot && millis() - sens.lastMove > (cfg.offAfter ? cfg.offAfter : 10) * 60000UL;
   bool hrs = false; struct tm t;
   if ((sb.mode == "hours" || sb.mode == "both") && ts.synced && nowTm(&t)) { int h = t.tm_hour * 60 + t.tm_min; hrs = sb.from > sb.to ? (h >= sb.from || h < sb.to) : (h >= sb.from && h < sb.to); }
   return pres || hrs;
 }
 int standbyBri() { sbCfg(); return sb.bri; }   // własna jasność czuwania
-bool standbyDark() { sbCfg(); return sb.scr == "off"; }
+bool standbyDark() { sbCfg(); return sb.scr == "off" || (!sleepNow && darkRoom()); }
 
 static inline void pa(int x, int y, RGB c, float a) { a = constrain(a, 0.0f, 1.0f); px(x, y, RGB{uint8_t(c.r * a), uint8_t(c.g * a), uint8_t(c.b * a)}); }
 static inline void pm(int x, int y, RGB c, float a) { if (x < 0 || y < 0 || x >= W || y >= H) return; a = constrain(a, 0.0f, 1.0f); uint8_t* p = fb + (y * W + x) * 3; p[0] = max(p[0], (uint8_t)(c.r * a)); p[1] = max(p[1], (uint8_t)(c.g * a)); p[2] = max(p[2], (uint8_t)(c.b * a)); }
@@ -28,7 +31,7 @@ static void aa(float X, float Y, float r, RGB c, float a) { for (int y = (int)fl
 static RGB LG_(int i) { return i % 2 ? RGB{130,130,136} : RGB{242,184,0}; }
 // to samo co sbFrame() w panelu: 15 ekranów czuwania, bardzo przygaszonych
 void standbyDraw(const String& force) {
-  sbCfg(); gClear(); const RGB O{242,184,0}; float s = millis() / 1000.0f; int cx = W / 2; const String& k = force.length() ? force : sb.scr;
+  sbCfg(); gClear(); const RGB O{242,184,0}; float s = millis() / 1000.0f; int cx = W / 2; const String k = force.length() ? force : !sleepNow && darkRoom() ? String("off") : sb.scr;
   if (k == "pixel") { float a = powf((sinf(s * PI * 0.8f) + 1) / 2, 1.6f); int X = W - 6, Y = 58;
     for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float e = constrain(1.6f + 0.5f - sqrtf(x * x + y * y), 0.0f, 1.0f); if (e > 0) pa(X + x, Y + y, O, (0.12f + 0.88f * a) * e); } }
   else if (k == "breath") { float a = (sinf(s * 1.6f) + 1) / 2; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) pa(cx + dx, 32 + dy, O, (dx || dy ? 0.35f : 1) * (0.12f + 0.88f * a)); }

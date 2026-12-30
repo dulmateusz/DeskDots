@@ -48,7 +48,8 @@ static void limitApply() {
 void displayMeter(float a) {                   // odczyt z miernika, 5 razy na sekundę
   float e = ampsAt(max(bNow, 0)); bool calm = fabsf(e - estF) < 0.08f * max(e, 0.3f); estF = e;            // obraz się nie zmienia = pomiar i szacunek dotyczą tego samego
   if (isnan(a) || e < 0.5f) return; if (a > maxA && a / e > mK) { mK = min(a / e, 3.0f); limitApply(); return; }   // za duży pobór – ściemnij od razu
-  if (e < 1.5f || !calm) return;                                                                            // przy ciemnym obrazie za dużo waży pobór samej płytki float k = constrain(a / e, 0.4f, 3.0f); mK += (k - mK) * (k > mK ? 0.5f : 0.05f); limitApply();
+  if (e < 1.5f || !calm) return;                                                                            // przy ciemnym obrazie za dużo waży pobór samej płytki
+  float k = constrain(a / e, 0.4f, 3.0f); mK += (k - mK) * (k > mK ? 0.5f : 0.05f); limitApply();
 }
 void displaySetBrightness(uint8_t pct) {
   bool same = false; int w = pct == 0 ? 0 : 3 + lroundf(252 * powf(constrain(pct, 1, 100) / 100.0f, 1.8f));   // procenty według oka: 50 % wygląda na połowę

@@ -36,7 +36,7 @@ static void fetchWeather(int li) {
   JsonArray ht = d["hourly"]["temperature_2m"], hp = d["hourly"]["precipitation_probability"], hs = d["hourly"]["surface_pressure"], hn = d["hourly"]["snowfall"];
   for (int i = 0; i < 13; i++) { w.hourly[i] = ht[i] | w.t; w.rain[i] = hp[i] | 0; w.hpress[i] = hs[i] | w.press; w.hsnow[i] = hn[i] | 0.0f; }
   JsonArray hc = d["hourly"]["weather_code"], hd = d["hourly"]["is_day"]; for (int i = 0; i < 25; i++) { w.h24[i] = ht[i] | w.t; w.r24[i] = hp[i] | 0; w.c24[i] = hc[i] | w.code; w.d24[i] = (hd[i] | 1) != 0; }
-  JsonArray np = d["minutely_15"]["precipitation"], ns = d["minutely_15"]["snowfall"]; w.ncOk = np.size() >= 8; w.ncSnow = false; for (int i = 0; i < 12; i++) { w.nc[i] = np[i] | 0.0f; if ((ns[i] | 0.0f) > 0) w.ncSnow = true; } w.ncAt = millis(); w.ncT0 = time(nullptr) / 900 * 900;
+  JsonArray np = d["minutely_15"]["precipitation"], ns = d["minutely_15"]["snowfall"]; w.ncOk = np.size() >= 8; w.ncSnow = false; for (int i = 0; i < 12; i++) { w.nc[i] = np[i] | 0.0f; if ((ns[i] | 0.0f) > 0) { w.ncSnow = true; if (w.nc[i] < .05f) w.nc[i] = .1f; } } w.ncAt = millis(); w.ncT0 = time(nullptr) / 900 * 900;
   String h0 = d["hourly"]["time"][0] | ""; w.hour0 = h0.length() > 12 ? h0.substring(11, 13).toInt() : 0;
   JsonObject dl = d["daily"];
   for (int i = 0; i < 7; i++) { w.dcode[i] = dl["weather_code"][i] | 0; w.dmax[i] = dl["temperature_2m_max"][i] | 0.0f; w.dmin[i] = dl["temperature_2m_min"][i] | 0.0f;

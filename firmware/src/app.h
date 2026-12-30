@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.0958.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1114.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -61,7 +61,7 @@ extern Settings cfg;
 class HTTPClient;
 extern volatile uint8_t fpsNow; extern volatile uint16_t lagMax; int devState(const char* src); const char* devBad(uint32_t ms); const char* sensorGone(); extern volatile int loginBad; extern const char* ntWhy; extern volatile bool uniSeNow; bool spotLinked(); void netWorker(); bool netBusy(); String hiddenJson(); bool netRun(void (*f)(void*), const char* name, uint8_t q = 0);   // pobieranie w tle: jedna stała kolejka zamiast osobnego zadania na każde źródło
 void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 uwaga, 2 błąd
-DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
+DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void logSave(); void logLoop(); int hrIn(const char* s, int m); int workM(bool end); bool workNow(); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
 extern bool noSave;   // po wczytaniu kopii nic nie nadpisuje historii
 extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
@@ -219,7 +219,7 @@ extern Spot (*spot_p);
 #define spot (*spot_p)
  bool spotLinked(); String spotStart(const String& clientId); bool spotCode(String urlOrCode); void spotUnlink(); void spotLoop(); String spotStatusJson();
 // dojazd do pracy (commute.cpp)
-struct Commute { String n, ic, mode, err; int m = 0, norm = 1, from = 6, till = 9; bool wd = false, ok = false, active = false; uint32_t at = 0; };
+struct Commute { String n, ic, mode, err, hr; int m = 0, norm = 1; bool wd = false, ok = false, active = false; uint32_t at = 0; };
 
 extern Commute (*COM_p)[4];
 #define COM (*COM_p)

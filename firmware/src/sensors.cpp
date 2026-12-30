@@ -87,12 +87,16 @@ static void readBme() {
     float hs = 100 - min(100.0f, fabsf(bme.humidity - 40) * 2.5f), gs = min(100.0f, 100 * g / max(1.0f, gasBase));
     sens.iaq = constrain((int)lroundf((100 - (0.25f * hs + 0.75f * gs)) * 5), 0, 500); }          // 0 = świetnie … 500 = bardzo źle
 }
-static void readSht() {
+static float hOffV = 0; static void readSht() {
   Wire.beginTransmission(0x44); Wire.write(0xFD); if (Wire.endTransmission()) return; delay(10);
   if (Wire.requestFrom(0x44, 6) != 6) return; uint8_t b[6]; for (auto& x : b) x = Wire.read();
-  sens.shtT = -45 + 175.0f * ((b[0] << 8) | b[1]) / 65535.0f + cfg.tOff; sens.shtH = constrain(-6 + 125.0f * ((b[3] << 8) | b[4]) / 65535.0f, 0.0f, 100.0f);
+  sens.shtT = -45 + 175.0f * ((b[0] << 8) | b[1]) / 65535.0f + cfg.tOff; sens.shtH = constrain(-6 + 125.0f * ((b[3] << 8) | b[4]) / 65535.0f + hOffV, 0.0f, 100.0f);
 }
 static void readBh() { if (Wire.requestFrom(0x23, 2) != 2) return; uint16_t v = (Wire.read() << 8) | Wire.read(); sens.lux = v / 1.2f; }
+// SCD4x: samokalibracja i wysokość n.p.m. – czujnik przyjmuje je tylko po zatrzymaniu pomiaru (0,5 s), więc krok po kroku, bez czekania
+static bool scdSet(uint16_t c, uint16_t v) { uint8_t b[2] = {(uint8_t)(v >> 8), (uint8_t)v}, k = 0xFF; for (uint8_t x : b) { k ^= x; for (int i = 0; i < 8; i++) k = k & 0x80 ? (k << 1) ^ 0x31 : k << 1; } Wire.beginTransmission(0x62); Wire.write(c >> 8); Wire.write(c & 0xFF); Wire.write(b[0]); Wire.write(b[1]); Wire.write(k); return Wire.endTransmission() == 0; }
+static bool scdCfg() { static uint32_t rev = 0xFFFFFFFF, stopAt = 0; static int cur = -1, want = 0; if (stopAt) { if (millis() - stopAt < 600) return true; stopAt = 0; if (scdSet(0x2416, want >> 16) && (delay(2), scdSet(0x2427, want & 0xFFFF))) cur = want; delay(2); cmd16(0x62, 0x21B1); return true; }
+  if (rev == cfgRev) return false; rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); want = ((x["co2Asc"] | true) ? 1 : 0) << 16 | constrain((int)(x["alt"] | 20), 0, 3000); if (want == cur) return false; if (cmd16(0x62, 0x3F86)) stopAt = millis() | 1; return true; }
 static void readScd() {
   if (!cmd16(0x62, 0xE4B8)) return; delay(1); if (Wire.requestFrom(0x62, 3) != 3) return;      // czy są nowe dane
   uint16_t rdy = (Wire.read() << 8) | Wire.read(); Wire.read(); if (!(rdy & 0x07FF)) return;
@@ -101,7 +105,7 @@ static void readScd() {
   sens.co2 = w[0]; sens.scdT = -45 + 175.0f * w[1] / 65535.0f + cfg.tOff; sens.scdH = 100.0f * w[2] / 65535.0f;
 }
 // główna temperatura i wilgotność: wybrany czujnik, a gdy go nie ma – najdokładniejszy z podłączonych (SHT → SCD → BME)
-static void pickRoom() { static JsonDocument x; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { rev = cfgRev; x.clear(); deserializeJson(x, cfg.extra); }
+static void pickRoom() { static JsonDocument x; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { rev = cfgRev; x.clear(); deserializeJson(x, cfg.extra); hOffV = x["hOff"] | 0.0f; }
   auto pick = [](const char* src, const float* V, float& out) { if (!strcmp(src, "avg")) { float a = 0; int n = 0; for (int i = 0; i < 3; i++) if (!isnan(V[i])) { a += V[i]; n++; } if (n) out = a / n; return; } int k = !strcmp(src, "scd") ? 1 : !strcmp(src, "bme") ? 2 : 0; if (isnan(V[k])) for (k = 0; k < 3 && isnan(V[k]); k++) {} if (k < 3) out = V[k]; };
   const float T3[3] = {sens.shtT, sens.scdT, sens.bmeT}, H3[3] = {sens.shtH, sens.scdH, sens.bmeH}; pick(x["tSrc"] | "sht", T3, sens.t); pick(x["hSrc"] | "sht", H3, sens.h); }
 // ---- LD2410C: polecenia konfiguracyjne (ramka FD FC FB FA | długość | polecenie | dane | 04 03 02 01) ----
@@ -165,6 +169,7 @@ void sensorsLoop() {
     if (sens.ldCal >= 0 && sens.ldCal < 100) { uint32_t e = m - sens.ldCalStart; if (e >= 10000) ldCalFinish(); else sens.ldCal = e / 100; } }
   else if (sens.mot && digitalRead(cfg.motionPin)) { sens.lastMove = m; sens.present = true; }
   if (sens.mot && cfg.offAfter && m - sens.lastMove > cfg.offAfter * 60000UL) sens.present = false;
+  if (sens.scd && scdCfg()) return;
   if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh && !(sens.tsl && tc.use)) readBh(); if (sens.scd) readScd(); pickRoom(); }
   if (sens.tsl) { static uint32_t tL = 0; if (m - tL >= 200) { tL = m; readTsl(); } }
   if (sens.bme) readBme();

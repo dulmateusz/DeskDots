@@ -39,11 +39,11 @@ static void oToday() { Ev E[6]; int n = evAll(E, 6); if (!n) { noEv("BRAK WYDARZ
   RGB C[5] = {RED, YEL, GRN, CY, RGB{255,120,180}}; for (int i = 0; i < cfg.panels * 10; i++) px((i * 37 + (t / 90) * (i % 3 + 1)) % W, (i * 23 + t / 60) % H, C[i % 5]);
   String s1 = e.k == 'b' ? T("WSZYSTKIEGO NAJ","HAPPY BIRTHDAY") : e.k == 'a' ? T("ROCZNICA","ANNIVERSARY") : T("DZIŚ","TODAY"); textC(s1, W / 2, 6, fitK(s1, 2, W - 6), evCol(e.k));
   String l = e.n + (e.age ? " · " + String(e.age) : ""); textC(l, W / 2, 30, fitK(l, 2, W - 6), WHT); }
-static void oWork() { int nowM = now.tm_hour * 60 + now.tm_min, st = cfg.workS * 60, en_ = cfg.workE * 60; bool wk = now.tm_wday % 6 != 0;
-  if (!wk || nowM < st || nowM >= en_) { textC(T("PO PRACY","AFTER WORK"), W / 2, 16, one() ? 1 : 2, GRN); text3C(String(T("PRACA ","WORK ")) + cfg.workS + ":00-" + cfg.workE + ":00", W / 2, 44, GRY); return; }
+static void oWork() { int nowM = now.tm_hour * 60 + now.tm_min, st = workM(false), en_ = workM(true); bool wk = now.tm_wday % 6 != 0;
+  if (!wk || nowM < st || nowM >= en_) { textC(T("PO PRACY","AFTER WORK"), W / 2, 16, one() ? 1 : 2, GRN); text3C(String(T("PRACA ","WORK ")) + hmS(st) + "-" + hmS(en_), W / 2, 44, GRY); return; }
   if (W > 128) { oWorkW(nowM, st, en_); return; }
   int left = en_ - nowM; float f = (float)(nowM - st) / max(1, en_ - st); textC(T("DO KOŃCA PRACY","END OF WORK"), W / 2, 3, 1, GRY); textC(String(left / 60) + ":" + pad2(left % 60), W / 2, 15, one() ? 2 : 3, AMB);
-  rect(4, 46, W - 8, 6, DIM); rect(4, 46, lroundf((W - 8) * f), 6, GRN); text3(String(cfg.workS) + ":00", 4, 56, GRY); String e = String(cfg.workE) + ":00"; text3(e, W - 4 - tw3(e), 56, GRY); }
+  rect(4, 46, W - 8, 6, DIM); rect(4, 46, lroundf((W - 8) * f), 6, GRN); text3(hmS(st), 4, 56, GRY); String e = hmS(en_); text3(e, W - 4 - tw3(e), 56, GRY); }
 static long easterDn(int y) { int a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3, h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451;
   return dayNum(y, (h + l - 7 * m + 114) / 31, (h + l - 7 * m + 114) % 31 + 1); }
 static void egg(int cx, int cy, int r) { for (int y = -r; y <= r; y++) { int w = lroundf(sqrtf(1 - (float)(y * y) / (r * r)) * r * (y < 0 ? 0.72f : 0.85f)); rect(cx - w, cy + y, 2 * w + 1, 1, abs(y - 2) < 2 ? RGB{255,120,180} : abs(y + 5) < 2 ? CY : RGB{250,230,140}); } }

@@ -32,7 +32,7 @@ static uint8_t cfgEvery() { JsonDocument x; deserializeJson(x, cfg.extra); retur
 // ---------- plik ----------
 static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)
 void histSave() {   // także przed każdym restartem
-  if (noSave) return; daySave();
+  if (noSave) return; daySave(); logSave();
   if (!fsOk || !ready) return; File f = LittleFS.open("/hist.tmp", "w"); if (!f) return; f.write((uint8_t*)&MAGIC, 4); f.write(&every, 1);
   for (int q = 0; q < 5; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
   f.close(); LittleFS.remove("/hist.bin"); LittleFS.rename("/hist.tmp", "/hist.bin"); savedAt = millis(); dirty = false;
@@ -56,6 +56,7 @@ void histClear() { for (auto& t : TR) { clearTier(t); if (t.v) for (size_t k = 0
 void histFormat() { fsOk = false; LittleFS.end(); LittleFS.format(); }
 void histLoop() {
   if (!ready) { if (!alloc()) return; fsOk = LittleFS.begin(true); if (fsOk) histLoad(); ready = true; }
+  if (fsOk) logLoop();
   static uint32_t lastS = 0, rev = 0xFFFFFFFF; if (millis() - lastS < (rev == 0xFFFFFFFF ? 3000UL : 10000UL)) return; lastS = millis();
   if (rev != cfgRev) { rev = cfgRev; uint8_t e = cfgEvery(); if (e != every) { every = e; TR[0].step = (uint32_t)e * 60; clearTier(TR[0]); } }
   if (!ts.synced) return; uint32_t now = time(nullptr);

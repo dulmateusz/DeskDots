@@ -9,7 +9,7 @@ static const char* DEF_UPD = "https://github.com/dulmateusz/DeskDots/releases/la
 static JsonDocument& XE() { static JsonDocument d; static uint32_t rev = 0xFFFFFFFF; if (rev != cfgRev) { d.clear(); deserializeJson(d, cfg.extra); rev = cfgRev; } return d; }
 static bool onScr(const char* id) { return (onList()).indexOf(String(",") + id) >= 0; }
 static void bikes() {   // station_status.json ma ~270 KB – czytamy strumieniem i wyciągamy tylko nasze stacje
-  JsonDocument t; deserializeJson(t, String(XE()["mevo"] | "[]")); ext.bikeN = 0; for (JsonObject o : t.as<JsonArray>()) { if (ext.bikeN >= 3) break; auto& b = ext.bike[ext.bikeN++]; b.id = o["id"] | ""; b.n = o["n"] | ""; b.n.toUpperCase(); b.a = o["a"] | ""; b.a.toUpperCase(); b.bikes = -1; }
+  JsonDocument t; deserializeJson(t, String(XE()["mevo"] | "[]")); ext.bikeN = 0; for (JsonObject o : t.as<JsonArray>()) { if (ext.bikeN >= 3) break; auto& b = ext.bike[ext.bikeN++]; b.id = o["id"] | ""; b.n = o["n"] | ""; b.n.toUpperCase(); b.a = o["a"] | ""; b.a.toUpperCase(); { int k = b.a.lastIndexOf(' '); if (k > 0) { String z = b.a.substring(k + 1), p = b.a.substring(0, k); p.trim(); if (z.length() && (isdigit(z[0])) && p.endsWith(" " + z)) b.a = p; } } b.bikes = -1; }   // „ULICA 8D 8D” → „ULICA 8D”
   if (!ext.bikeN) return; WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); h.begin(sc, "https://gbfs.urbansharing.com/rowermevo.pl/station_status.json"); h.setTimeout(10000);
   if (hGET(h, "MEVO") != 200) { h.end(); return; } WiFiClient* st = h.getStreamPtr(); String buf; uint32_t t0 = millis(); int found = 0;
   auto num = [](const String& r, const char* k) { int p = r.indexOf(k); if (p < 0) return 0; p = r.indexOf(':', p) + 1; return (int)r.substring(p, p + 8).toInt(); };
@@ -38,7 +38,8 @@ void updCheckNow(bool install) {
   JsonDocument d; if (hJson(h, d)) { ext.updErr = "JSON"; h.end(); return; } h.end();
   ext.updVer = d["version"] | ""; ext.updUrl = d["url"] | ""; ext.updNew = verKey(ext.updVer) > verKey(FW_VERSION) && ext.updUrl.length(); ext.updErr = ""; ext.updAt = millis();
   if (!install || !ext.updNew) return;
-  httpUpdate.onProgress([](int cur, int tot) { otaPct = tot ? cur * 100 / tot : 0; static uint32_t f = 0; if (millis() - f > 60) { f = millis(); screensLoop(); displayFlush(); } });   // ekran aktualizacji też w trakcie httpUpdate.rebootOnUpdate(true);
+  httpUpdate.onProgress([](int cur, int tot) { otaPct = tot ? cur * 100 / tot : 0; static uint32_t f = 0; if (millis() - f > 60) { f = millis(); screensLoop(); displayFlush(); } });   // ekran aktualizacji też w trakcie
+  httpUpdate.rebootOnUpdate(true);
   WiFiClientSecure s2; s2.setInsecure(); s2.setHandshakeTimeout(12); static WiFiClient plain; httpUpdate.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
   histSave();
   t_httpUpdate_return r = ext.updUrl.startsWith("https") ? httpUpdate.update(s2, ext.updUrl) : httpUpdate.update(plain, ext.updUrl);

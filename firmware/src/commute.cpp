@@ -6,9 +6,9 @@
 #include <WiFiClientSecure.h>
 
 Commute PSVAR(Commute, [4], COM); int comN = 0;
-// „13:00–15:00” = od 13:00 do 14:59; przez północ też działa; te same godziny = cała doba
-bool comActive(const Commute& m) { struct tm q; if (!nowTm(&q)) return false; int h = q.tm_hour; bool in = m.from == m.till || (m.from < m.till ? h >= m.from && h < m.till : h >= m.from || h < m.till); if (!in) return false;
-  return !m.wd || !dayOff(time(nullptr) - (m.from > m.till && h < m.till ? 86400 : 0)); }   // tylko dni robocze: po północy liczy się dzień, w którym okno się zaczęło
+// godziny osoby: kilka przedziałów „06:00-09:00+15:00-17:00”, puste = cała doba
+bool comActive(const Commute& m) { struct tm q; if (!nowTm(&q)) return false; int in = m.hr.length() ? hrIn(m.hr.c_str(), q.tm_hour * 60 + q.tm_min) : 1; if (!in) return false;
+  return !m.wd || !dayOff(time(nullptr) - (in == 2 ? 86400 : 0)); }   // tylko dni robocze: po północy liczy się dzień, w którym okno się zaczęło
 bool comAny() { for (int i = 0; i < comN; i++) if (COM[i].n.length() && comActive(COM[i])) return true; return false; }
 
 static String ttKey() { if (cfg.extra.indexOf("\"ttDis\":true") >= 0) return ""; Preferences p; p.begin("tt", true); String k = p.getString("k", ""); p.end(); return k; }
@@ -35,7 +35,7 @@ static void fetchCommute(bool all) {   // all = sprawdzenie z panelu albo podgl�
   String home = x["comHome"] | ""; if (!home.length()) home = String((const char*)(x["trashStreet"] | "")) + " " + String((const char*)(x["trashNo"] | "")) + ", " + (String((const char*)(x["trashCity"] | "gdansk")) == "gdynia" ? "Gdynia" : "Gdańsk");
   String key = ttKey(); struct tm lt; nowTm(&lt); comN = 0;
   for (JsonObject p : c.as<JsonArray>()) { if (comN >= 4) break; Commute& m = COM[comN]; String nm = p["n"] | ""; if (!nm.length()) continue;
-    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; m.from = p["from"] | 6; m.till = p["till"] | 9; if (p["ad"] | false) m.from = m.till = 0; m.wd = p["wd"] | false; comN++;
+    String oldN = m.n; m.n = nm; m.ic = p["ic"] | "office"; m.mode = p["mode"] | "car"; if (p["ad"] | false) m.hr = ""; else if (p["hr"].is<const char*>()) m.hr = p["hr"].as<const char*>(); else { char b[14]; snprintf(b, sizeof b, "%02d:00-%02d:00", (int)(p["from"] | 6) % 24, (int)(p["till"] | 9) % 24); m.hr = b; } m.wd = p["wd"] | false; comN++;
     bool inWin = comActive(m);
     if (oldN != nm) m.ok = false; m.active = inWin;
     if (!key.length() || (!inWin && !all)) continue; String to = p["to"] | ""; JsonObject o = ra.add<JsonObject>(); o["n"] = nm; lastCode = 0;
@@ -53,7 +53,7 @@ void commuteLoop() {
   static uint32_t last = 0; if (!ts.synced || WiFi.status() != WL_CONNECTED) return;
   if (cForce) { cForce = false; fetchCommute(true); cBusy = false; return; }
   static uint32_t pvAt = 0; if (previewId.startsWith("h_commute") && (!pvAt || millis() - pvAt > 60000UL)) { pvAt = millis(); fetchCommute(true); return; }
-  String on = onList(); if (on.indexOf(",h_commute,") < 0) return;
+  String on = onList(); if (on.indexOf(",h_commute") < 0) return;
   if (last && millis() - last < 300000UL && cfgRev == 0) return; static uint32_t rev = 0; if (last && millis() - last < 300000UL && rev == cfgRev) return;
   last = millis(); rev = cfgRev; fetchCommute(false); }
 bool commuteHasKey() { return ttKey().length() > 0; }
