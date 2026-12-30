@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1959.001
+
+- Kafelki „Podłączone czujniki” mają stałą wysokość i nie skaczą, gdy zmieniają się odczyty. Położenie pokazuje odchylenie od pionu.
+- Integracje: „Jak się połączyć” (Spotify, UniFi) zwinięte na starcie.
+- **Integracje** w układzie Czujników: kafelki zakładek z kolorowymi lampkami, stan połączenia na górze, instrukcje zwinięte. „Ogólne” pokazuje wszystkie usługi w kartach, z filtrem po stanie. Moduł garażowy jest na końcu.
+- **Ustawienia** w tym samym układzie. „Urządzenie” ma stan, pamięć, pracę i sieć oraz wykresy z ostatnich 10 minut. Zakres automatycznej jasności jest tylko w Czujnikach, limit prądu ma osobną kartę „Zasilanie”, jasność czuwania jest w „Trybie czuwania”.
+
 ## 26.003012.1931.001
 
 - **Automatyczna jasność:** nowe wartości domyślne: do 5 lx 3 %, od 500 lx 100 %, pomiędzy płynnie.
