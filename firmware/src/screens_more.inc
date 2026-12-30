@@ -156,7 +156,7 @@ static void gArrows() { int d = garCm(); int sp = (t / 120) % 8; RGB col = d >= 
   textC(d >= 0 ? String(d) + " CM" : String("--"), W / 2, 44, 1, WHT); }
 static void gDoor() { bool open = X()["garOpen"] | false; info(T("BRAMA GARAŻOWA","GARAGE DOOR"), GRY, icGate, open ? T("OTWARTA","OPEN") : T("ZAMKNIĘTA","CLOSED"), open ? AMB : GRN, T("MODUŁ GARAŻOWY","GARAGE MODULE"), GRY, "", DIM); }
 static void gCar() { int d = garCm(); bool in = d >= 0 && d < 200; info(T("AUTO W GARAŻU","CAR IN GARAGE"), GRY, in ? icCar : icCarOff, in ? T("JEST","YES") : T("BRAK","NO"), in ? GRN : GRY, in ? String(d) + T(" CM OD ŚCIANY"," CM FROM WALL") : String(T("MIEJSCE WOLNE","SPACE FREE")), WHT, "", DIM); }
-static void gTemp() { info(T("W GARAŻU","IN GARAGE"), GRY, icDrop, isnan(sens.t) ? String("--") : String(sens.t, 1) + "°", WHT, isnan(sens.h) ? String("") : String(T("WILG. ","HUM. ")) + String((int)sens.h) + "%", CY, "", DIM); }
+static void gTemp() { info(T("W GARAŻU","IN GARAGE"), GRY, icDrop, isnan(sens.t) ? String("--") : nf(sens.t, 1) + "°", WHT, isnan(sens.h) ? String("") : String(T("WILG. ","HUM. ")) + String((int)sens.h) + "%", CY, "", DIM); }
 static void gLight() { info(T("ŚWIATŁO W GARAŻU","GARAGE LIGHT"), GRY, icBulb, sens.present ? T("WŁĄCZONE","ON") : T("WYŁĄCZONE","OFF"), sens.present ? YEL : GRY, T("CZUJNIK RUCHU","MOTION SENSOR"), GRY, "", DIM); }
 static void gBike() { info(T("ROWERY","BIKES"), GRY, icBike, X()["bikes"] | "2 / 2", GRN, T("W GARAŻU","IN GARAGE"), WHT, "", DIM); }
 

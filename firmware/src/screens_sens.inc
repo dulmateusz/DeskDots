@@ -7,7 +7,7 @@ static RGB sIc(float v) { return v < 50 ? GRN : v < 100 ? LIM : v < 150 ? AMB : 
 // liczba ze znakiem stopnia bez przeliczania na °F (kąt, różnica temperatur)
 static int degW(const String& s, int k) { return tw(s, k) + 5 * k; }
 static void degC(const String& s, int cx, int y, int k, RGB c) { int x = cx - degW(s, k) / 2; text(s, x, y, k, c); x += tw(s, k) + k; rect(x + k, y, 2 * k, k, c); rect(x + k, y + 3 * k, 2 * k, k, c); rect(x, y + k, k, 2 * k, c); rect(x + 3 * k, y + k, k, 2 * k, c); }
-static String t1(float v, int w, int k) { String s = String(v, 1) + "°"; return tw(s, k) <= w ? s : deg(v); }
+static String t1(float v, int w, int k) { String s = nf(v, 1) + "°"; return tw(s, k) <= w ? s : deg(v); }
 static float dewP(float tt, float h) { float g = logf(max(1.0f, h) / 100) + 17.62f * tt / (243.12f + tt); return 243.12f * g / (17.62f - g); }
 static float satP(float tt) { return 6.112f * expf(17.62f * tt / (243.12f + tt)); }
 
@@ -54,7 +54,7 @@ static void hMold() {
 
 // ---------- w domu i na dworze ----------
 static void hInOut() {
-  if (isnan(sens.t)) { noSensor("SHT45 / SCD40","SHT45 / SCD40"); return; } if (W > 128) { hInOutW(); return; } bool ok = WX[0].ok; float to = WX[0].t, d = sens.t - to; bool F = !strcmp(X()["tUnit"] | "C", "F"); String ds = String(fabsf(d) * (F ? 1.8f : 1), 1);
+  if (isnan(sens.t)) { noSensor("SHT45 / SCD40","SHT45 / SCD40"); return; } if (W > 128) { hInOutW(); return; } bool ok = WX[0].ok; float to = WX[0].t, d = sens.t - to; bool F = !strcmp(X()["tUnit"] | "C", "F"); String ds = nf(fabsf(d) * (F ? 1.8f : 1), 1);
   String a = t1(sens.t, 60, 2), b = ok ? t1(to, 60, 2) : String("--"); RGB cb = to <= 0 ? RGB{170,215,255} : to < 15 ? CY : to < 25 ? AMB : RED;
   if (one()) { text3C(T("W DOMU","INDOORS"), 32, 5, GRY); textC(a, 32, 13, 2, sTc(sens.t)); for (int x = 4; x < 60; x += 3) px(x, 32, GRID); text3C(T("NA DWORZE","OUTDOORS"), 32, 37, GRY); textC(b, 32, 45, 2, cb); return; }
   text3C(T("W DOMU","INDOORS"), 32, 7, GRY); textC(a, 32, 17, 2, sTc(sens.t)); text3C(T("NA DWORZE","OUTDOORS"), 96, 7, GRY); textC(b, 96, 17, 2, cb); for (int y = 5; y < (W > 128 ? 59 : 34); y += 3) px(64, y, GRID);
@@ -70,10 +70,10 @@ static void hLevel() {
   String u = X()["upAx"] | "y+"; float up = u[0] == 'x' ? sens.ax : u[0] == 'z' ? sens.az : sens.ay, sd = u[0] == 'x' ? sens.ay : sens.ax, fw = u[0] == 'z' ? sens.ay : sens.az; if (up < 0) { up = -up; sd = -sd; }
   static float ro = 0, pi_ = 0; static uint32_t la = 0; float r0 = atan2f(sd, max(up, 0.1f)) * 180 / PI, p0 = atan2f(fw, max(up, 0.1f)) * 180 / PI, k = millis() - la > 1000 ? 1 : 0.15f; la = millis(); ro += (r0 - ro) * k; pi_ += (p0 - pi_) * k;
   if (up < 4) { textC(T("POSTAW PIONOWO","STAND IT UP"), W / 2, one() ? 24 : 22, 1, GRY); return; } if (W > 128) { hLevelW(ro, pi_); return; }
-  float v = fabsf(ro); RGB c = v < 0.5f ? GRN : v < 3 ? AMB : RED; String s = String(v, 1), w = v < 0.5f ? T("PROSTO","LEVEL") : T("KRZYWO","TILTED");
+  float v = fabsf(ro); RGB c = v < 0.5f ? GRN : v < 3 ? AMB : RED; String s = nf(v, 1), w = v < 0.5f ? T("PROSTO","LEVEL") : T("KRZYWO","TILTED");
   int cx = W / 2, cy = 52, hw = one() ? 23 : 55, rr = 7; for (int x = -hw; x <= hw; x++) { px(cx + x, cy - rr, GRY); px(cx + x, cy + rr, GRY); } for (int a = -90; a <= 90; a += 6) { float q = a * PI / 180; px(cx + hw + cosf(q) * (rr - .3f), cy + sinf(q) * rr, GRY); px(cx - hw - cosf(q) * (rr - .3f), cy + sinf(q) * rr, GRY); }
   int bx = cx + lroundf(constrain(ro / 10, -1.0f, 1.0f) * (hw - 2)); disc(bx, cy, 5, c); px(bx - 2, cy - 3, WHT); px(bx - 1, cy - 3, WHT); for (int d : {-9, 9}) rect(cx + d, cy - rr + 1, 1, 2 * rr - 1, WHT);
   if (one()) { text3C(w, 32, 4, c); degC(s, 32, 16, 2, c); return; }
   int bk = degW(s, 3) <= 62 ? 3 : 2; text3C(T("POZIOMICA","SPIRIT LEVEL"), 32, 7, GRY); textC(w, 32, 20, 1, c); degC(s, 96, bk == 3 ? 9 : 13, bk, c); if (W == 128) return;
-  text3C(T("PRZÓD-TYŁ","FRONT-BACK"), 160, 7, GRY); degC(String(fabsf(pi_), 1), 160, 20, 1, WHT);
+  text3C(T("PRZÓD-TYŁ","FRONT-BACK"), 160, 7, GRY); degC(nf(fabsf(pi_), 1), 160, 20, 1, WHT);
 }

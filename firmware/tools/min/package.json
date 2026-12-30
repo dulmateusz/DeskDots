@@ -1,0 +1,1 @@
+{"name":"deskdots-min","private":true,"description":"zmniejszanie panelu WWW przed wgraniem do urządzenia (npm install w tym folderze; bez tego panel wchodzi niezmniejszony)","dependencies":{"terser":"^5","clean-css":"^5"}}

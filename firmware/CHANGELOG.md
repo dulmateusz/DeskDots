@@ -1,5 +1,18 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0022.001
+
+- **Ustawienia ekranów, Ustawienia powiadomień i Kalendarz** w układzie Czujników: kafelki zakładek z lampkami i liczbą włączonych ekranów lub powiadomień, karty w jednym stylu.
+- Ekrany: „Zmień kolejność” jest przyciskiem obok „Rozwiń”.
+- **Góra panelu:** podgląd z paskiem pętli i sterowaniem pod spodem, obok jasność, zmiana ekranu, tryb nocny i czuwanie. Uśpiony wyświetlacz podaje powód.
+- **Start:** pogoda i najbliższe wydarzenia u góry, potem odczyty z wykresem doby w każdym kafelku, historia z okresem pod wykresem, na końcu urządzenie i usługi z lampkami.
+- Suwaki: po zmianie pojawia się przycisk ↺ z wartością domyślną, do której wraca.
+- Górny pasek pokazuje tylko temperaturę i CO₂, a na Starcie nie powtarza odczytów.
+- Ekrany: po polsku przecinek zamiast kropki w odczytach, wykres światła nie schodzi poniżej zera.
+- Miniatury: poprawione „Trasa lotu”, „Lista wydarzeń” i „Sygnał Wi-Fi”.
+- Telefon: poprawione nagłówki, odbiory odpadów i dashboardy. Angielski: nazwy walut i opisy błędów usług.
+- Panel w urządzeniu zajmuje mniej pamięci.
+
 ## 26.003012.2100.001
 
 - **Archiwum:** zapisywane są też ciśnienie, jakość powietrza, światło z radaru, temperatura procesora, sygnał Wi-Fi, wolna pamięć i opóźnienia. Okres przechowywania jak dla pozostałych pomiarów (do 5 lat). Dane są w CSV i w kopii zapasowej.

@@ -28,8 +28,12 @@ for L, X in (("pl", ""), ("en", "e")):   # polskie i angielskie; angielskie pane
         for i, s in enumerate(ids):
             q += [(s, n, 60000 + i * 40)] * 2 + [(s, n, 60200 + i * 40 + j * (1300 if s in ("t_code", "t_life", "t_eq", "t_night", "t_snow") else 733)) for j in range(K)]
         F = frames(q); assert len(F) == len(q) - 1; out = []
+        # ekrany z kilkoma stronami albo wykresem, który dopiero się zbiera: szukamy pełnej próbki w dłuższym czasie
+        more = {}
+        for k, st, cnt in (("t_plroute", 9000, 14), ("o_list", 30000, 14), ("s_rssi", 5000, 60), ("s_pingg", 5000, 60)):
+            if k in ids: G = frames([q[0]] + [(k, n, 400000 + j * st) for j in range(cnt)] + [(k, n, 400000 + cnt * st + 300)]); g = G[-14:] if k.startswith("s_") else G; more[ids.index(k)] = max(g, key=lit)
         for i in range(len(ids)):
-            c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(c[next(j for j in range(K) if v[j] >= max(v) * .985)])
+            c = F[i * (K + 2) + 2:(i + 1) * (K + 2)]; v = [lit(x) for x in c]; out.append(more.get(i) or c[next(j for j in range(K) if v[j] >= max(v) * .985)])
         for b, k in enumerate(BOOT): out.append(frames(["=" + json.dumps(dict(boot=k, lang=L))] + [("s_boot", n, 90000 + j * 400) for j in range({'plain': 3, 'fade': 8}.get(k, 5))])[-1])
         sheet(out, n, f"th{n}{X}.webp")
         LG = "=" + json.dumps(dict(lang=L)); q = [("!" + json.dumps(dict(kind=k, title=tr(t), text=tr(a), src=tr(s)), ensure_ascii=False), n, 10000000 + i * 20000) for i, (k, g, t, a, s) in enumerate(nt)]; F = frames([LG] + q); assert len(F) == len(q)

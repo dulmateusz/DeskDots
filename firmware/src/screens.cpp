@@ -41,6 +41,7 @@ static struct tm now; static bool timeOk = false; static int msec = 0;
 static bool xmasOn = false;   // motyw świąteczny teraz (ustawiane w screensLoop)
 static RGB clkCol() { return WARM; }
 static RGB tcol(float v) { return v <= 0 ? RGB{170,215,255} : RGB{255,200,120}; }
+static String nf(float v, int dec);   // liczba z przecinkiem po polsku
 static String deg(float v) { return String((int)lroundf(v)) + "\xC2\xB0"; }
 static String dateShort() { return DS(now.tm_wday) + " " + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1); }
 static bool isLeap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
@@ -280,9 +281,9 @@ static void fFx() {
   if (!fx.ok) { noData(); return; }
   if (!one()) { fFxW(); return; }
   if (one()) { textC(T("KURSY NBP","NBP RATES"), 32, 2, 1, GRY);
-    for (int i = 0; i < min(fx.n, 4); i++) { text(fx.code[i] + " " + String(fx.val[i], 2), 3, 14 + i * 12, 1, WHT); bool up = fx.val[i] >= fx.prev[i]; arrow(57, 14 + i * 12 + 1, up, 5, up ? GRN : RED); } return; }
+    for (int i = 0; i < min(fx.n, 4); i++) { text(fx.code[i] + " " + nf(fx.val[i], 2), 3, 14 + i * 12, 1, WHT); bool up = fx.val[i] >= fx.prev[i]; arrow(57, 14 + i * 12 + 1, up, 5, up ? GRN : RED); } return; }
   int rows = cfg.panels == 2 ? 3 : 4, st = cfg.panels == 2 ? 21 : 16;
-  for (int i = 0; i < min(fx.n, rows); i++) { int y = (cfg.panels == 2 ? 3 : 1) + i * st; text(fx.code[i] + " " + String(fx.val[i], 2), 6, y, 2, WHT);
+  for (int i = 0; i < min(fx.n, rows); i++) { int y = (cfg.panels == 2 ? 3 : 1) + i * st; text(fx.code[i] + " " + nf(fx.val[i], 2), 6, y, 2, WHT);
     bool up = fx.val[i] >= fx.prev[i]; arrow(cfg.panels == 2 ? 116 : 112, y + 3, up, 8, up ? GRN : RED);
     if (cfg.panels == 3) { float d = fx.val[i] - fx.prev[i]; text((d >= 0 ? "+" : "") + String(d, 3), 128, y + 4, 1, up ? GRN : RED); } }
   if (cfg.panels == 3) text("NBP", 170, 1, 1, GRY);
@@ -379,7 +380,7 @@ static void noSensor(const char* pl, const char* en) { eF = true; textC(T("BRAK 
 static void houseI(int cx, int cy, RGB c) { for (int i = 0; i < 9; i++) rect(cx - i, cy - 9 + i, 2 * i + 1, 1, c); rect(cx - 7, cy, 15, 9, c); rect(cx - 2, cy + 3, 4, 6, BLK); }
 static void hTemp() {
   if (isnan(sens.t)) { noSensor("SHT45 / SCD40 / HA","SHT45 / SCD40 / HA"); return; }
-  String v = String(sens.t, 1) + "\xC2\xB0";
+  String v = nf(sens.t, 1) + "\xC2\xB0";
   if (one()) { text3C(T("W DOMU","INDOOR"), 32, 3, GRY); textC(v, 32, 16, 2, WARM); if (!isnan(sens.h)) text3C(String((int)sens.h) + " %", 32, 44, CY); return; }
   if (W > 128) { hTempW(); return; }
   houseI(32, 30, WARM); textC(v, RF(), 14, 3, WARM); text3C(T("TEMPERATURA W DOMU","INDOOR TEMPERATURE"), RF(), 46, GRY);
@@ -809,7 +810,7 @@ static void hRadar() {
   if (!sens.ldOk) { noSensor("RADAR LD2410C (UART)","LD2410C RADAR (UART)"); return; } if (W > 128) { hRadarW(); return; } bool p = sens.ldState != 0; float d = sens.ldDist / 100.0f; RGB col = p ? GRN : GRY; int cx = 32, cy = 56, R = 44;
   for (int a = -150; a <= -30; a += 3) { float q = a * PI / 180; for (float f : {0.33f, 0.66f, 1.0f}) px(cx + cosf(q) * R * f, cy + sinf(q) * R * f, RGB{45,45,52}); }
   if (p) { JsonDocument x; deserializeJson(x, cfg.extra); float gate = (x["ldRes"] | 0) ? (x["ldGateF"] | 1.6f) : (x["ldGate"] | 3.0f); float r = min((float)R, R * d / gate); disc(cx, cy - r, 3, (t / 400) % 2 ? GRN : mixc(GRN, WHT, .4f)); } disc(cx, cy, 2, AMB);
-  String v = p ? String(d, 1) + " M" : String(T("PUSTO","NOBODY"));
+  String v = p ? nf(d, 1) + " M" : String(T("PUSTO","NOBODY"));
   if (one()) { textC(v, 32, 2, 1, col); return; }
   int c = RF(), w = rwF(); textC(T("PRZY BIURKU","AT THE DESK"), c, 4, 1, GRY); textC(v, c, 16, fitK(v, 2, w), col);
   text3C(p ? (sens.ldMove > 20 ? T("W RUCHU","MOVING") : T("SIEDZI BEZ RUCHU","SITTING STILL")) : T("NIKOGO NIE MA","NOBODY HERE"), c, 36, p ? WHT : AMB);
