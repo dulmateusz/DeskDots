@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1533.001
+
+- **Cztery nowe ekrany czujnika obecności:** Radar z góry, Ruch w strefach, Dzień przy biurku i Tydzień przy biurku.
+- **Dokładniejsza historia obecności:** co minutę ruch, bezruch i odległość z ostatnich 7 dni, a pod wykresem czas przy biurku, liczba przerw i najdłuższe siedzenie. Dane zostają po restarcie.
+- **Czujniki → Obecność** w nowej kolejności: podłączenie i model, „Parametry wykrywania” z kalibracją, a na dole „Co widzi radar” na całą szerokość i w skali równej ustawionemu zasięgowi.
+- **Czujniki → Ogólne:** Podłączanie, Ustawienia, Historia pomiarów i Zakres wykresów są od razu rozwinięte, katalog jest na dole.
+- Jednostka temperatury jest teraz w Ustawienia → Wyświetlacz, a przyciski urządzenia mają własną zakładkę Ustawienia → Przyciski.
+
 ## 26.003012.1508.001
 
 - **Podgląd na żywo „co widzi radar”** (Czujniki → Obecność): widok z góry z odległością, siła ruchu i bezruchu w strefach co 0,75 m razem z progiem wykrycia oraz odległość w ostatniej minucie.

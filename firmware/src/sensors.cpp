@@ -119,7 +119,7 @@ static void ldCfgOff() { ldCmd(0x00FE); }
 static void put32(uint8_t* p, uint16_t key, uint32_t v) { p[0] = key; p[1] = key >> 8; p[2] = v; p[3] = v >> 8; p[4] = v >> 16; p[5] = v >> 24; }
 static void ldGateSens(uint16_t gate, uint8_t move, uint8_t still) { uint8_t d[18]; put32(d, 0, gate); put32(d + 6, 1, move); put32(d + 12, 2, still); ldCmd(0x0064, d, 18); }
 static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; return x[k] | def; }
-volatile bool ldPend = false; static String ldSig; static volatile uint32_t ldLook = 0; static bool ldEng = false; static uint8_t ldGM[9], ldGS[9];
+volatile bool ldPend = false; static String ldSig; static volatile uint32_t ldLook = 0; static bool ldEng = false; uint8_t ldGM[9], ldGS[9]; void ldWatch() { ldLook = millis() | 1; }
 int offSecs() { int s = (int)ex("offSec", 0); return s > 0 ? constrain(s, 5, 14400) : cfg.offAfter ? cfg.offAfter * 60 : 600; }   // po ilu sekundach bez nikogo zaczyna się czuwanie
 int ldHoldS() { return constrain((int)ex("ldHold", 30), 1, max(1, offSecs())); }   // radar nie może czekać dłużej, niż wynosi czas do czuwania
 void ldApplyConfig() {

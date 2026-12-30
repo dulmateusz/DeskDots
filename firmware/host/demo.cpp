@@ -77,3 +77,9 @@ void dataAges(JsonDocument& d) { d["wxAgo"] = 240; d["airAgo"] = 900; d["fxAgo"]
 int offSecs() { return cfg.offAfter ? cfg.offAfter * 60 : 600; }
 int ldHoldS() { return 30; }
 volatile bool ldPend = false;
+
+// obecność: przykładowy dzień i tydzień
+uint8_t ldGM[9], ldGS[9]; void ldWatch() { float q = millis() / 1000.0f; int g = sens.ldDist / 75; for (int i = 0; i < 9; i++) { float k = max(0.0f, 1 - fabsf(i - g) * .42f); ldGM[i] = 6 + 62 * k * (.6f + .4f * sinf(q * 2 + i)) + 3 * sinf(q * 5 + i * 2); ldGS[i] = 8 + 78 * k + 3 * sinf(q * 3 + i); } }
+static bool dOn(int m) { return (m >= 422 && m < 500) || (m >= 508 && m < 595) || (m >= 612 && m < 690); }
+PresDay presDay(int ago) { static const int M[7] = {243, 421, 135, 0, 498, 462, 510}; PresDay d; d.any = true; d.min = M[ago]; d.breaks = ago ? 5 : 2; d.longest = ago ? 95 : 87; d.first = 422; d.last = 690; return d; }
+void presBand(int from, int st, uint8_t* o, int n) { for (int i = 0; i < n; i++) { int m = from + i * st; o[i] = m > 690 ? 0 : dOn(m) ? ((m / 8 * 7919) % 11 < 3 ? 3 : 2) : 1; } }

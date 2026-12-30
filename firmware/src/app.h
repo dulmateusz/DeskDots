@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.1508.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1533.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -64,6 +64,9 @@ void devLog(uint8_t lv, const char* src, const String& msg);   // lv: 0 info, 1 
 DeserializationError hJson(HTTPClient& h, JsonDocument& d, JsonDocument* f = nullptr); int hGET(HTTPClient& h, const char* src); void logSave(); void logLoop(); int hrIn(const char* s, int m); int workM(bool end); bool workNow(); void devNetResult(const char* src, int code); String devLogJson(); void devLogClear(); int devErrCount();
 bool nightActive();
 extern bool noSave;   // po wczytaniu kopii nic nie nadpisuje historii
+struct PresDay { int min = 0, breaks = 0, longest = 0, first = -1, last = -1; bool any = false; };   // obecność w ciągu dnia, w minutach
+void presLoop(); void presSave(); void presClear(); PresDay presDay(int ago); void presBand(int fromMin, int stepMin, uint8_t* o, int n); String presJson(int h);
+extern uint8_t ldGM[9], ldGS[9]; void ldWatch();
 extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
 extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
 extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
