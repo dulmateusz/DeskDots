@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.2029.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.2100.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {

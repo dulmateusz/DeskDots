@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.2100.001
+
+- **Archiwum:** zapisywane są też ciśnienie, jakość powietrza, światło z radaru, temperatura procesora, sygnał Wi-Fi, wolna pamięć i opóźnienia. Okres przechowywania jak dla pozostałych pomiarów (do 5 lat). Dane są w CSV i w kopii zapasowej.
+- Ustawienia → Urządzenie: wykresy z archiwum (24 godziny, 7 dni, 30 dni, 12 miesięcy). Start: historia ciśnienia i jakości powietrza.
+- Czujnik wykryty po otwarciu panelu pojawia się od razu, bez klikania w jego kartę.
+- Kafelki czujników: nazwy się nie ucinają, dodane jednostki.
+- Panel odróżnia „uśpiony” (przyciskiem) od czuwania.
+
 ## 26.003012.2029.001
 
 - Ustawienia: pierwsza zakładka nazywa się „Ogólne”.

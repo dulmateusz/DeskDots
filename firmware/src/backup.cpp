@@ -6,7 +6,7 @@
 #include <esp_random.h>
 #include <vector>
 bool noSave = false;   // po wczytaniu kopii: do restartu nic nie nadpisuje przywróconych plików
-extern const char* const BK_FILES[]; extern const int BK_N; const char* const BK_FILES[] = {"hist.bin", "loty.bin", "ruch.bin", "day.bin", "pres.bin", "swiatlo.bin"}; const int BK_N = 6;
+extern const char* const BK_FILES[]; extern const int BK_N; const char* const BK_FILES[] = {"hist.bin", "hist2.bin", "loty.bin", "ruch.bin", "day.bin", "pres.bin", "swiatlo.bin"}; const int BK_N = 7;
 static const int ITER = 20000;
 
 // ---------- SHA-256, HMAC, PBKDF2 ----------

@@ -46,7 +46,7 @@ static void applyBrightness() {
   if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } briWhy = "live"; briOut = last; return; } }   // suwak w panelu – od razu, także w nocy
   if (nightActive()) { b = cfg.nightBri; briWhy = "night"; }
   if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : standbyBri();
-  else if (standbyActive()) { b = standbyDark() ? 0 : standbyBri(); briWhy = "stby"; }   // czuwanie: wygaszony albo ekran czuwania z własną jasnością
+  else if (standbyActive()) { b = standbyDark() ? 0 : standbyBri(); briWhy = sleepNow ? "slp" : "stby"; }   // czuwanie: wygaszony albo ekran czuwania z własną jasnością
   if (forceDim && !sim) { b = forceDim == 1 ? 0 : cfg.nightBri; briWhy = forceDim == 1 ? "off" : "night"; }   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
   briOut = b;
