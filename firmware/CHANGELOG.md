@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1634.001
+
+- Czujniki → Obecność: zwijana karta „Instrukcja podłączenia” (na starcie zwinięta), a pod nią jedna karta „Ustawienia czujnika” z modelem, gaśnięciem i wszystkimi parametrami.
+- Czujniki → Ogólne: „Podłączanie czujników” zwinięte na starcie, skalowanie wykresów przeniesione do karty „Historia pomiarów”.
+
 ## 26.003012.1559.001
 
 - **Automatyczna jasność:** luksy dla ciemnego i jasnego pokoju można wpisać ręcznie, a „Sprawdź działanie” udaje wybrane światło i pokazuje, czy wyświetlacz świeci tak, jak powinien (także bez czujnika). Po odłączeniu czujnika jasność wraca do ręcznej.
