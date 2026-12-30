@@ -9,15 +9,16 @@ void webLoop();
 
 // tryb nocny: "time" = godziny od–do, "auto" = od zachodu do wschodu słońca (z pogody), "light" = ciemno w pokoju (czujnik światła)
 extern volatile float luxSim; extern volatile uint32_t luxSimAt; static bool luxTest() { return luxSim >= 0 && millis() - luxSimAt < 15000UL; }
+static bool rlSrc() { static uint32_t rev = 0xFFFFFFFF; static bool v = false; if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); v = !strcmp(x["lightSrc"] | "", "ld"); } return v; }   // źródło światła: radar zamiast TSL2591
 bool nightActive() {
   if (!cfg.night) return false;
-  if (luxTest() || (cfg.autoBri && !isnan(sens.lux))) return false;                 // jasność z czujnika światła sama przyciemnia w nocy
+  if (luxTest() || (cfg.autoBri && (rlSrc() ? sens.rl >= 0 : !isnan(sens.lux)))) return false;                 // jasność z czujnika światła sama przyciemnia w nocy
   struct tm t; bool tOk = ts.synced && nowTm(&t);
-  static uint32_t rev = 0xFFFFFFFF; static String mode = "auto"; static float dark = 5;
-  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mode = x["nightMode"] | "auto"; dark = x["tslDark"] | 5.0f; }
+  static uint32_t rev = 0xFFFFFFFF; static String mode = "auto";
+  if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mode = x["nightMode"] | "auto"; }
   auto byHours = [&]() { if (!tOk) return false; int h = t.tm_hour; return cfg.nightFrom > cfg.nightTo ? (h >= cfg.nightFrom || h < cfg.nightTo) : (h >= cfg.nightFrom && h < cfg.nightTo); };
-  if (mode == "light" && !isnan(sens.lux)) {                         // histereza i 30 s zwłoki, żeby przejście ręką nie przełączało
-    static bool st = false; static uint32_t since = 0; bool want = st ? sens.lux < dark * 2 : sens.lux < dark;
+  if (mode == "light" && roomDark(0) >= 0) {                         // 30 s zwłoki, żeby przejście ręką nie przełączało
+    static bool st = false; static uint32_t since = 0; bool want = roomDark(st) == 1;
     if (want != st) { if (!since) since = millis(); if (millis() - since > 30000) { st = want; since = 0; } } else since = 0;
     return st; }
   if (mode == "auto" && tOk && WX[0].ok && WX[0].sunrise.length() >= 5 && WX[0].sunset.length() >= 5) {
@@ -31,10 +32,11 @@ volatile int briOut = -1; volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
   bool sim = luxTest(); float lux = sim ? (float)luxSim : sens.lux; if (sim) briLive = -1;
-  if (sim || (cfg.autoBri && !isnan(sens.lux))) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, abLx (domyślnie 300 lx) → „Najjaśniej”, płynnie i bez migania
-    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300, lo = 0; static float lf = -1, bs = -1;
-    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); lo = constrain((int)(x["abLo"] | 0), 0, 5000); full = max(lo * 1.3f + 5, (float)constrain((int)(x["abLx"] | 300), 5, 50000)); }
-    float lk = constrain((log10f(max(0.0f, lux) + 1) - log10f(lo + 1)) / (log10f(full + 1) - log10f(lo + 1)), 0.0f, 1.0f);
+  bool rs = rlSrc(); if (sim || (cfg.autoBri && (rs ? sens.rl >= 0 : !isnan(sens.lux)))) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, abLx (domyślnie 300 lx) → „Najjaśniej”, płynnie i bez migania
+    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300, lo = 0; static int rLo = 95, rHi = 200; static float lf = -1, bs = -1;
+    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); lo = constrain((int)(x["abLo"] | 0), 0, 5000); full = max(lo * 1.3f + 5, (float)constrain((int)(x["abLx"] | 300), 5, 50000)); rLo = constrain((int)(x["rlLo"] | 95), 0, 250); rHi = constrain((int)(x["rlHi"] | 200), rLo + 5, 255); }
+    float rv = sim ? lux : (float)sens.rl;
+    float lk = rs ? constrain((rv - rLo) / (rHi - rLo), 0.0f, 1.0f) : constrain((log10f(max(0.0f, lux) + 1) - log10f(lo + 1)) / (log10f(full + 1) - log10f(lo + 1)), 0.0f, 1.0f);
     lf = lf < 0 ? lk : lf + (lk - lf) * (fabsf(lk - lf) > 0.06f ? 0.18f : 0.04f);                       // duża zmiana (lampa) – ok. pół sekundy, małe wahania – spokojnie
     float k = lf, tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %

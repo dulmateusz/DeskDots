@@ -3,7 +3,8 @@ static const RGB PRC{128,130,142};   // bezruch
 static String hmin_(int m) { return m >= 60 ? String(m / 60) + "H " + pad2(m % 60) + "M" : String(m) + " MIN"; }
 static bool ldMiss() { if (sens.ldOk) return false; noSensor("LD2410C (UART)", "LD2410C (UART)"); return true; }
 static String mts(int cm) { return nf(cm / 100.0f, 2) + " M"; }
-static float ldG() { float g = X()["ldGate"] | 3.0f; return g < 1 ? 3 : g; }
+static float ldS() { return (X()["ldRes"] | 0) ? .2f : .75f; }   // szerokość strefy radaru
+static float ldG() { if (X()["ldRes"] | 0) return X()["ldGateF"] | 1.6f; float g = X()["ldGate"] | 3.0f; return g < 1 ? 3 : g; }
 // widok z góry: radar zna odległość, ale nie stronę, więc zaznacza łuk
 static void hPFan() {
   if (ldMiss()) return; float g = ldG(); bool p = sens.ldState != 0, mv = sens.ldState & 1; int R = W > 128 ? 58 : W > 64 ? 46 : 35, cx = W > 128 ? 56 : W > 64 ? 40 : 32, cy = W > 64 ? 61 : 46; RGB c = mv ? AMB : PRC;
@@ -13,14 +14,13 @@ static void hPFan() {
   rect(cx - 3, cy, 7, 2, WHT); if (W <= 64) { text3C(p ? mts(sens.ldDist) : String(T("PUSTO","EMPTY")), 32, 2, p ? WHT : GRY); text3C(p ? (mv ? T("RUCH","MOVING") : T("BEZRUCH","STILL")) : "", 32, 55, c); return; }
   int x0 = W > 128 ? 124 : 86, w = W - x0 - 2; text3(p ? T("KTOŚ JEST","SOMEONE") : T("NIKOGO","NOBODY"), x0, 6, p ? GRN : GRY); if (!p) { text(T("PUSTO","EMPTY"), x0, 22, fitK(T("PUSTO","EMPTY"), 2, w), GRY); return; }
   String s = nf(sens.ldDist / 100.0f, W > 128 ? 2 : 1); int k = fitK(s, 3, w - 8); text(s, x0, 17, k, WHT); text3("M", x0 + tw(s, k) + 2, 17 + 7 * k - 5, GRY); text3(mv ? T("RUCH","MOVING") : T("BEZRUCH","STILL"), x0, 45, c); int e = mv ? sens.ldMove : sens.ldStill; rect(x0, 54, w - 4, 3, SLOT); rect(x0, 54, (w - 4) * min(100, e) / 100, 3, c); }
-// siła odbicia w strefach co 0,75 m; próg = czułość z ustawień
+// siła odbicia w strefach co 0,75 m albo 0,2 m; próg = czułość z ustawień
 static void hPZone() {
-  if (ldMiss()) return; ldWatch(); float g = ldG(); int act = constrain((int)roundf(g / .75f), 1, 9), n = act, cw = (W - 2) / n, x0 = (W - cw * n) / 2, yb = 54, h = W > 64 ? 38 : 40; static float a[9], b[9]; bool p = sens.ldState != 0;
+  if (ldMiss()) return; ldWatch(); float g = ldG(); int act = constrain((int)roundf(g / ldS()), 1, 9), n = act, cw = (W - 2) / n, x0 = (W - cw * n) / 2, yb = 54, h = W > 64 ? 38 : 40; static float a[9], b[9]; bool p = sens.ldState != 0;
   text3(W > 64 ? T("RUCH W STREFACH","MOVEMENT BY ZONE") : T("STREFY","ZONES"), 2, 2, GRY); String s = p ? mts(sens.ldDist) : String(T("PUSTO","EMPTY")); text3(s, W - 2 - tw3(s), 2, p ? WHT : GRY);
-  int tm_ = 100 - constrain((int)(X()["ldMove"] | 50), 0, 100), ts_ = 100 - constrain((int)(X()["ldStill"] | 40), 0, 100); bool cal = X()["ldCalOk"] | 0;
   for (int i = 0; i < n; i++) { int x = x0 + i * cw, bw = max(1, (cw - 4) / 2); bool in = i < act; a[i] += (min((int)ldGM[i], 100) - a[i]) * .2f; b[i] += (min((int)ldGS[i], 100) - b[i]) * .2f; int hm = lroundf(a[i] * h / 100), hs = lroundf(b[i] * h / 100); RGB cm = in ? AMB : RGB{70,54,0}, cs = in ? PRC : RGB{44,45,52};
-    rect(x + 1, yb - hm, bw, hm, cm); rect(x + 2 + bw, yb - hs, bw, hs, cs); if (!cal && in) { for (int q = 0; q < bw; q += 2) { px(x + 1 + q, yb - tm_ * h / 100, WHT); px(x + 2 + bw + q, yb - ts_ * h / 100, WHT); } }
-    rect(x + 1, yb, cw - 2, 1, RGB{70,74,88}); String l = nf(i * .75f, i % 4 ? 1 : 0); if (cw >= 12 || i % 2 == 0) text3(l, x + 1, 58, in ? GRY : SOFT); }
+    rect(x + 1, yb - hm, bw, hm, cm); rect(x + 2 + bw, yb - hs, bw, hs, cs); if (in) { int tm_ = ldThr(i, true), ts_ = ldThr(i, false); for (int q = 0; q < bw; q += 2) { px(x + 1 + q, yb - tm_ * h / 100, WHT); if (i > 1) px(x + 2 + bw + q, yb - ts_ * h / 100, WHT); } }
+    rect(x + 1, yb, cw - 2, 1, RGB{70,74,88}); String l = nf(i * ldS(), ldS() < .5f ? (i % 5 ? 1 : 0) : i % 4 ? 1 : 0); if (cw >= 12 || i % 2 == 0) text3(l, x + 1, 58, in ? GRY : SOFT); }
   if (W > 128) { int x = 74; rect(x, 2, 4, 4, AMB); text3(T("RUCH","MOVE"), x + 6, 2, GRY); x += 28; rect(x, 2, 4, 4, PRC); text3(T("BEZRUCH","STILL"), x + 6, 2, GRY); } }
 static bool pNone(const PresDay& d) { if (!sens.mot) { noSensor("LD2410C / PIR", "LD2410C / PIR"); return true; } if (!d.any) { eF = true; info(T("OBECNOŚĆ","PRESENCE"), GRY, nullptr, "--", GRY, T("ZBIERAM DANE","COLLECTING DATA"), WHT, "", GRY); return true; } return false; }
 static const PresDay& pDay(int i) { static PresDay D[7]; static uint32_t at = 0; if (!at || millis() - at > 20000) { at = millis() | 1; for (int k = 0; k < 7; k++) D[k] = presDay(k); } return D[i]; }

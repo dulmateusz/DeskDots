@@ -14,8 +14,10 @@ static void sbCfg() {
   sb.off = offSecs(); sb.hold = cfg.motion == "ld2410u" ? ldHoldS() : 0;
   sb.from = hmin(x["sleepFrom"], 1380); sb.to = hmin(x["sleepTo"], 360);
 }
-// zgaszone światło: poniżej 2 lx przez 20 s wyświetlacz gaśnie, powyżej 4 lx od razu wraca
-static bool darkRoom() { static bool on = false; static uint32_t t0 = 0; if (!sb.dark || !(sens.tsl || sens.bh) || isnan(sens.lux)) { on = false; t0 = 0; return false; } if (on) { if (sens.lux > 4) { on = false; t0 = 0; } } else if (sens.lux < 2) { if (!t0) t0 = millis() | 1; else if (millis() - t0 > 20000UL) on = true; } else t0 = 0; return on; }
+// ciemno w pokoju według wybranego czujnika: 1 ciemno, 0 jasno, -1 brak odczytu; wspólny próg dla wygaszania i trybu nocnego
+int roomDark(int was) { static uint32_t rev = 0xFFFFFFFF; static float th = 5; static int lo = 95; static bool ld = false; if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); th = x["tslDark"] | 5.0f; lo = x["rlLo"] | 95; ld = !strcmp(x["lightSrc"] | "", "ld"); }
+  if (ld) return sens.rl < 0 ? -1 : sens.rl <= lo + (was == 1 ? 6 : 0); return isnan(sens.lux) ? -1 : sens.lux < th * (was == 1 ? 2 : 1); }
+static bool darkRoom() { static bool on = false; static uint32_t t0 = 0; int d = sb.dark ? roomDark(on) : -1; if (d < 0) { on = false; t0 = 0; return false; } if (on) { if (!d) { on = false; t0 = 0; } } else if (d) { if (!t0) t0 = millis() | 1; else if (millis() - t0 > 20000UL) on = true; } else t0 = 0; return on; }   // gaśnie po 20 s ciemności, wraca od razu
 bool standbyActive() {
   sbCfg(); if (sleepNow || darkRoom()) return true;
   bool pres = (sb.mode == "presence" || sb.mode == "both") && sens.mot && (cfg.motion != "ld2410u" || sens.ldOk) && millis() - sens.lastMove > max(1, sb.off - sb.hold) * 1000UL;   // czas liczony razem z tym, który odczekuje sam radar

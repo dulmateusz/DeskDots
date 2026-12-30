@@ -89,6 +89,9 @@ void webBegin() {
   server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", sensorsJson()); });
   server.on("/api/pres", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", presJson(r->hasParam("h") ? r->getParam("h")->value().toInt() : 24)); });
   server.on("/api/ld/live", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", ldLive()); });
+  server.on("/api/act", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); bool ok = r->hasParam("k") && inputTest(r->getParam("k")->value()); r->send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); });
+  server.on("/api/ld/light", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", ldLightJson()); });
+  server.on("/api/press", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern String pressJson(); r->send(200, "application/json", pressJson()); });
   server.on("/api/ld/calibrate", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); if (cfg.motion != "ld2410u") { r->send(400, "application/json", "{\"ok\":false}"); return; } ldCalibrate(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/spotify/start", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); JsonDocument d; deserializeJson(d, body(r)); String c = d["cid"] | "";
     if (c.length() < 16) { r->send(400, "application/json", "{\"ok\":false}"); return; } JsonDocument o; o["url"] = spotStart(c); String s; serializeJson(o, s); r->send(200, "application/json", s); }, nullptr, onBody);
@@ -131,7 +134,7 @@ void webBegin() {
   server.on("/api/history.csv", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int h = r->hasParam("h") ? r->getParam("h")->value().toInt() : 24; char* buf = nullptr; size_t len = histCsv(h, &buf);
     if (!buf) { r->send(500, "text/plain", "no memory"); return; }
     AsyncWebServerResponse* res = r->beginResponse("text/csv; charset=utf-8", len, [buf, len](uint8_t* out, size_t maxLen, size_t index) -> size_t { if (index >= len) return 0; size_t n = min(maxLen, len - index); memcpy(out, buf + index, n); return n; });
-    res->addHeader("Content-Disposition", String("attachment; filename=\"deskdots-historia-") + (h <= 24 ? "dzien" : h <= 168 ? "tydzien" : h <= 744 ? "miesiac" : "rok") + ".csv\""); r->onDisconnect([buf]() { free(buf); }); r->send(res); });
+    res->addHeader("Content-Disposition", String("attachment; filename=\"deskdots-historia-") + (h <= 24 ? "dzien" : h <= 168 ? "tydzien" : h <= 744 ? "miesiac" : h <= 8760 ? "rok" : "5-lat") + ".csv\""); r->onDisconnect([buf]() { free(buf); }); r->send(res); });
   server.on("/api/refresh", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); dataRefreshNow(); uniForce(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/time/sync", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); timeSyncNow(); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });

@@ -1,5 +1,25 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1800.001
+
+**Obecność (LD2410C)**
+- Światło z radaru: odczyt 0–255, wykres z 24 godzin i możliwość sterowania automatyczną jasnością bez TSL2591.
+- Dokładność stref do wyboru: 0,75 m (do 6 m) albo 0,2 m (do 1,8 m).
+- Osobna odległość do ruchu i do osoby bez ruchu, liczby i progi przy każdej strefie, mapa ostatniej minuty.
+- Kalibracja daje 15 sekund na wyjście, mierzy 20 sekund i odrzuca pomiar, gdy ktoś jest w zasięgu. Suwaki czułości działają także po kalibracji.
+
+**Wszystkie czujniki**
+- Wspólny układ zakładek: instrukcja, stan, ustawienia, testy i podgląd na żywo dla każdego czujnika.
+- Przyciski testów wykonują prawdziwą akcję na urządzeniu. „Przywróć domyślne” w ustawieniach czujników.
+- Czułość stuknięć i ustawienia czujnika gestów działają od razu, bez restartu. Barwa światła działa też przy wyłączonych gestach.
+- Osobna korekta temperatury dla SCD41, z podglądem „zmierzono → po korekcie”.
+- Jeden próg ciemnego pokoju dla wygaszania i trybu nocnego. Stan „brak odpowiedzi”, gdy czujnik przestanie działać.
+
+**Historia i dziennik**
+- Zmiana częstotliwości zapisu nie kasuje ostatniej doby. Eksport CSV: 24 godziny, 7 dni, 30 dni, 12 miesięcy co godzinę i 5 lat.
+- Usuwanie historii z osobnym potwierdzeniem. Kopia zapasowa zawiera też historię obecności i światła.
+- Dziennik zdarzeń ma grupy, a powtarzające się wpisy są zwinięte w jeden wiersz.
+
 ## 26.003012.1710.001
 
 - „Co widzi radar”: usunięty dopisek pod wykresami.

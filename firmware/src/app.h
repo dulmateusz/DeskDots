@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.1710.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1800.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -67,7 +67,7 @@ extern bool noSave;   // po wczytaniu kopii nic nie nadpisuje historii
 struct PresDay { int min = 0, breaks = 0, longest = 0, first = -1, last = -1; bool any = false; };   // obecność w ciągu dnia, w minutach
 void presLoop(); void presSave(); void presClear(); PresDay presDay(int ago); void presBand(int fromMin, int stepMin, uint8_t* o, int n); String presJson(int h);
 extern uint8_t ldGM[9], ldGS[9]; void ldWatch();
-extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
+extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool inputTest(const String& k); int roomDark(int th); String ldLightJson(); uint8_t ldThr(int g, bool mv); void ldLightSave(); void ldLightLoad(); void ldLightClear(); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
 extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
 extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
 void loadSettings();
@@ -161,6 +161,9 @@ struct Sensors {
   float t = NAN, h = NAN, lux = NAN; int co2 = 0;
   bool present = false; uint32_t lastMove = 0;
   int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false; bool ldAck = false; uint32_t ldAt = 0;
+  int ldMDist = 0, ldSDist = 0, rl = -1;   // osobno odległość do ruchu i do osoby bez ruchu; rl = światło z radaru 0–255 (nie luksy)
+  uint8_t tapKind = 0; String actSrc, act; uint32_t actAt = 0; float accPk = 0; const char* gone = nullptr;   // ostatnia akcja (stuknięcie, gest, test), najmocniejszy ruch od ostatniego odczytu, czujnik bez odpowiedzi
+  uint32_t rd[8] = {0};   // czas ostatniego odczytu: 0 SHT, 1 SCD, 2 TSL/BH, 3 BME, 4 APDS, 5 LIS, 6 LD, 7 INA
   int ldCal = -1; uint32_t ldCalStart = 0; uint8_t ldMaxM[9] = {0}, ldMaxS[9] = {0};   // kalibracja: -1 brak, 0–99 w toku (%), 100 gotowe   // LD2410C przez UART: cm, energia 0–100, 0=pusto 1=ruch 2=bezruch 3=oba
   float shtT = NAN, shtH = NAN, scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika
   int cr = -1, cg = -1, cb = -1, cc = -1, cct = -1, clux = -1; uint32_t shakeAt = 0;          // APDS9960: kolor światła

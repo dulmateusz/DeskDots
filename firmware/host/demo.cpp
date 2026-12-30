@@ -77,6 +77,7 @@ void dataAges(JsonDocument& d) { d["wxAgo"] = 240; d["airAgo"] = 900; d["fxAgo"]
 int offSecs() { return cfg.offAfter ? cfg.offAfter * 60 : 600; }
 int ldHoldS() { return 30; }
 volatile bool ldPend = false;
+uint8_t ldThr(int g, bool mv) { JsonDocument x; deserializeJson(x, cfg.extra); return 100 - (mv ? (x["ldMove"] | 50) : (x["ldStill"] | 40)); }
 
 // obecność: przykładowy dzień i tydzień
 uint8_t ldGM[9], ldGS[9]; void ldWatch() { float q = millis() / 1000.0f; int g = sens.ldDist / 75; for (int i = 0; i < 9; i++) { float k = max(0.0f, 1 - fabsf(i - g) * .42f); ldGM[i] = 6 + 62 * k * (.6f + .4f * sinf(q * 2 + i)) + 3 * sinf(q * 5 + i * 2); ldGS[i] = 8 + 78 * k + 3 * sinf(q * 3 + i); } }

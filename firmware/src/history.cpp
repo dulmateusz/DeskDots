@@ -32,7 +32,7 @@ static uint8_t cfgEvery() { JsonDocument x; deserializeJson(x, cfg.extra); retur
 // ---------- plik ----------
 static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)
 void histSave() {   // także przed każdym restartem
-  if (noSave) return; daySave(); logSave(); presSave();
+  if (noSave) return; daySave(); logSave(); presSave(); ldLightSave();
   if (!fsOk || !ready) return; File f = LittleFS.open("/hist.tmp", "w"); if (!f) return; f.write((uint8_t*)&MAGIC, 4); f.write(&every, 1);
   for (int q = 0; q < 5; q++) { Tier& t = TR[q]; f.write((uint8_t*)&t.n, 2); f.write((uint8_t*)&t.head, 2); f.write((uint8_t*)&t.last, 4); f.write((uint8_t*)t.v, (size_t)t.cap * NM * t.ch * 2); }
   f.close(); LittleFS.remove("/hist.bin"); LittleFS.rename("/hist.tmp", "/hist.bin"); savedAt = millis(); dirty = false;
@@ -51,14 +51,26 @@ static bool alloc() {
     t.v = (int16_t*)ps_malloc(sz); if (!t.v) t.v = (int16_t*)malloc(sz); if (!t.v) return false; for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; clearTier(t); }
   return true;
 }
-void histClear() { for (auto& t : TR) { clearTier(t); if (t.v) for (size_t k = 0; k < (size_t)t.cap * NM * t.ch; k++) t.v[k] = MISS; } if (fsOk) { LittleFS.remove("/hist.bin"); presClear(); } dirty = false; }
+void histClear() { for (auto& t : TR) { clearTier(t); if (t.v) for (size_t k = 0; k < (size_t)t.cap * NM * t.ch; k++) t.v[k] = MISS; } if (fsOk) { LittleFS.remove("/hist.bin"); ldLightClear(); presClear(); } dirty = false; }
 
 void histFormat() { fsOk = false; LittleFS.end(); LittleFS.format(); }
+// zmiana częstotliwości: dotychczasowa doba zostaje przeliczona na nowy krok
+static void dayStep(uint8_t e) { Tier& t = TR[0]; uint32_t s1 = t.step, s2 = (uint32_t)e * 60, last = t.last; int n1 = t.n, h1 = t.head; every = e; size_t sz = (size_t)t.cap * NM * 2; int16_t* o = n1 ? (int16_t*)ps_malloc(sz) : nullptr;
+  if (o) memcpy(o, t.v, sz); clearTier(t); t.step = s2; for (size_t k = 0; k < sz / 2; k++) t.v[k] = MISS; dirty = true; if (!o) return;
+  auto old = [&](int64_t sl, int m) -> int16_t { int64_t b = (int64_t)last - sl; return b < 0 || b >= n1 ? MISS : o[((h1 + t.cap - 1 - (int)b) % t.cap) * NM + m]; };
+  uint32_t end = ((uint64_t)(last + 1) * s1) / s2, cnt = min((uint32_t)t.cap, min((uint32_t)86400 / s2, (uint32_t)((uint64_t)n1 * s1 / s2)));
+  for (uint32_t i = 0; i < cnt; i++) { int64_t a = ((int64_t)end - cnt + i) * s2, b = a + s2; for (int m = 0; m < NM; m++) { int32_t sum = 0; int c = 0; for (int64_t q = a / s1; q * s1 < b; q++) { int16_t v = old(q, m); if (v != MISS) { sum += v; c++; } } t.v[(size_t)i * NM + m] = c ? (int16_t)(sum / c) : MISS; } }
+  t.n = cnt; t.head = cnt % t.cap; t.last = cnt ? end - 1 : 0; free(o); }
+#ifdef BK_TEST
+void histTest() { if (!ready) { alloc(); ready = true; } Tier& t = TR[0]; every = 5; t.step = 300; clearTier(t); uint32_t b = 1798640000 / 300; for (int i = 0; i < 288; i++) { t.sum[1] = 200 + i; t.sum[1] /= 10; t.cnt[1] = 1; push(t, b + i); resetAcc(t); }
+  int16_t l5 = *cell(t, (t.head + t.cap - 1) % t.cap, 1); dayStep(15); int n15 = t.n; int16_t l15 = *cell(t, (t.head + t.cap - 1) % t.cap, 1), f15 = *cell(t, 0, 1); dayStep(1); int n1 = t.n; int16_t l1 = *cell(t, (t.head + t.cap - 1) % t.cap, 1);
+  Serial.printf("KROK: 5 min ost. %d | 15 min: n %d (95-96) pierw. %d ost. %d (~485) | 1 min: n %d (1425-1440) ost. %d | co2 brak %d\n", l5, n15, f15, l15, n1, l1, *cell(t, 0, 0) == MISS); clearTier(t); }
+#endif
 void histLoop() {
-  if (!ready) { if (!alloc()) return; fsOk = LittleFS.begin(true); if (fsOk) histLoad(); ready = true; }
+  if (!ready) { if (!alloc()) return; fsOk = LittleFS.begin(true); if (fsOk) { histLoad(); ldLightLoad(); } ready = true; }
   if (fsOk) { logLoop(); presLoop(); }
   static uint32_t lastS = 0, rev = 0xFFFFFFFF; if (millis() - lastS < (rev == 0xFFFFFFFF ? 3000UL : 10000UL)) return; lastS = millis();
-  if (rev != cfgRev) { rev = cfgRev; uint8_t e = cfgEvery(); if (e != every) { every = e; TR[0].step = (uint32_t)e * 60; clearTier(TR[0]); } }
+  if (rev != cfgRev) { rev = cfgRev; uint8_t e = cfgEvery(); if (e != every) dayStep(e); }
   if (!ts.synced) return; uint32_t now = time(nullptr);
   for (auto& t : TR) { uint32_t s = now / t.step; if (!t.slot) t.slot = s; if (s != t.slot) { push(t, t.slot); resetAcc(t); t.slot = s; } }
   for (int m = 0; m < NM; m++) { float v = metric(m); if (isnan(v)) continue; for (auto& t : TR) { t.sum[m] += v; t.cnt[m]++; t.mn[m] = min(t.mn[m], v); t.mx[m] = max(t.mx[m], v); } }
@@ -100,7 +112,8 @@ void histBins(int m, int hours, float* out, int n) {
 // CSV z czterema czujnikami (dla roku: min;śr.;maks.) – w PSRAM, wysyłany kawałkami
 size_t histCsv(int hours, char** out) {
   if (!ready) { *out = nullptr; return 0; }
-  int ti = tierFor(hours); Tier& t = TR[ti]; int N = pointsFor(ti, hours); uint32_t ls = lastSlot(t); size_t cap = (size_t)N * (t.ch == 3 ? 170 : 72) + 200;
+  int ti = hours <= 24 ? 0 : hours <= 168 ? 1 : hours <= 8760 ? 2 : 3; Tier& t = TR[ti]; int N = constrain((int)((uint32_t)hours * 3600 / t.step), 1, (int)t.cap);   // rok co godzinę, 5 lat raz dziennie
+  uint32_t ls = lastSlot(t); size_t cap = (size_t)N * (t.ch == 3 ? 170 : 72) + 200;
   char* b = (char*)ps_malloc(cap); if (!b) { *out = nullptr; return 0; } size_t p = 0;
   const char* nm[NM] = {"co2_ppm", "temp_C", "hum_pct", "light_lx", "presence_pct", "power_W"}; static const int ord[NM] = {1, 2, 0, 3, 4, 5};
   p += snprintf(b + p, cap - p, "time"); for (int q = 0; q < NM; q++) { int m = ord[q]; if (t.ch == 3) p += snprintf(b + p, cap - p, ";%s_min;%s_avg;%s_max", nm[m], nm[m], nm[m]); else p += snprintf(b + p, cap - p, ";%s", nm[m]); } p += snprintf(b + p, cap - p, "\n");
