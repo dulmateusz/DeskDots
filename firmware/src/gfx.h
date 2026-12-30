@@ -5,13 +5,12 @@ struct RGB { uint8_t r, g, b; };
 static const RGB RED{235,35,35}, YEL{242,184,0}, GRN{30,230,70}, WHT{235,235,235}, GRY{120,120,125}, DIM{38,38,40},
   AMB{242,184,0}, CY{60,190,255}, BLU{120,170,255}, BLK{0,0,0}, WARM{235,235,235}, SOFT{110,110,118};
 inline RGB mixc(RGB a, RGB b, float f) { return RGB{uint8_t(a.r + (b.r - a.r) * f), uint8_t(a.g + (b.g - a.g) * f), uint8_t(a.b + (b.b - a.b) * f)}; }
-// Tła: bardzo ciemne, szare barwy świecą na panelach HUB75 czerwonawo (najkrótsze impulsy zapalają głównie czerwoną diodę).
-// Zostaje czysty odcień bez domieszki szarości, przyciemniony, a wartości na granicy świecenia gasną.
-inline RGB bgc(RGB c) {
-  int mx = c.r > c.g ? (c.r > c.b ? c.r : c.b) : (c.g > c.b ? c.g : c.b), mn = c.r < c.g ? (c.r < c.b ? c.r : c.b) : (c.g < c.b ? c.g : c.b); if (mx < 9) return RGB{0,0,0};
-  float o = 12 + (mx - 9) * .5f, k = mn * .85f; if (o > 46) o = 46; bool cold = c.r < mx;
-  auto f = [&](int v, bool red) { float q = (v - k) / (mx - k); if (q < 0) q = 0; if (red && cold && q < .5f) return (uint8_t)0; float z = q * o; return (uint8_t)(z >= 10 ? z : q > .45f ? 10 : 0); };
-  return RGB{f(c.r, true), f(c.g, false), f(c.b, false)}; }
+// Tła: jeden równy, ciemny kolor na całej powierzchni. Przejście tonalne w tak ciemnych barwach robi na matrycy pasy,
+// a szarości i wartości na granicy świecenia świecą czerwonawo. Zostaje czysty odcień: składowa jest wygaszona albo wyraźnie świeci.
+inline RGB bgc(RGB c, int lv = 34) {
+  int mx = c.r > c.g ? (c.r > c.b ? c.r : c.b) : (c.g > c.b ? c.g : c.b), mn = c.r < c.g ? (c.r < c.b ? c.r : c.b) : (c.g < c.b ? c.g : c.b); if (!mx) return c; if (mx == mn) return RGB{0,0,uint8_t(lv)};
+  float k = mn * .85f; bool cold = c.r < mx; auto f = [&](int v, bool red) { float q = (v - k) / (mx - k); if (q < .4f || (red && cold && q < .7f)) return 0; int z = q * lv; return z < 14 ? 14 : z; };
+  int r = f(c.r, true), g = f(c.g, false), b = f(c.b, false); if (b > g && g > 16) g = 16; if (g >= b && g > r && g > lv * 7 / 10) g = lv * 7 / 10; return RGB{uint8_t(r), uint8_t(g), uint8_t(b)}; }
 void gClear();
 void px(int x, int y, RGB c);
 void rect(int x, int y, int w, int h, RGB c);

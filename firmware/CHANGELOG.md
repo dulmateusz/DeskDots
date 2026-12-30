@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1213.001
+
+- **Równe tła:** ciemne tło ma teraz jeden kolor na całym ekranie. W 1114 zamiast płynnego przejścia widać było cienkie pasy i ostrą krawędź u góry (np. „Pada”).
+- **Panel:** nazwa ekranu przy podglądzie jest zawsze w jednej linii, a za długa przewija się w pętli. Strona już nie skacze.
+
 ## 26.003012.1114.001
 
 - **Deszcz:** ekran „Powiadomienia” pogodowe pokazuje się też wtedy, gdy pada, a prognoza co 15 minut ma zero; najsłabszy opad (0,1 mm) i śnieg są teraz liczone. Działa również z zapasowym źródłem pogody.
