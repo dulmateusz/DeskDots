@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1710.001
+
+- „Co widzi radar”: usunięty dopisek pod wykresami.
+- „Instrukcja podłączenia” zawsze nad „Ustawieniami czujnika”, także przy własnej kolejności czujników.
+
 ## 26.003012.1634.001
 
 - Czujniki → Obecność: zwijana karta „Instrukcja podłączenia” (na starcie zwinięta), a pod nią jedna karta „Ustawienia czujnika” z modelem, gaśnięciem i wszystkimi parametrami.
