@@ -127,21 +127,21 @@ static void cDots() { for (int i = 0; i < 24; i++) { int x = (i % 12) * (W / 12)
   for (int i = 0; i < 60; i++) { int x = (i % 20) * (W / 20) + W / 40, y = 38 + (i / 20) * 7; disc(x, y, 1, i < now.tm_min ? CY : RGB{40,40,46}); } text3C(pad2(now.tm_hour) + ":" + pad2(now.tm_min), W / 2, 2, GRY); }
 
 // ---------- data (+6) ----------
-static void dTwoWeeks() { if (W > 128) { d3wW(); return; } int dn = (now.tm_wday + 6) % 7, cw = W / 7; time_t base = time(nullptr) - dn * 86400L; static const char* DL_[2][7] = {{"PN","WT","ŚR","CZ","PT","SB","ND"},{"MO","TU","WE","TH","FR","SA","SU"}}; const char* const* D = DL_[en()];
+static void dTwoWeeks() { int dn = (now.tm_wday + 6) % 7, cw = W / 7; time_t base = time(nullptr) - dn * 86400L; static const char* DL_[2][7] = {{"PN","WT","ŚR","CZ","PT","SB","ND"},{"MO","TU","WE","TH","FR","SA","SU"}}; const char* const* D = DL_[en()];
   for (int i = 0; i < 7; i++) text3C(D[i], i * cw + cw / 2, 1, i > 4 ? RED : GRY);
-  for (int w = 0; w < 2; w++) for (int i = 0; i < 7; i++) { time_t x = base + (w * 7 + i) * 86400L; struct tm a; localtime_r(&x, &a); bool td = w == 0 && i == dn; int cx = i * cw + cw / 2, y = 12 + w * 26;
-    if (td) rect(cx - (one() ? 5 : 9), y - 2, one() ? 10 : 18, one() ? 10 : 18, AMB); if (one()) text3C(String(a.tm_mday), cx, y, td ? BLK : i > 4 ? RED : WHT); else textC(String(a.tm_mday), cx, y + 2, 1, td ? BLK : i > 4 ? RED : WHT); } }
+  for (int w = 0; w < 2; w++) for (int i = 0; i < 7; i++) { time_t x = base + (w * 7 + i) * 86400L; struct tm a; localtime_r(&x, &a); bool td = w == 0 && i == dn; long dN = today() - dn + w * 7 + i; RGB dc = td ? BLK : (X()["tradeMark"] | true) && isHandl(dN) ? RGB{40,220,120} : i > 4 || holOn(dN) ? RED : WHT; int cx = i * cw + cw / 2, y = 12 + w * 26;
+    if (td) rect(cx - (one() ? 5 : 9), y - 2, one() ? 10 : 18, one() ? 10 : 18, AMB); if (one()) text3C(String(a.tm_mday), cx, y, dc); else textC(String(a.tm_mday), cx, y + 2, 1, dc); } }
 static void dQuote() { static const char* Q[] = {"PROSTOTA JEST SZCZYTEM WYRAFINOWANIA","NIE LICZ DNI, SPRAW BY DNI SIĘ LICZYŁY","MAŁE KROKI TEŻ PROWADZĄ DO CELU","DOBRY DZIEŃ ZACZYNA SIĘ OD KAWY"};
   String q = Q[now.tm_mday % 4] + String(" "); text3C(T("MYŚL DNIA","THOUGHT OF THE DAY"), W / 2, 2, AMB); String L[6]; int n = 0; String cur;
   while (q.length() && n < 6) { int sp = q.indexOf(' '); String w = q.substring(0, sp); q = q.substring(sp + 1); String c2 = cur.length() ? cur + " " + w : w; if (tw(c2, 1) > W - 6 && cur.length()) { L[n++] = cur; cur = w; } else cur = c2; }
   if (cur.length() && n < 6) L[n++] = cur; int y0 = (H + 8) / 2 - n * 5; for (int i = 0; i < n && i < 5; i++) textC(L[i], W / 2, y0 + i * 10, 1, WHT); }
-static void dMprog() { if (W > 128) { dMprogW(); return; } int dim = (now.tm_mon == 1) ? 28 + isLeap(now.tm_year + 1900) : (now.tm_mon == 3 || now.tm_mon == 5 || now.tm_mon == 8 || now.tm_mon == 10) ? 30 : 31; float p = (now.tm_mday - 1 + now.tm_hour / 24.0f) / dim;
+static void dMprog() { int dim = (now.tm_mon == 1) ? 28 + isLeap(now.tm_year + 1900) : (now.tm_mon == 3 || now.tm_mon == 5 || now.tm_mon == 8 || now.tm_mon == 10) ? 30 : 31; float p = (now.tm_mday - 1 + now.tm_hour / 24.0f) / dim;
   info(T("POSTĘP MIESIĄCA","MONTH PROGRESS"), GRY, icCal, String((int)roundf(p * 100)) + "%", AMB, String(dim - now.tm_mday) + T(" DNI DO KOŃCA"," DAYS LEFT"), WHT, "", DIM, p); }
-static void dWeek() { if (W > 128) { dWkW(); return; } int wk = isoWeek(); info(T("TYDZIEŃ","WEEK"), GRY, icCal, String(wk), WHT, T("Z 52","OF 52"), GRY, DN(now.tm_wday), DIM, wk / 52.0f); }
-static void dWeekend() { if (W > 128) { dWkndW(); return; } int wd = now.tm_wday, left = (wd == 0 || wd == 6) ? 0 : (5 - wd) * 24 + 24 - now.tm_hour; String s = left ? String(left / 24) + T(" DNI "," D ") + String(left % 24) + "H" : String(T("WEEKEND!","WEEKEND!"));
+static void dWeek() { int wk = isoWeek(); info(T("TYDZIEŃ","WEEK"), GRY, icCal, String(wk), WHT, T("Z 52","OF 52"), GRY, DN(now.tm_wday), DIM, wk / 52.0f); }
+static void dWeekend() { int wd = now.tm_wday, left = (wd == 0 || wd == 6) ? 0 : (5 - wd) * 24 + 24 - now.tm_hour; String s = left ? String(left / 24) + T(" DNI "," D ") + String(left % 24) + "H" : String(T("WEEKEND!","WEEKEND!"));
   text3C(T("DO WEEKENDU","TO THE WEEKEND"), W / 2, 4, GRY); int k = fitK(s, 3, W - 4); textC(s, W / 2, (int)roundf(29.5f - 3.5f * k), k, left ? AMB : GRN);
   static const char* DL_[2][5] = {{"PN","WT","ŚR","CZ","PT"},{"MO","TU","WE","TH","FR"}}; const char* const* D = DL_[en()]; int cw = (W - 8) / 5; for (int i = 0; i < 5; i++) { rect(4 + i * cw + 1, 48, cw - 2, 4, i < wd - 1 ? GRN : i == wd - 1 ? AMB : DIM); text3C(D[i], 4 + i * cw + cw / 2, 55, GRY); } }
-static void dSeason() { if (W > 128) { dSeasonW(); return; } int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIMA","WINTER") : m < 5 ? T("WIOSNA","SPRING") : m < 8 ? T("LATO","SUMMER") : T("JESIEŃ","AUTUMN"); RGB c = m == 11 || m < 2 ? BLU : m < 5 ? GRN : m < 8 ? YEL : AMB;
+static void dSeason() { int m = now.tm_mon; String s = m == 11 || m < 2 ? T("ZIMA","WINTER") : m < 5 ? T("WIOSNA","SPRING") : m < 8 ? T("LATO","SUMMER") : T("JESIEŃ","AUTUMN"); RGB c = m == 11 || m < 2 ? BLU : m < 5 ? GRN : m < 8 ? YEL : AMB;
   info(T("PORA ROKU","SEASON"), GRY, icSun, s, c, dateShort(), WHT, "", DIM); }
 
 // ---------- garaż (GaragePilot – odległość z czujnika, reszta z ustawień) ----------

@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.0958.001
+
+- **Kalendarz od nowa** na 3 panelach: Plan dnia, Jutro, Dziś i jutro, Weekend, Tydzień, Miesiąc, Urodziny i rocznice oraz Osoby. Trzy nowe Agendy (prosta, wyróżnione dziś, kolumny z kropek) w miejsce „Agenda – tablica”; dotychczasowa Agenda z pogodą zostaje.
+- **Data od nowa** na 3 panelach: Dzień i tydzień (dwie wersje), Duża data, Kartka z kalendarza, Kalendarz miesiąca, Dwa miesiące, Trzy tygodnie, Do weekendu, Numer tygodnia, Postęp miesiąca i roku, Rok w kropkach, Pora roku, Niedziela handlowa.
+- W każdym kalendarzu weekendy i święta są czerwone, a niedziele handlowe zielone.
+- Duże cyfry i Duża data mają ten sam układ. Zamiast siatki liter jest zegar słowny z linią godziny.
+- Radar: płynne przybliżanie do trzech najbliższych samolotów (także dopasowane albo wyłączone), wyłącznik zielonej wiązki, napisy o jedną diodę niżej.
+
 ## 26.003012.0800.001
 
 - Samoloty: ramka na ekranie „Powiadomienia” miga przy włączonym miganiu, a przy wyłączonym całkiem znika (wcześniej świeciła stale).
