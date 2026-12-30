@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1303.001
+
+- **Wszystko o pokoju** na 1 i 2 panelach: ostatnia strona jest zawsze pełna, bez pustego dołu.
+- **Panel:** w Szybkich ustawieniach widać cały wybór trybu nocnego, a kafelek na Pulpicie nazywa się krótko „Wersja”.
+
 ## 26.003012.1213.001
 
 - **Równe tła:** ciemne tło ma teraz jeden kolor na całym ekranie. W 1114 zamiast płynnego przejścia widać było cienkie pasy i ostrą krawędź u góry (np. „Pada”).
