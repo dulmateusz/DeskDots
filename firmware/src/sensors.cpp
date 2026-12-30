@@ -68,7 +68,8 @@ static bool tslReg(uint8_t reg, uint16_t& v) { Wire.beginTransmission(0x29); Wir
 static void readTsl() {
   if (tc.rev != cfgRev) { tslSetup(); return; }                                                          // zmienione ustawienia
   if ((int32_t)(millis() - tc.skip) < 0) return;                                                          // po zmianie wzmocnienia poczekaj na pełny pomiar
-  static uint32_t okAt = 0; uint16_t full, ir; if (!tslReg(0x14, full) || !tslReg(0x16, ir)) { if (okAt && millis() - okAt > 10000 && !sens.bh) { sens.lux = NAN; okAt = 0; } return; } okAt = millis();   // odłączony czujnik: jasność wraca do ręcznej sens.ir = ir; sens.full = full;
+  static uint32_t okAt = 0; uint16_t full, ir; if (!tslReg(0x14, full) || !tslReg(0x16, ir)) { if (okAt && millis() - okAt > 10000 && !sens.bh) { sens.lux = NAN; okAt = 0; } return; } okAt = millis();   // odłączony czujnik: jasność wraca do ręcznej
+  sens.ir = ir; sens.full = full;
   const uint16_t top = tc.ms <= 100 ? 33000 : 60000; bool chg = false;
   if (tc.autoGain) { tsl2591Gain_t g = tsl.getGain(), n = g;                                              // auto: dobierz wzmocnienie do jasności
     if (full > top) n = g == TSL2591_GAIN_MAX ? TSL2591_GAIN_HIGH : g == TSL2591_GAIN_HIGH ? TSL2591_GAIN_MED : TSL2591_GAIN_LOW;
@@ -225,7 +226,7 @@ String sensorsJson() {
   d["ina"] = sens.ina; if (briLimited) d["lim"] = true; if (sens.ina) { d["inaChip"] = sens.inaChip; if (sens.noVbus) d["noVbus"] = true; if (!isnan(sens.pw)) d["pw"] = roundf(sens.pw * 100) / 100; if (!isnan(sens.vbus)) d["vbus"] = roundf(sens.vbus * 1000) / 1000; if (!isnan(sens.cur)) d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
-  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; }
+  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; extern const char* volatile briWhy; d["briWhy"] = (const char*)briWhy; }
   if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { if (sens.ldState) d["ldDist"] = sens.ldDist; if (sens.rl >= 0) d["rl"] = sens.rl; if (ldVer.length()) d["ldVer"] = ldVer; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; d["ldAck"] = sens.ldAck; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
   if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }

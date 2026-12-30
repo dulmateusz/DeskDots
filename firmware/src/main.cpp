@@ -8,7 +8,7 @@ void webLoop();
 
 
 // tryb nocny: "time" = godziny od–do, "auto" = od zachodu do wschodu słońca (z pogody), "light" = ciemno w pokoju (czujnik światła)
-extern volatile float luxSim; extern volatile uint32_t luxSimAt; static bool luxTest() { return luxSim >= 0 && millis() - luxSimAt < 15000UL; }
+extern volatile float luxSim; extern volatile uint32_t luxSimAt; bool luxTest() { return luxSim >= 0 && millis() - luxSimAt < 15000UL; }
 static bool rlSrc() { static uint32_t rev = 0xFFFFFFFF; static bool v = false; if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); v = !strcmp(x["lightSrc"] | "", "ld"); } return v; }   // źródło światła: radar zamiast TSL2591
 bool nightActive() {
   if (!cfg.night) return false;
@@ -28,25 +28,26 @@ bool nightActive() {
 }
 
 volatile float luxSim = -1; volatile uint32_t luxSimAt = 0;   // „Sprawdź działanie” w panelu: udawane światło, wygasa po 15 s
+const char* volatile briWhy = "man";   // skąd bierze się bieżąca jasność (panel pokazuje powód)
 volatile int briOut = -1; volatile int briLive = -1; uint32_t briLiveAt = 0;
 static void applyBrightness() {
   static int last = -1; int b = cfg.bri; struct tm t;
   bool sim = luxTest(); float lux = sim ? (float)luxSim : sens.lux; if (sim) briLive = -1;
-  bool rs = rlSrc(); if (sim || (cfg.autoBri && (rs ? sens.rl >= 0 : !isnan(sens.lux)))) {   // skala logarytmiczna (tak widzi oko): 1 lx → „Najciemniej”, abLx (domyślnie 300 lx) → „Najjaśniej”, płynnie i bez migania
-    static uint32_t rev = 0xFFFFFFFF; static int mn = 5, mx = 80; static float full = 300, lo = 0; static int rLo = 95, rHi = 200; static float lf = -1, bs = -1;
-    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 5), 1, 100); mx = constrain((int)(x["abMax"] | 80), mn, 100); lo = constrain((int)(x["abLo"] | 0), 0, 5000); full = max(lo * 1.3f + 5, (float)constrain((int)(x["abLx"] | 300), 5, 50000)); rLo = constrain((int)(x["rlLo"] | 95), 0, 250); rHi = constrain((int)(x["rlHi"] | 200), rLo + 5, 255); }
+  bool rs = rlSrc(); if (sim || (cfg.autoBri && (rs ? sens.rl >= 0 : !isnan(sens.lux)))) {   // skala logarytmiczna (tak widzi oko): do abLo (5 lx) → „Najciemniej”, od abLx (500 lx) → „Najjaśniej”, płynnie i bez migania
+    static uint32_t rev = 0xFFFFFFFF; static int mn = 3, mx = 100; static float full = 500, lo = 5; static int rLo = 5, rHi = 150; static float lf = -1, bs = -1;
+    if (rev != cfgRev) { rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); mn = constrain((int)(x["abMin"] | 3), 1, 100); mx = constrain((int)(x["abMax"] | 100), mn, 100); lo = constrain((int)(x["abLo"] | 5), 0, 5000); full = max(lo * 1.3f + 5, (float)constrain((int)(x["abLx"] | 500), 5, 50000)); rLo = constrain((int)(x["rlLo"] | 5), 0, 250); rHi = constrain((int)(x["rlHi"] | 150), rLo + 5, 255); }
     float rv = sim ? lux : (float)sens.rl;
     float lk = rs ? constrain((rv - rLo) / (rHi - rLo), 0.0f, 1.0f) : constrain((log10f(max(0.0f, lux) + 1) - log10f(lo + 1)) / (log10f(full + 1) - log10f(lo + 1)), 0.0f, 1.0f);
     lf = lf < 0 ? lk : lf + (lk - lf) * (fabsf(lk - lf) > 0.06f ? 0.18f : 0.04f);                       // duża zmiana (lampa) – ok. pół sekundy, małe wahania – spokojnie
     float k = lf, tb = mn + (mx - mn) * k;
     if (bs < 0 || fabsf(tb - bs) >= 2 || (int)tb == mn || (int)tb == mx) bs = tb;                     // histereza 2 %
-    b = (int)lroundf(bs); }
-  if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } briOut = last; return; }
-  if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } briOut = last; return; } }   // suwak w panelu – od razu, także w nocy
-  if (nightActive()) b = cfg.nightBri;
+    b = (int)lroundf(bs); briWhy = sim ? "test" : "auto"; } else briWhy = "man";
+  if (testOn()) { if (last != testBri) { last = testBri; displaySetBrightness(testBri); } briWhy = "pat"; briOut = last; return; }
+  if (briLive >= 0) { if (millis() - briLiveAt > 120000UL) briLive = -1; else { if (briLive != last) { last = briLive; displaySetBrightness(briLive); } briWhy = "live"; briOut = last; return; } }   // suwak w panelu – od razu, także w nocy
+  if (nightActive()) { b = cfg.nightBri; briWhy = "night"; }
   if (previewId.startsWith("z_") && millis() < previewUntil) b = previewId == "z_off" ? 0 : standbyBri();
-  else if (standbyActive()) b = standbyDark() ? 0 : standbyBri();   // czuwanie: wygaszony albo ekran czuwania z własną jasnością
-  if (forceDim == 1) b = 0; else if (forceDim == 2) b = cfg.nightBri;   // z przycisku / gestu
+  else if (standbyActive()) { b = standbyDark() ? 0 : standbyBri(); briWhy = "stby"; }   // czuwanie: wygaszony albo ekran czuwania z własną jasnością
+  if (forceDim && !sim) { b = forceDim == 1 ? 0 : cfg.nightBri; briWhy = forceDim == 1 ? "off" : "night"; }   // z przycisku / gestu
   if (b != last) { last = b; displaySetBrightness(b); }
   briOut = b;
 }

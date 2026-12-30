@@ -77,6 +77,7 @@ void dataAges(JsonDocument& d) { d["wxAgo"] = 240; d["airAgo"] = 900; d["fxAgo"]
 int offSecs() { return cfg.offAfter ? cfg.offAfter * 60 : 600; }
 int ldHoldS() { return 30; }
 volatile bool ldPend = false;
+bool luxTest() { return false; }
 uint8_t ldThr(int g, bool mv) { JsonDocument x; deserializeJson(x, cfg.extra); return 100 - (mv ? (x["ldMove"] | 50) : (x["ldStill"] | 40)); }
 
 // obecność: przykładowy dzień i tydzień

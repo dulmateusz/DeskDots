@@ -1,5 +1,12 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003012.1931.001
+
+- **Automatyczna jasność:** nowe wartości domyślne: do 5 lx 3 %, od 500 lx 100 %, pomiędzy płynnie.
+- „Sprawdź działanie” działa także podczas czuwania i trybu nocnego. Panel mówi, gdy jasnością rządzi czuwanie, tryb nocny albo wygaszenie.
+- TSL2591: wróciły odczyty podczerwieni i pełnego widma.
+- Podglądy na żywo: wartość i godzina po najechaniu (w telefonie po dotknięciu), skala dopasowana do danych, przechył urządzenia we właściwą stronę.
+
 ## 26.003012.1800.001
 
 **Obecność (LD2410C)**

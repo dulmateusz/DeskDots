@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.003012.1800.001"   // rr.00ddmm.ggmm.nnn
+#define FW_VERSION "26.003012.1931.001"   // rr.00ddmm.ggmm.nnn
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -67,7 +67,7 @@ extern bool noSave;   // po wczytaniu kopii nic nie nadpisuje historii
 struct PresDay { int min = 0, breaks = 0, longest = 0, first = -1, last = -1; bool any = false; };   // obecność w ciągu dnia, w minutach
 void presLoop(); void presSave(); void presClear(); PresDay presDay(int ago); void presBand(int fromMin, int stepMin, uint8_t* o, int n); String presJson(int h);
 extern uint8_t ldGM[9], ldGS[9]; void ldWatch();
-extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool inputTest(const String& k); int roomDark(int th); String ldLightJson(); uint8_t ldThr(int g, bool mv); void ldLightSave(); void ldLightLoad(); void ldLightClear(); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
+extern bool sleepNow; bool standbyActive(); bool standbyDark(); int standbyBri(); void standbyDraw(const String& force = ""); void histLoop(); String histJson(const String& metricId, int hours); int histSpan(int m); int histPoints(int hours); void histBins(int m, int hours, float* out, int n); void histSave(); void histClear(); size_t histCsv(int hours, char** out); bool inputTest(const String& k); int roomDark(int th); bool luxTest(); String ldLightJson(); uint8_t ldThr(int g, bool mv); void ldLightSave(); void ldLightLoad(); void ldLightClear(); bool rotPaused();             // tryb nocny teraz (godziny / słońce / czujnik światła)
 extern String ntCfgStr;        // harmonogram powiadomień (JSON z panelu)
 extern uint32_t cfgRev;        // rośnie przy każdej zmianie ustawień (bufor cfg.extra)
 void loadSettings();
