@@ -1,5 +1,5 @@
 // Kolorowa dioda NeoPixel na płytce: stan urządzenia, widoczny także bez paneli i gdy wyświetlacz śpi.
-// Pomarańczowy = działa, zielony = udało się, niebieski = konfiguracja Wi-Fi, żółty = uwaga, czerwony = błąd, biały = potwierdzenie.
+// Pomarańczowy = działa, zielony = udało się, niebieski = Wi-Fi (konfiguracja pulsuje, brak połączenia miga), żółty = czujnik, czerwony = błąd, biały = potwierdzenie.
 #include "app.h"
 #include <ArduinoJson.h>
 #include <WiFi.h>
@@ -7,7 +7,7 @@
 static struct { uint32_t rev = 0xFFFFFFFF; bool on = true; int bri = 30; char br = 's'; } lc;   // br: oddech – n nigdy, s gdy wyświetlacz śpi, a zawsze
 static void ledCfg() { if (lc.rev == cfgRev) return; lc.rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); lc.on = x["ledOn"] | true; lc.bri = constrain((int)(x["ledBri"] | 30), 1, 100); const char* b = x["ledBr"] | "sleep"; lc.br = b[0]; }
 static const uint8_t COL[6][3] = {{255,90,0},{0,255,0},{0,40,255},{255,170,0},{255,0,0},{255,255,255}};   // pomarańczowy, zielony, niebieski, żółty, czerwony, biały
-static const uint8_t KOL[LED_N] = {0,0,0,1,1,1,2,3,3,4,4,4,5,5};
+static const uint8_t KOL[LED_N] = {0,0,0,1,1,1,2,2,3,4,4,4,5,5};
 static float flash(uint32_t t, uint32_t T, int n) { t %= T; for (int i = 0; i < n; i++) if (t >= (uint32_t)i * 320 && t < (uint32_t)i * 320 + 160) return 1; return 0; }   // n błysków na początku każdego okresu T
 static float sinB(uint32_t t, uint32_t T) { float s = sinf(PI * (t % T) / T); return s * s; }
 // jasność 0–1 w chwili t od początku stanu; p = postęp aktualizacji
@@ -19,7 +19,7 @@ static float level(int s, uint32_t t, int p) {
     case LED_UPD: { uint32_t m = millis(), d = min(m - last, (uint32_t)500); last = m; ph += d / (900.0f - 7.8f * constrain(p, 0, 100)); if (ph >= 1) ph -= floorf(ph); return ph < .5f ? 1 : .12f; }   // coraz szybciej: od 0,9 s do 0,12 s
     case LED_CONN: return t % 700 < 350; case LED_DONE: return flash(t, 1300, 2);
     case LED_AP: return .15f + .85f * sinB(t, 2200);
-    case LED_LOST: return t % 2000 < 1000; case LED_SENS: return flash(t, 10000, 1);
+    case LED_LOST: return t % 1000 < 500; case LED_SENS: return flash(t, 10000, 1);
     case LED_FAIL: return flash(t, 1300, 2); case LED_ERR: return flash(t, 5000, 2); case LED_RESET: return t % 200 < 100;
     default: return t < 160; } }   // białe błyski
 static void show(int s, float v, float dim = 1) { float k = 255 * powf(lc.bri / 100.0f, 1.6f) * dim * v; const uint8_t* c = COL[KOL[s]]; auto q = [&](int i) { float z = c[i] / 255.0f * k * (KOL[s] == 5 ? .5f : 1); return (uint8_t)(z > .3f && z < 1 ? 1 : lroundf(z)); }; statusLed(q(0), q(1), q(2)); }

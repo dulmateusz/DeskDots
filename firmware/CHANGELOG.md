@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.029
+
+- **Dioda na płytce:** brak Wi-Fi miga na niebiesko zamiast na żółto, żeby nie mylić go z pomarańczowym.
+- **Czytelniejsze nazwy:** „Praca” to teraz „Działa normalnie”, a jej ustawienie „Pulsowanie podczas działania”.
+
 ## 26.1231.028
 
 - **Dioda na płytce:** kolorowa dioda NeoPixel pokazuje 14 stanów urządzenia. Pomarańczowy = działa, zielony = udało się, niebieski = konfiguracja Wi-Fi, żółty = uwaga, czerwony = błąd, biały = potwierdzenie.
