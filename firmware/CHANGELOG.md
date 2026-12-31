@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.042
+
+- **Podpisy kafelków w jednej linii:** krótsze nazwy przejść, ekranów czuwania i ekranów startowych, np. „W lewo” zamiast „Przesunięcie w lewo”.
+
 ## 26.1231.041
 
 - **RSS, „Wiadomości po kolei”:** ustawiasz liczbę wiadomości z każdego źródła, a ekran pokazuje wszystkie źródła za jednym razem. Trzy źródła po 3 wiadomości i 3 sekundy to 27 sekund.
