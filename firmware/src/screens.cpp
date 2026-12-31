@@ -355,7 +355,7 @@ static void sReset() {
   float q = (210 + ph * 360) * PI / 180; disc(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), 2, AMB); sysHead("RESET", AMB);
   if (one()) { text3C(T("USTAWIENIA FABR.","FACTORY SETTINGS"), 32, 54, GRY); return; }
   int c = RF(), w = rwF(); String l = T("USTAWIENIA FABRYCZNE","FACTORY SETTINGS"); if (tw(l, 1) <= w) textC(l, c, 27, 1, WHT); else { text3C(T("USTAWIENIA","FACTORY"), c, 25, WHT); text3C(T("FABRYCZNE","SETTINGS"), c, 33, WHT); }
-  rect(c - w / 2 + 4, 42, w - 8, 3, DIM); rect(c - w / 2 + 4, 42, lroundf((w - 8) * ph), 3, AMB); text3C(W > 128 ? T("NIE ODŁĄCZAJ ZASILANIA","DO NOT UNPLUG") : T("NIE ODŁĄCZAJ","DO NOT UNPLUG"), c, 54, GRY); }
+  rect(c - w / 2 + 4, 42, w - 8, 3, DIM); rect(c - w / 2 + 4, 42, lroundf((w - 8) * ph), 3, AMB); text3C(W > 128 ? T("NIE WYŁĄCZAJ ZASILANIA","DO NOT UNPLUG") : T("NIE WYŁĄCZAJ","DO NOT UNPLUG"), c, 54, AMB); }
 
 // ---------- katalog ----------
 

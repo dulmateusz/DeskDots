@@ -1,5 +1,11 @@
 # DeskDots – historia wersji
 
+## 26.1231.038
+
+- **Ekrany czuwania jako kafelki:** każdy ma żywą miniaturę, w takim samym stylu jak ekran startowy. Kliknięcie wybiera ekran i pokazuje go na wyświetlaczu przez 10 sekund.
+- **Opcje ekranu czuwania:** pojawiają się pod kafelkiem dopiero po jego wybraniu i tylko tam, gdzie są (na razie „Zegar z kreskami”).
+- **„Nie wyłączaj zasilania”:** pełny napis także na ekranie aktualizacji z rakietą, a na ekranie resetu ten sam tekst w tym samym kolorze.
+
 ## 26.1231.037
 
 - **Zegar z kreskami, nowy wygląd:** wysokie, wąskie cyfry dokładnie na środku, dzień tygodnia i data po bokach, a kreski dookoła pochylają się promieniście.
