@@ -27,7 +27,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 | Czujnik | Co mierzy |
 |---|---|
-| SHT40 | temperatura, wilgotność |
+| SHT45 | temperatura, wilgotność |
 | SCD40 / SCD41 | CO₂ |
 | BME688 | temperatura, wilgotność, ciśnienie, jakość powietrza |
 | TSL2591 / BH1750 | światło – automatyczna jasność |

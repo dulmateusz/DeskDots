@@ -1,5 +1,17 @@
 # DeskDots – historia wersji
 
+## 26.1231.024
+
+- **Odświeżanie po aktualizacji:** strona znowu wczytuje się sama po zakończeniu aktualizacji, także w innych otwartych kartach.
+- **Telefon:** równe odstępy pod podglądem, szybkie ustawienia w jednej linii, przewijane w bok filtry dziennika i wykresów, trzy zakładki kalendarza w szerokości ekranu, mniej pustego miejsca na dole.
+- **Łączenie, Połączono, Rozłączono:** nowy znak Wi-Fi i wyśrodkowane napisy.
+- **Kolejność ekranów:** nazwa grupy i ekranu tą samą czcionką, bez pogrubienia.
+- **Odbiór odpadów:** import z pliku i usuwanie terminów w osobnych wierszach.
+- **Pogoda:** mały czerwony kosz obok przycisku „Mapa”.
+- **Integracje:** stan obok kropki. Informacja o zapisanym kluczu w linii z nazwą pola (telefon).
+- **Ustawienia:** lista ekranów czuwania jest zwijana i pokazuje wybrany ekran. Szybkość przejścia w jednej linii.
+- **Czujniki:** SHT45 zamiast SHT40 w opisach.
+
 ## 26.1231.023
 
 - **Nowe nazwy ekranów:** 202 z 272 ekranów ma prostszą nazwę, która mówi, co na nim widać. Twój wybór, kolejność i ustawienia zostają bez zmian.

@@ -291,8 +291,11 @@ static void fFx() {
 // ---------- odliczanie ----------
 static void lights(int y) { RGB L[4] = {RED, YEL, GRN, CY}; for (int x = 2; x < W; x += 6) px(x, y, L[(t / 350 + x / 6) % 4]); }
 // ---------- połączenie / system ----------
-static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { float f[4] = {0.25f,0.5f,0.75f,1}; for (int i = 0; i < 4; i++) { float r = R * f[i];
-  for (int a = -135; a <= -45; a += 3) { float q = a * PI / 180; px(lroundf(cx + cosf(q) * r), lroundf(cy + sinf(q) * r), i < lit ? c : RGB{40,50,60}); } } disc(cx, cy, 1, c); }
+// znak Wi-Fi: kropka i trzy grube łuki z zaokrąglonymi końcami, wygładzone; lit = ile części świeci (0–4)
+static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { const RGB off{38,42,50}; const float th = R * .085f + .25f, A = .80f; for (int y = -R - 3; y <= R / 5 + 3; y++) for (int x = -R; x <= R; x++) { float d = hypotf(x, y), best = 0; int k = -1;
+    float v = R * .135f + .3f - d; if (v > -.5f) { best = min(1.0f, v + .5f); k = 0; }
+    float a = atan2f(x, -y); for (int i = 1; i < 4; i++) { float r = R * (.06f + .313f * i), q; if (fabsf(a) <= A) q = fabsf(d - r); else { float s = a < 0 ? -A : A; q = hypotf(x - sinf(s) * r, y + cosf(s) * r); } v = min(1.0f, th - q + .5f); if (v > best) { best = v; k = i; } }
+    if (k >= 0 && best > .12f) px(cx + x, cy + y, mixc(BLK, k < lit ? c : off, best)); } }
 static void sConn() {
   bool ok = WiFi.status() == WL_CONNECTED; RGB c = ok ? GRN : RED; String ip = WiFi.localIP().toString(), ssid = WiFi.SSID(); ssid.toUpperCase();
   int lit = !ok ? 0 : WiFi.RSSI() > -55 ? 4 : WiFi.RSSI() > -65 ? 3 : WiFi.RSSI() > -75 ? 2 : 1;
@@ -325,13 +328,14 @@ static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { i
 static String fit3(String s, int w);
 // ekrany systemowe: konfiguracja, łączenie, połączono, rozłączono, reset – jeden nagłówek na tej samej wysokości
 static void sysHead(const String& h, RGB c) { if (one()) { if (tw(h, 1) <= 62) textC(h, 32, 38, 1, c); else text3C(h, 32, 39, c); return; } int cx = RF(), w = rwF(); if (W > 128 && twM(h) <= w) textM(h, cx - twM(h) / 2, 8, c); else if (tw(h, 1) <= w) text(h, cx - tw(h, 1) / 2, 9, 1, c); else text3C(h, cx, 10, c); }
-static void sysRow(const String& l, const String& v, RGB c) { int cx = RF(), w = rwF(); text3C(l, cx, 27, GRY); if (tw(v, 1) <= w) textC(v, cx, 36, 1, c); else text3CW(v, w, cx, 37, c); }
+static void sysRow(const String& l, const String& v, RGB c) { int cx = RF(), w = rwF(); text3C(l, cx, 27, GRY); if (tw(v, 1) <= w) textC(v, cx, 39, 1, c); else text3CW(v, w, cx, 40, c); }
 static void sLink(int st) {   // 0 łączenie, 1 połączono, 2 rozłączono
-  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 40; RGB c1 = lost ? RED : GRN; wifiArcs(32, cy, one() ? 20 : 22, ph, c1); if (lost) line(18, cy - 20, 46, cy - 1, RED, 2);
+  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 43; RGB c1 = lost ? RED : GRN; wifiArcs(32, cy, one() ? 22 : 28, ph, c1); if (lost) { int q = one() ? 10 : 13, y0 = cy - (one() ? 11 : 14); for (int k = -3; k <= 3; k++) line(32 - q + k, y0 - q, 32 + q + k, y0 + q, abs(k) > 1 ? BLK : RED); }
   String host = cfg.host + ".local", ss = cfg.ssid; ss.toUpperCase(); sysHead(ok ? T("POŁĄCZONO","CONNECTED") : lost ? T("ROZŁĄCZONO","DISCONNECTED") : T("ŁĄCZENIE","CONNECTING"), ok ? GRN : lost ? RED : WHT);
   if (one()) { text3C(ok ? host : fit3(ss, 62), 32, 50, ok ? WHT : GRY); return; }
   sysRow(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), ok ? host : ss, AMB);
-  text3C(ok ? WiFi.localIP().toString() : lost ? String(W > 128 ? T("PONAWIAM ŁĄCZENIE","RECONNECTING") : T("PONAWIAM...","RECONNECTING")) : String(T("CHWILA...","ONE MOMENT...")), RF(), 54, GRY);
+  if (ok || lost) { text3C(ok ? WiFi.localIP().toString() : String(W > 128 ? T("PONAWIAM ŁĄCZENIE","RECONNECTING") : T("PONAWIAM...","RECONNECTING")), RF(), 54, GRY); return; }
+  String m = T("ŁĄCZENIE","CONNECTING"); int x0 = RF() - tw3(m + "...") / 2; for (int i = (t / 500) % 4; i--;) m += "."; text3(m, x0, 54, GRY);
 }
 static void sWait() { sLink(0); }
 static void sOk() { sLink(1); }
