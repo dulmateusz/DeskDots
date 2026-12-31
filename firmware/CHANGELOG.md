@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.033
+
+- **Radar samolotów, płynne przybliżanie:** działa też wtedy, gdy blisko jest tylko jeden albo dwa samoloty (wcześniej trzeci, daleki samolot blokował przybliżenie). Gdy radar jest widoczny dłużej, ruch powtarza się co 10 sekund.
+- **Kolejność ekranów → Ustawienia:** opcje konkretnego ekranu zmienisz od razu na liście, m.in. radar, kalendarz, odjazdy, wiadomości, czujniki i Spotify. Przybliżanie radaru można ustawić osobno dla każdego dodanego radaru.
+
 ## 26.1231.032
 
 - **Okno aktualizacji i restartu:** większe, z paskiem postępu i trzema krokami. Ostrzeżenie „Nie wyłączaj zasilania” jest na całą szerokość okna.
