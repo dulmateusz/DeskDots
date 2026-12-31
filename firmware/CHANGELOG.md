@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.011
+
+- **Czujnik światła pokazuje ok. 4 razy więcej:** wzór na luksy ma nowy, stały mnożnik z porównania z telefonem przy czterech poziomach światła. Korekta zostaje na 100 % i ma zakres 25–400 %.
+- **Automatyczna jasność:** cztery zwykłe wiersze zamiast dwóch ramek z przyciskami: najmniejsza i największa jasność oraz próg ciemnego i jasnego pokoju.
+
 ## 26.1231.010
 
 - **Czujnik światła:** „Porównaj z luksomierzem” w Czujniki → Światło. Po wpisaniu odczytu z miernika albo telefonu urządzenie samo ustawia korektę. Suwak korekty ma teraz zakres 10–2000 % (było 50–300 %).

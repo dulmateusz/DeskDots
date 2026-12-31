@@ -61,10 +61,12 @@ static void tslSetup() {
   JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto"; int ms = x["tslTime"] | 200;
   tsl.setGain(!strcmp(gn, "low") ? TSL2591_GAIN_LOW : !strcmp(gn, "high") ? TSL2591_GAIN_HIGH : !strcmp(gn, "max") ? TSL2591_GAIN_MAX : TSL2591_GAIN_MED);
   tsl.setTiming(ms <= 100 ? TSL2591_INTEGRATIONTIME_100MS : ms <= 200 ? TSL2591_INTEGRATIONTIME_200MS : ms <= 300 ? TSL2591_INTEGRATIONTIME_300MS : ms <= 400 ? TSL2591_INTEGRATIONTIME_400MS : ms <= 500 ? TSL2591_INTEGRATIONTIME_500MS : TSL2591_INTEGRATIONTIME_600MS);
-  tc.autoGain = !strcmp(gn, "auto"); tc.use = x["tslAuto"] | true; tc.ms = constrain(ms, 100, 600); tc.mul = constrain((int)(x["tslMul"] | 100), 10, 2000); tc.rev = cfgRev;
+  tc.autoGain = !strcmp(gn, "auto"); tc.use = x["tslAuto"] | true; tc.ms = constrain(ms, 100, 600); tc.mul = constrain((int)(x["tslK"] | 100), 25, 400); tc.rev = cfgRev;
   tsl.enable(); tc.skip = millis() + tc.ms * 5 / 2;
 }
 static bool tslReg(uint8_t reg, uint16_t& v) { Wire.beginTransmission(0x29); Wire.write(0xA0 | reg); if (Wire.endTransmission()) return false; if (Wire.requestFrom(0x29, 2) != 2) return false; v = Wire.read(); v |= Wire.read() << 8; return true; }
+// Wzór z biblioteki Adafruit ma ogólne współczynniki i zaniżał. Mnożnik z porównania z telefonem 31.12.2026: 123/28, 220/58, 225/57, 65,5/13 lx
+static const float TSL_CAL = 4.2f;
 static void readTsl() {
   if (tc.rev != cfgRev) { tslSetup(); return; }                                                          // zmienione ustawienia
   if ((int32_t)(millis() - tc.skip) < 0) return;                                                          // po zmianie wzmocnienia poczekaj na pełny pomiar
@@ -76,7 +78,7 @@ static void readTsl() {
     else if (full < 200) n = g == TSL2591_GAIN_LOW ? TSL2591_GAIN_MED : g == TSL2591_GAIN_MED ? TSL2591_GAIN_HIGH : TSL2591_GAIN_MAX;
     chg = n != g; if (chg) { tsl.setGain(n); tsl.enable(); tc.skip = millis() + tc.ms * 5 / 2; } }
   if (chg && full > top) return;                                                                           // prześwietlony pomiar pomiń
-  float lux = full ? tsl.calculateLux(full, ir) : 0;                                                      // 0 = zupełnie ciemno
+  float lux = full ? tsl.calculateLux(full, ir) : 0; if (lux > 0) lux *= TSL_CAL;                                                      // 0 = zupełnie ciemno
   if (lux >= 0 && (tc.use || !sens.bh)) { sens.lux = lux * tc.mul / 100.0f; sens.rd[2] = millis(); }
 }
 static void readBme() {
