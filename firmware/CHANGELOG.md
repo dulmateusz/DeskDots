@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.034
+
+- **Nowy ekran czuwania „Zegar z kreskami”:** duża godzina na środku, nad nią data, a dookoła kreski, które wydłużają się z każdą sekundą i po minucie zaczynają od nowa.
+- **Znak Wi-Fi przy łączeniu:** ostre krawędzie, bez rozmytych pikseli.
+
 ## 26.1231.033
 
 - **Radar samolotów, płynne przybliżanie:** działa też wtedy, gdy blisko jest tylko jeden albo dwa samoloty (wcześniej trzeci, daleki samolot blokował przybliżenie). Gdy radar jest widoczny dłużej, ruch powtarza się co 10 sekund.

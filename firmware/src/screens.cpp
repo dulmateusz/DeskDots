@@ -291,13 +291,13 @@ static void fFx() {
 // ---------- odliczanie ----------
 static void lights(int y) { RGB L[4] = {RED, YEL, GRN, CY}; for (int x = 2; x < W; x += 6) px(x, y, L[(t / 350 + x / 6) % 4]); }
 // ---------- połączenie / system ----------
-// znak Wi-Fi: mały wachlarz i dwa smukłe łuki z zaokrąglonymi końcami, wygładzone; (cx, cy) = dolny czubek, R = wysokość, lit = ile części świeci (0–3)
+// znak Wi-Fi: mały wachlarz i dwa smukłe łuki, ostre krawędzie (bez półcieni); (cx, cy) = dolny czubek, R = wysokość, lit = ile części świeci (0–3)
 static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { const RGB off{46,49,57};
   if (R < 11) { static const uint16_t B[8] = {0x1FC,0x202,0x4F9,0x104,0x070,0,0x070,0x020}; static const uint8_t P[8] = {2,2,1,1,1,0,0,0}; for (int j = 0; j < 8; j++) for (int i = 0; i < 11; i++) if (B[j] >> (10 - i) & 1) { int p = j == 2 && (i == 0 || i == 10) ? 2 : P[j]; px(cx - 5 + i, cy - 7 + j, p < lit ? c : off); } return; }   // mały: ostry wzór bez wygładzania
   const float th = max(1.0f, R * .062f), A = .80f; for (int y = -R - 2; y <= 2; y++) for (int x = -R; x <= R; x++) { float d = hypotf(x, y), a = fabsf(atan2f(x, -y)), best = 0; int k = -1;
     { float r1 = R * .27f, o = 1.2f, e = max(d - (r1 - o), (d * sinf(min(a, (float)PI / 2) - A) + (a > PI / 2 ? d : 0)) + o); float v = o - e + .5f; if (v > 0) { best = min(1.0f, v); k = 0; } }   // wachlarz
     for (int i = 1; i < 3; i++) { float r = R * (i == 1 ? .57f : .93f), q = a <= A ? fabsf(d - r) : hypotf(fabsf((float)x) - sinf(A) * r, y + cosf(A) * r), v = min(1.0f, th - q + .5f); if (v > best) { best = v; k = i; } }
-    if (k >= 0 && best > .12f) px(cx + x, cy + y, mixc(BLK, k < lit ? c : off, best)); } }
+    if (k >= 0 && best >= .5f) px(cx + x, cy + y, k < lit ? c : off); } }
 static void sConn() {
   bool ok = WiFi.status() == WL_CONNECTED; RGB c = ok ? GRN : RED; String ip = WiFi.localIP().toString(), ssid = WiFi.SSID(); ssid.toUpperCase();
   int lit = !ok ? 0 : WiFi.RSSI() > -55 ? 4 : WiFi.RSSI() > -65 ? 3 : WiFi.RSSI() > -75 ? 2 : 1;

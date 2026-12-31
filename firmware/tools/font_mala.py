@@ -14,7 +14,7 @@ G['ż'] = list(G['z']); G['ż'][2] = 0b0100
 for a, b in ('ąa', 'ęe'): G[a] = list(G[b]); G[a][9], G[a][10] = 0b0010, 0b0011
 D = {'0':'.##. #..# #..# #..# #..# #..# .##.','1':'.#. ##. .#. .#. .#. .#. ###','2':'.##. #..# ...# ..#. .#.. #... ####','3':'###. ...# ...# .##. ...# ...# ###.','4':'#..# #..# #..# #### ...# ...# ...#','5':'#### #... ###. ...# ...# ...# ###.','6':'.##. #... #... ###. #..# #..# .##.','7':'#### ...# ...# ..#. ..#. .#.. .#..','8':'.##. #..# #..# .##. #..# #..# .##.','9':'.##. #..# #..# .### ...# ...# .##.'}
 for k, v in D.items(): g(k, 1, *v.split())
-g('°',1,'.#.','#.#','.#.'); g('-',5,'###'); g(',',7,'.#','#.'); g(':',4,'#','.','#'); g("'",1,'#','#'); g(' ',3,'...')
+g('°',1,'.#.','#.#','.#.'); g('-',5,'###'); g(',',7,'.#','#.'); g('.',7,'#'); g(':',4,'#','.','#'); g("'",1,'#','#'); g(' ',3,'...')
 (R / 'src/font_mala.h').write_text('// wygenerowane przez tools/font_mala.py: znak, szerokość, 10 wierszy\n#pragma once\nstruct LowG { uint16_t cp; uint8_t w, r[10]; };\nstatic const LowG LOWF[] = {' + ','.join('{%d,%d,{%s}}' % (ord(c), v[0], ','.join(map(str, v[1:]))) for c, v in G.items()) + '};\n', encoding='utf-8')
 p = R / 'web/index.html'; s = p.read_text(encoding='utf-8'); js = '/*FM*/const FM=' + json.dumps({c: v for c, v in G.items()}, ensure_ascii=False, separators=(',', ':')) + ';/*FM*/'
 s = re.sub(r'/\*FM\*/.*?/\*FM\*/', lambda m: js, s, flags=re.S) if '/*FM*/' in s else s.replace("const F35={", js + "\nconst F35={", 1); p.write_text(s, encoding='utf-8'); print(len(G), 'znaków')
