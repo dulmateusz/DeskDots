@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.018
+
+- **Światło, kolejność kart:** „Wygaszanie po ciemku” i „Korekta wskazań” są teraz zaraz pod „Automatyczną jasnością”, a „Sprawdź działanie” pod nimi.
+- **Kolejność ekranów:** poprawione pogrubienie, wyróżniona jest tylko nazwa grupy.
+
 ## 26.1231.017
 
 - **Ekrany z wydarzeniami od–do:** „Plan dnia”, „Jutro”, „Najbliższe wydarzenie” i powiadomienie pokazują też godzinę końca. Wydarzenia, które trwają kilka dni, są widoczne w każdym dniu.
