@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.1231.018"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
+#define FW_VERSION "26.1231.019"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {

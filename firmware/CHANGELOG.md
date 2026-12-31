@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.019
+
+- **Kalendarz, równe kolumny:** dzień, godziny lub daty od–do, ikona i nazwa mają stałe miejsca, a oddzielają je pionowe kropki. Godziny są wyśrodkowane, a przy wydarzeniach bez godziny jest „cały dzień”.
+
 ## 26.1231.018
 
 - **Światło, kolejność kart:** „Wygaszanie po ciemku” i „Korekta wskazań” są teraz zaraz pod „Automatyczną jasnością”, a „Sprawdź działanie” pod nimi.
