@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.021
+
+- **Kafelki na ekranach:** temperatura (np. 21.7°), godziny i ciśnienie z czterema cyframi mają cyfry tej samej wielkości co pozostałe kafelki.
+
 ## 26.1231.020
 
 - **Trzy nowe ekrany kalendarza:** „Teraz i potem” (trwające wydarzenie z paskiem i następne), „Trzy dni” (dni obok siebie z godzinami od–do) oraz „Tydzień – siatka godzin”.
