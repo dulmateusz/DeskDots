@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0146.001
+
+- **Bluetooth radaru:** panel czyta z radaru, czy Bluetooth naprawdę działa, i pokazuje stan z adresem. Jeśli stan jest inny niż przełącznik, urządzenie ponawia polecenie i restartuje radar. Wynik jest w dzienniku.
+- **Obecność na żywo:** cztery równe pola z tytułami (odległość, sygnał w strefach, światło w pokoju, ostatnia minuta) i osiami w jednej linii.
+
 ## 26.003112.0137.001
 
 - **Start:** Czas jest pierwszy, a wszystkie kafelki w „Urządzenie i usługi” mają tę samą szerokość. Wykres historii jest trochę wyższy.

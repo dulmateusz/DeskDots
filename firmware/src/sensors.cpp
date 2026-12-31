@@ -145,6 +145,8 @@ uint8_t ldThr(int g, bool mv) { static uint32_t rev = 0xFFFFFFFF; static int a =
 static void ldBgLoad() { JsonDocument x; ldBg = false; if (deserializeJson(x, cfg.extra) || !(x["ldCalOk"] | 0)) return; String t = x["ldBgV"] | ""; if (t.length() != 36) return;
   for (int g = 0; g < 9; g++) { ldBgM[g] = strtol(t.substring(g * 2, g * 2 + 2).c_str(), nullptr, 16); ldBgS[g] = strtol(t.substring(18 + g * 2, 20 + g * 2).c_str(), nullptr, 16); } ldBg = true; }
 int ldHoldS() { return constrain((int)ex("ldHold", 30), 1, max(1, offSecs())); }   // radar nie może czekać dłużej, niż wynosi czas do czuwania
+static int ldBtSt = -1; static char ldMac[18] = "";   // -1 nieznany, 0 wyłączony, 1 włączony
+static void ldBtRead() { const uint8_t q[] = {0x01, 0x00}; ldCmd(0x00A5, q, 2); if (ldRxN < 12 || ldRx[2] != 0xA5 || ldRx[4]) return; const uint8_t* m = ldRx + 6; const uint8_t N[] = {8, 5, 4, 3, 2, 1}; ldBtSt = memcmp(m, N, 6) ? 1 : 0; snprintf(ldMac, sizeof ldMac, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]); }
 void ldApplyConfig() {
   if (cfg.motion != "ld2410u") return;
   bool fine = ldGs() < .5f; int gates = constrain((int)roundf((fine ? ex("ldGateF", 1.6f) : ex("ldGate", 3)) / ldGs()), 2, 8), hold = ldHoldS(), mv = ex("ldMove", 50), st = ex("ldStill", 40); ldBgLoad();
@@ -154,10 +156,10 @@ void ldApplyConfig() {
     if (lastR != want) { const uint8_t v[] = {(uint8_t)want, 0}; ldCmd(0x00AA, v, 2); ldCmd(0x00A3); lastR = want; delay(1500); ldCfgOn(); } }
   uint8_t d[18]; put32(d, 0, gates); put32(d + 6, 1, gates); put32(d + 12, 2, hold); ldCmd(0x0060, d, 18);         // zasięg i czas „pusto”
   if (!ldBg) ldGateSens(0xFFFF, ldThrV(0, true, mv), ldThrV(0, false, st)); else for (int g = 0; g < 9; g++) ldGateSens(g, ldThrV(g, true, mv), ldThrV(g, false, st));
-  static int lastBt = -1; int btOn = ex("ldBt", 0) ? 1 : 0;
-  const uint8_t bt[] = {(uint8_t)btOn, 0}; ldCmd(0x00A4, bt, 2);                                                      // Bluetooth radaru
-  if (lastBt >= 0 && lastBt != btOn) { ldCmd(0x00A3); lastBt = btOn; delay(1500); return; }                          // zmiana Bluetooth działa po restarcie radaru
-  lastBt = btOn;
+  // Bluetooth radaru: stan czytamy z radaru (bez Bluetooth podaje adres zastępczy 08:05:04:03:02:01), a zmiana działa dopiero po jego restarcie
+  int btOn = ex("ldBt", 0) ? 1 : 0; static int btFor = -1, btTry = 0; if (btFor != btOn) { btFor = btOn; btTry = 0; } ldBtRead();
+  if (ldBtSt >= 0 && ldBtSt != btOn && btTry < 2) { btTry++; const uint8_t bt[] = {(uint8_t)btOn, 0}; ldCmd(0x00A4, bt, 2); bool ok = ldRxN >= 6 && ldRx[2] == 0xA4 && !ldRx[4]; ldCmd(0x00A3); delay(2000); ldCfgOn(); ldBtRead();
+    if (ldBtSt == btOn) devLog(0, "Czujniki", btOn ? "Bluetooth radaru włączony" : "Bluetooth radaru wyłączony"); else devLog(1, "Czujniki", ok ? "Radar przyjął zmianę Bluetooth, ale stan się nie zmienił" : "Radar odrzucił zmianę Bluetooth"); }
   ldCfgOff();
 }
 // kalibracja: 15 s na wyjście z pokoju, potem 20 s pomiaru najwyższej energii tła w każdej strefie
@@ -227,7 +229,7 @@ String sensorsJson() {
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
   if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; extern const char* volatile briWhy; d["briWhy"] = (const char*)briWhy; }
-  if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { if (sens.ldState) d["ldDist"] = sens.ldDist; if (sens.rl >= 0) d["rl"] = sens.rl; if (ldVer.length()) d["ldVer"] = ldVer; d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; d["ldAck"] = sens.ldAck; }
+  if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { if (sens.ldState) d["ldDist"] = sens.ldDist; if (sens.rl >= 0) d["rl"] = sens.rl; if (ldVer.length()) d["ldVer"] = ldVer; if (ldBtSt >= 0) { d["ldBt"] = ldBtSt; if (ldBtSt) d["ldMac"] = ldMac; } d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; d["ldAck"] = sens.ldAck; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
   if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }
   if (!isnan(sens.scdT)) { d["scdT"] = f1(sens.scdT); d["scdH"] = (int)sens.scdH; } if (!isnan(sens.bmeT)) { d["bmeT"] = f1(sens.bmeT); d["bmeH"] = (int)sens.bmeH; }
