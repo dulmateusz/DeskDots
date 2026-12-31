@@ -2,13 +2,10 @@
 
 ## 26.1231.032
 
-<<<<<<< Updated upstream
 - **Okno aktualizacji i restartu:** większe, z paskiem postępu i trzema krokami. Ostrzeżenie „Nie wyłączaj zasilania” jest na całą szerokość okna.
 - **Ustawienia → Ogólne:** karta „Motyw i przejścia” jest teraz zaraz pod „Jasnością”, a „Dioda na płytce” pod „Zasilaniem”.
 - **Tryb czuwania:** wybrana opcja ma kolor pomarańczowy, jak pozostałe przyciski.
-=======
 - **Trzy nowe ekrany czuwania:** „Godzina słownie” (małymi literami, z oddychającą linią), „Data i temperatura” (z linią minuty) i „Linia dnia” (kropka idzie od północy do północy razem z godziną i temperaturą na zewnątrz).
->>>>>>> Stashed changes
 
 ## 26.1231.031
 
