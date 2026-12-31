@@ -1,5 +1,14 @@
 # DeskDots – historia wersji
 
+## 26.1231.020
+
+- **Trzy nowe ekrany kalendarza:** „Teraz i potem” (trwające wydarzenie z paskiem i następne), „Trzy dni” (dni obok siebie z godzinami od–do) oraz „Tydzień – siatka godzin”.
+- **Ekrany kalendarza według wyglądu:** listy, osie czasu, dni obok siebie, siatki, jedno duże wydarzenie i odliczanie.
+- **RSS jako osobna grupa:** własna grupa w Ekranach i zakładka w Ustawieniach ekranów. Ustawisz liczbę wiadomości, czas jednej wiadomości, kolejność źródeł i czas listy. Te same wartości ustawisz też osobno dla pojedynczego ekranu, w jego ustawieniach. Ekran trwa tyle, ile z tego wynika, np. 5 × 3 s = 15 s.
+- **Suwaki u góry panelu:** przy jasności i czasie ekranu wartość zmienia się od razu podczas przesuwania.
+- **Wiadomości RSS:** przy kilku źródłach po prawej stronie są pomarańczowe kropki, które pokazują, z którego źródła jest wiadomość. Także na liście.
+- **Ruch:** przycisk „Odwróć kierunek obrotu”, gdy rysunek przechyla się w złą stronę. Kąt na rysunku to teraz sam przechył na bok, a pochylenie do przodu lub do tyłu jest podane osobno.
+
 ## 26.1231.019
 
 - **Kalendarz, równe kolumny:** dzień, godziny lub daty od–do, ikona i nazwa mają stałe miejsca, a oddzielają je pionowe kropki. Godziny są wyśrodkowane, a przy wydarzeniach bez godziny jest „cały dzień”.

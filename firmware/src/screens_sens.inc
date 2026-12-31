@@ -67,7 +67,7 @@ static void hInOut() {
 // ---------- poziomica z wbudowanego akcelerometru ----------
 static void hLevel() {
   if (!sens.lis || isnan(sens.ax)) { noSensor("LIS3DH","LIS3DH"); return; }
-  String u = X()["upAx"] | "y+"; float up = u[0] == 'x' ? sens.ax : u[0] == 'z' ? sens.az : sens.ay, sd = u[0] == 'x' ? sens.ay : sens.ax, fw = u[0] == 'z' ? sens.ay : sens.az; if (up < 0) { up = -up; sd = -sd; }
+  String u = X()["upAx"] | "y+"; float up = u[0] == 'x' ? sens.ax : u[0] == 'z' ? sens.az : sens.ay, sd = u[0] == 'x' ? sens.ay : sens.ax, fw = u[0] == 'z' ? sens.ay : sens.az; if (up < 0) { up = -up; sd = -sd; } if (X()["lisFlip"] | false) sd = -sd;
   static float ro = 0, pi_ = 0; static uint32_t la = 0; float r0 = atan2f(sd, max(up, 0.1f)) * 180 / PI, p0 = atan2f(fw, max(up, 0.1f)) * 180 / PI, k = millis() - la > 1000 ? 1 : 0.15f; la = millis(); ro += (r0 - ro) * k; pi_ += (p0 - pi_) * k;
   if (up < 4) { textC(T("POSTAW PIONOWO","STAND IT UP"), W / 2, one() ? 24 : 22, 1, GRY); return; } if (W > 128) { hLevelW(ro, pi_); return; }
   float v = fabsf(ro); RGB c = v < 0.5f ? GRN : v < 3 ? AMB : RED; String s = nf(v, 1), w = v < 0.5f ? T("PROSTO","LEVEL") : T("KRZYWO","TILTED");
