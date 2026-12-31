@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.014
+
+- **Kalendarz w panelu, wydarzenia od–do:** przy każdym wydarzeniu widać godzinę początku i końca, np. 16:30–17:15.
+- **Wydarzenia kilkudniowe:** widać je w każdym dniu trwania, z datami od–do i numerem dnia, np. „4.01–9.01 dzień 2 z 6”. Wcześniej pokazywały się tylko pierwszego dnia.
+
 ## 26.1231.013
 
 - **Pilna poprawka:** w wersji 26.1231.012 przycisk „Usuń kalibrację” mógł usunąć pierwszy kalendarz z listy. Oba przyciski są teraz niezależne.
