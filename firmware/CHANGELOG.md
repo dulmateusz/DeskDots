@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0137.001
+
+- **Start:** Czas jest pierwszy, a wszystkie kafelki w „Urządzenie i usługi” mają tę samą szerokość. Wykres historii jest trochę wyższy.
+- **Odczyty z czujników:** bez przeciągania kafelków. Ustawiona wcześniej kolejność zostaje.
+- **Dziennik zdarzeń:** pokazuje 10 ostatnich wpisów, reszta po rozwinięciu.
+- **Ekrany:** bez przycisku „Zmień kolejność”, bo Kolejność ekranów jest w menu.
+- **Kolejność ekranów:** większe miniatury na szerokim ekranie.
+
 ## 26.003112.0128.001
 
 - **Logo:** sama nazwa DeskDots, bez „by mowmimejt”, w panelu, przy logowaniu i na ekranach (startowy, tapeta z logo, wersja).
