@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.037
+
+- **Zegar z kreskami, nowy wygląd:** wysokie, wąskie cyfry dokładnie na środku, dzień tygodnia i data po bokach, a kreski dookoła pochylają się promieniście.
+- **Ustawienia tego ekranu:** włączanie daty i dnia tygodnia oraz grubość kresek (cienkie albo grube), w Ustawienia → Ogólne → Tryb czuwania.
+
 ## 26.1231.036
 
 - **Okno aktualizacji i restartu:** mniejsze czcionki i odstępy, takie jak w reszcie panelu.

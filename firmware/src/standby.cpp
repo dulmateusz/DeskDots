@@ -1,17 +1,18 @@
 // DeskDots – czuwanie (ekrany czuwania), szybkie akcje z panelu i historia czujników (doba / tydzień)
 #include "app.h"
 #include "font_mala.h"
+#include "cyfry_zegar.h"
 #include "gfx.h"
 
 bool sleepNow = false;                 // „Uśpij teraz” z panelu (do „Obudź” albo następnego ekranu)
-static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; bool dark = false; uint32_t rev = 0xFFFFFFFF; int bri = 15, off = 600, hold = 0; } sb;
+static struct { String mode = "on", scr = "pixel"; int from = 1380, to = 360; bool dark = false; uint32_t rev = 0xFFFFFFFF; int bri = 15, off = 600, hold = 0; bool zkD = true, zkW = true, zkT = false; } sb;
 static int hmin(JsonVariantConst v, int d) {   // „23:30” albo dawna pełna godzina (23) → minuty od północy
   if (v.is<int>()) return constrain(v.as<int>(), 0, 23) * 60; const char* s = v | ""; if (!isdigit((uint8_t)*s)) return d; const char* c = strchr(s, ':'); return constrain(atoi(s), 0, 23) * 60 + (c ? constrain(atoi(c + 1), 0, 59) : 0); }
 static void sbCfg() {
   if (sb.rev == cfgRev) return; sb.rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra);
   sb.mode = x["sleepMode"] | (cfg.offAfter ? "presence" : "on"); sb.scr = x["sleepScr"] | "pixel"; if (sb.scr == "moon" || sb.scr == "candle") sb.scr = "logo";   // usunięte wyglądy
   sb.bri = constrain((int)(x["sleepBri"] | max(3, min((int)cfg.nightBri, 20))), 1, 100);
-  sb.dark = x["offDark"] | false;
+  sb.dark = x["offDark"] | false; sb.zkD = x["zkD"] | true; sb.zkW = x["zkW"] | true; sb.zkT = x["zkT"] | false;   // „Zegar z kreskami”: data, dzień tygodnia, grube kreski
   sb.off = offSecs(); sb.hold = cfg.motion == "ld2410u" ? ldHoldS() : 0;
   sb.from = hmin(x["sleepFrom"], 1380); sb.to = hmin(x["sleepTo"], 360);
 }
@@ -50,38 +51,24 @@ static void sayTime(int h, int m, String& a, String& b) { b = ""; if (cfg.lang =
   static const char* H[] = {"północ","pierwsza","druga","trzecia","czwarta","piąta","szósta","siódma","ósma","dziewiąta","dziesiąta","jedenasta","dwunasta","trzynasta","czternasta","piętnasta","szesnasta","siedemnasta","osiemnasta","dziewiętnasta","dwudziesta","dwudziesta pierwsza","dwudziesta druga","dwudziesta trzecia"};
   if (!h && m) { int u = m % 10; a = num60(m, true) + (m == 1 ? " minuta" : u > 1 && u < 5 && (m < 10 || m > 20) ? " minuty" : " minut"); b = "po północy"; return; } a = H[h]; if (m) b = (m < 10 ? "zero " : "") + num60(m, false); }
 static bool outT(String& s) { Weather& w = WX[0]; if (!w.ok) return false; static uint32_t rv = 0xFFFFFFFF; static bool f = false; if (rv != cfgRev && (rv = cfgRev, true)) { JsonDocument x; deserializeJson(x, cfg.extra); f = !strcmp(x["tUnit"] | "C", "F"); } s = String((int)lroundf(f ? w.t * 9 / 5 + 32 : w.t)) + "°"; return true; }
-// zegar z kreskami dookoła: data, pod nią wysokie, wąskie cyfry, a sekundy wydłużają kolejne kreski na obwodzie; ostre krawędzie, bez półcieni
-struct Pt { float x, y; };
-static int hiPath(int d, float w, float h, Pt* P, int* brk) {   // tor cyfry w polu w × h; *brk = początek drugiej linii (8)
-  int n = 0; float r = w / 2, m = h * .47f; *brk = -1; auto a = [&](float x, float y) { P[n++] = {x, y}; }; auto arc = [&](float cx, float cy, float q0, float q1) { for (int i = 0; i <= 6; i++) { float q = (q0 + (q1 - q0) * i / 6) * PI / 180; a(cx + r * cosf(q), cy + r * sinf(q)); } };
-  switch (d) {
-    case 0: arc(r, r, 180, 360); arc(r, h - r, 0, 180); a(0, r); break;
-    case 1: a(w * .1f, r * .8f); a(w * .62f, 0); a(w * .62f, h); break;
-    case 2: arc(r, r, 190, 370); a(w * .94f, h * .36f); a(0, h); a(w, h); break;
-    case 3: arc(r, r, 190, 360); a(w, m - r); arc(r, m - r, 0, 90); a(w * .35f, m); a(r, m); arc(r, m + r, 270, 360); arc(r, h - r, 0, 170); break;
-    case 4: a(w * .72f, h); a(w * .72f, 0); a(0, h * .7f); a(w, h * .7f); break;
-    case 5: a(w * .95f, 0); a(0, 0); a(0, m - r * .2f); arc(r, m + r * .55f, 205, 360); arc(r, h - r, 0, 170); break;
-    case 6: arc(r, r, 350, 180); arc(r, h - r, 180, 0); a(w, m + r); arc(r, m + r, 360, 180); break;
-    case 7: a(0, 0); a(w, 0); a(w * .3f, h); break;
-    case 8: arc(r, r, 180, 360); arc(r, m - r, 0, 180); a(0, r); *brk = n; arc(r, m + r, 180, 360); arc(r, h - r, 0, 180); a(0, m + r); break;
-    default: arc(r, h - r, 170, 0); arc(r, r, 0, -180); a(0, m - r + 2); arc(r, m - r + 2, 180, 0); }
-  return n; }
-static void hiDig(int d, int x0, int y0, int w, int h, float th, RGB c) { Pt P[40]; int b, n = hiPath(d, w - 1, h - 1, P, &b); float t2 = th * th;   // każdy odcinek to pogrubiona linia, piksel jest zapalony albo nie
-  for (int i = 0; i + 1 < n; i++) { if (i + 1 == b) continue; float ax = P[i].x, ay = P[i].y, dx = P[i + 1].x - ax, dy = P[i + 1].y - ay, L = dx * dx + dy * dy;
-    for (int y = (int)floorf(min(ay, ay + dy) - th); y <= max(ay, ay + dy) + th; y++) for (int x = (int)floorf(min(ax, ax + dx) - th); x <= max(ax, ax + dx) + th; x++) { float u = L > 0 ? constrain(((x - ax) * dx + (y - ay) * dy) / L, 0.0f, 1.0f) : 0, ex = x - ax - u * dx, ey = y - ay - u * dy; if (ex * ex + ey * ey <= t2) px(x0 + x, y0 + y, c); } } }
-struct Tk { int16_t x, y; int8_t dx, dy; };   // kreska: początek na krawędzi i kierunek do środka (setne części piksela)
-static int tkList(Tk* K) { int n = 0; const int c0 = 8; auto add = [&](int x, int y, float dx, float dy) { K[n++] = {(int16_t)x, (int16_t)y, (int8_t)lroundf(dx * 100), (int8_t)lroundf(dy * 100)}; }; const int R = W - 1, B = H - 1, tn = (W / 2 - 2 - c0) / 4, sn = (H / 2 - 2 - c0) / 4;   // co 4 piksele, symetrycznie od środka każdego boku
-  auto corner = [&](int x, int y, int sx, int sy) { add(x, y, sx * .72f, sy * .72f); };   // w rogu jedna kreska na skos
-  for (int i = 0; i <= tn; i++) add(W / 2 + 2 + 4 * i, 0, 0, 1); corner(R - 1, 1, -1, 1); for (int i = sn; i >= 0; i--) add(R, H / 2 - 3 - 4 * i, -1, 0); for (int i = 0; i <= sn; i++) add(R, H / 2 + 2 + 4 * i, -1, 0); corner(R - 1, B - 1, -1, -1);
-  for (int i = tn; i >= 0; i--) add(W / 2 + 2 + 4 * i, B, 0, -1); for (int i = 0; i <= tn; i++) add(W / 2 - 3 - 4 * i, B, 0, -1); corner(1, B - 1, 1, -1); for (int i = sn; i >= 0; i--) add(0, H / 2 + 2 + 4 * i, 1, 0); for (int i = 0; i <= sn; i++) add(0, H / 2 - 3 - 4 * i, 1, 0); corner(1, 1, 1, 1); for (int i = tn; i >= 0; i--) add(W / 2 - 3 - 4 * i, 0, 0, 1); return n; }
-static void watchDraw() { struct tm t; if (!nowTm(&t)) return; struct timeval tv; gettimeofday(&tv, nullptr); const RGB O{242,184,0}, C{236,236,240}, D{54,54,58}; bool en = cfg.lang == "en", nr = W <= 64; static Tk K[140]; static int kn = 0, kw = 0; if (kw != W) { kw = W; kn = tkList(K); }
-  const int l0 = nr ? 2 : 3, l1 = nr ? 5 : 7; float p = (t.tm_sec + tv.tv_usec / 1e6f) / 60 * kn; int cur = (int)p; for (int i = 0; i < kn; i++) { int len = i < cur ? l1 : i == cur ? l0 + lroundf((l1 - l0) * (p - i)) : l0; RGB c = i < cur ? C : i == cur ? O : D; for (int j = 0; j < len; j++) px(K[i].x + lroundf(K[i].dx * j / 100.0f), K[i].y + lroundf(K[i].dy * j / 100.0f), c); }
-  static const char* DP[] = {"niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"}; static const char* DE[] = {"sunday","monday","tuesday","wednesday","thursday","friday","saturday"}; static const char* D3[] = {"nd","pn","wt","śr","cz","pt","sb"};
-  static const char* MP[] = {"stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"}; static const char* ME[] = {"january","february","march","april","may","june","july","august","september","october","november","december"};
-  String dn = en ? DE[t.tm_wday] : DP[t.tm_wday], md = en ? String(ME[t.tm_mon]) + " " + t.tm_mday : String(t.tm_mday) + " " + MP[t.tm_mon], sh = en ? dn.substring(0, 3) : String(D3[t.tm_wday]), ds = dn + ", " + md; auto lw = [&](const String& z) { return lowT(z.c_str(), 0, 0, C, false); };
-  if (nr) ds = sh + ", " + t.tm_mday + "." + pad2(t.tm_mon + 1); else if (lw(ds) > W - 24) ds = sh + ", " + md; lowC(ds, W / 2, nr ? 9 : 11, RGB{150,150,156});
-  const int w = nr ? 8 : 12, h = nr ? 25 : 30, g = nr ? 3 : 6, cg = nr ? 9 : 14, y0 = nr ? 26 : 23; const float th = nr ? 1.05f : 1.45f; int x = (W - (4 * w + 2 * g + cg)) / 2; int q[4] = {t.tm_hour / 10, t.tm_hour % 10, t.tm_min / 10, t.tm_min % 10};
-  for (int i = 0; i < 4; i++) { hiDig(q[i], x, y0, w, h, th, C); x += w + (i == 1 ? cg : g); } int k = nr ? 2 : 4, X = W / 2 - k / 2; for (int i = 0; i < 2; i++) for (int a = 0; a < k; a++) for (int b = 0; b < k; b++) px(X + a, y0 + (i ? h * 7 / 10 : h * 3 / 10) - k / 2 + b, tv.tv_usec < 500000 ? C : RGB{110,110,116}); }
+// zegar z kreskami dookoła: godzina na samym środku, data i dzień tygodnia po bokach (na jednym panelu nad godziną), sekundy zapalają kreski na obwodzie
+struct Tk { int16_t x, y; int8_t dx, dy; };   // kreska: początek na krawędzi i kierunek do środka (setne części piksela na krok)
+static int tkList(Tk* K, bool thick) { const float r = 14, R = W - 1, B = H - 1, lx = R - 2 * r, ly = B - 2 * r, ar = r * PI / 2, P = 2 * (lx + ly) + 4 * ar, a0 = 30; const int N = min(130, 2 * (int)lroundf(P / (thick ? 12.15f : 8.1f)));
+  for (int i = 0; i < N; i++) { float d = fmodf((i + .5f) * P / N + lx / 2, P), x = 0, y = 0, q = 0; for (int s = 0; s < 4; s++) { float l = s & 1 ? ly : lx; if (d <= l) { q = -90 + 90 * s + 2 * (d / l - .5f) * a0; x = s == 0 ? r + d : s == 1 ? R : s == 2 ? R - r - d : 0; y = s == 0 ? 0 : s == 1 ? r + d : s == 2 ? B : B - r - d; break; } d -= l;
+      if (d <= ar) { float f = d / ar, w = (-90 + 90 * s + f * 90) * PI / 180; q = -90 + 90 * s + a0 + f * (90 - 2 * a0); x = (s < 2 ? R - r : r) + r * cosf(w); y = (s == 0 || s == 3 ? r : B - r) + r * sinf(w); break; } d -= ar; }
+    q *= PI / 180; float dx = -cosf(q), dy = -sinf(q), m = max(fabsf(dx), fabsf(dy)); auto rd = [](float v, float c) { return (int16_t)(v < c ? floorf(v + .5f) : ceilf(v - .5f)); }; K[i] = {rd(x, W / 2.0f), rd(y, H / 2.0f), (int8_t)lroundf(dx / m * 100), (int8_t)lroundf(dy / m * 100)}; } return N; }
+static void watchDraw() { struct tm t; if (!nowTm(&t)) return; struct timeval tv; gettimeofday(&tv, nullptr); const RGB O{242,184,0}, C{236,236,240}, D{70,70,76}, A{165,165,172}; bool en = cfg.lang == "en", nr = W <= 64, dt = sb.zkD, wk = sb.zkW, th = sb.zkT;
+  static Tk K[130]; static int kn = 0, kw = 0; if (kw != W * 2 + th) { kw = W * 2 + th; kn = tkList(K, th); } int cur = (int)((t.tm_sec + tv.tv_usec / 1e6f) / 60 * kn);
+  for (int i = 0; i < kn; i++) { bool on = i <= cur, lg = i % 2 == 0; const Tk& k = K[i]; int L = (on ? (lg || th ? 6 : 4) : (lg ? 4 : 3)) - (nr ? (on && (lg || th) ? 2 : 1) : 0); RGB c = i < cur ? C : i == cur ? O : D; bool ax = abs(k.dx) > abs(k.dy);
+    for (int j = 0; j < L; j++) { int X = k.x + (int)lroundf(k.dx * j / 100.0f), Y = k.y + (int)lroundf(k.dy * j / 100.0f); px(X, Y, c); if (th && on) { if (ax) px(X, Y + (k.y < H / 2 ? 1 : -1), c); else px(X + (k.x < W / 2 ? 1 : -1), Y, c); } } }
+  static const char* DP[] = {"niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"}; static const char* DE[] = {"sunday","monday","tuesday","wednesday","thursday","friday","saturday"}; static const char* D3[] = {"ndz","pon","wto","śro","czw","pią","sob"};
+  static const char* MP[] = {"stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"}; static const char* ME[] = {"january","february","march","april","may","june","july","august","september","october","november","december"}; static const char* M3[] = {"sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"};
+  auto lw = [&](const String& z) { return lowT(z.c_str(), 0, 0, C, false); }; const int room = nr ? 50 : W > 128 ? 46 : 20; String dn = en ? DE[t.tm_wday] : DP[t.tm_wday], s3 = en ? dn.substring(0, 3) : String(D3[t.tm_wday]), mn = en ? ME[t.tm_mon] : MP[t.tm_mon], n = String(t.tm_mday); if (lw(dn) > room) dn = s3; if (lw(mn) > room) mn = en ? mn.substring(0, 3) : String(M3[t.tm_mon]);
+  const int h = nr ? 30 : 42, g = nr ? 3 : 5, hw = nr ? 3 : 5, y0 = nr && (dt || wk) ? 25 : (H - h) / 2; auto dig = [&](int d, int x, bool left) { const uint16_t* G = nr ? ZKB[d] : ZKA[d]; int w = G[0]; if (left) x -= w; for (int y = 0; y < h; y++) for (int i = 0; i < w; i++) if (G[y + 1] >> (w - 1 - i) & 1) px(x + i, y0 + y, C); return w; };
+  int x = W / 2 - hw - 1; x -= dig(t.tm_hour % 10, x, true) + g; dig(t.tm_hour / 10, x, true); x = W / 2 + hw + 1; x += dig(t.tm_min / 10, x, false) + g; dig(t.tm_min % 10, x, false);
+  RGB cc = tv.tv_usec < 500000 ? C : RGB{110,110,116}; for (int i = 0; i < 2; i++) rect(W / 2 - 1, y0 + (i ? h - h * 12 / 42 - 3 : h * 12 / 42), 2, nr ? 2 : 3, cc);
+  if (nr) { String l = dt && wk ? String(en ? s3.substring(0, 2) : s3) + ", " + n + "." + pad2(t.tm_mon + 1) : dt ? n + "." + pad2(t.tm_mon + 1) : wk ? dn : String(""); if (l.length()) lowC(l, W / 2, 10, A); return; }
+  const int Lc = W > 128 ? 36 : 18, Rc = W - Lc; if (wk) lowC(dn, Lc, 28, A); if (dt && wk) { lowC(n, Rc, 22, C); lowC(mn, Rc, 34, A); } else if (dt) { lowC(n, Lc, 28, C); lowC(mn, Rc, 28, A); } }
 // to samo co sbFrame() w panelu: 18 ekranów czuwania, bardzo przygaszonych
 void standbyDraw(const String& force) {
   sbCfg(); gClear(); const RGB O{242,184,0}; float s = millis() / 1000.0f; int cx = W / 2; const String k = force.length() ? force : !sleepNow && darkRoom() ? String("off") : sb.scr;
