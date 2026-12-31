@@ -1,5 +1,12 @@
 # DeskDots – historia wersji
 
+## 26.1231.031
+
+- **Dioda na płytce, nowa sygnalizacja:** zielony = działa, niebieski = Wi-Fi, żółty = ostrzeżenie, pomarańczowy = uruchamianie, magenta = aktualizacja i reset, czerwony = błąd, biały = potwierdzenie. Krótkie błyski zamiast ciągłego migania, domyślna jasność 20 %.
+- **Karta diody:** „Sygnalizacja LED” jest zwijana, a stany są podzielone na grupy.
+- **Znak Wi-Fi:** lżejszy, z wachlarzem i dwoma łukami, na wszystkich ekranach.
+- **Płynność:** równy rytm klatek, rzadsze sprawdzanie danych w tle.
+
 ## 26.1231.030
 
 - **Dioda na płytce:** podczas działania świeci stałym pomarańczowym, a miga na pomarańczowo tylko przy uruchamianiu. Odcień jest taki sam przy każdej jasności.

@@ -94,10 +94,11 @@ void loop() {
   if (bigLock) xSemaphoreTakeRecursive(bigLock, portMAX_DELAY);
   static uint32_t lastFrame = 0;
   { PfT pf(PF_NET); netLoop(); webLoop(); inputLoop(); ledLoop(); } if (!introOn) { static uint32_t nw = 0; dayLoop();
-    if (!netBusy() || millis() - nw > 20000UL) { PfT pf(PF_DATA); nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
-    { PfT pf(PF_SENS); sensorsLoop(); } { PfT pf(PF_UNI); trashLoop(); uniLoop(); alertsLoop(); calLoop(); } PfT pf(PF_BG); histLoop(); spotLoop(); pingLoop(); newsLoop(); }
+    static uint32_t dl = 0; if (millis() - dl >= 80 && (!netBusy() || millis() - nw > 20000UL)) { dl = millis(); PfT pf(PF_DATA); nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
+    { PfT pf(PF_SENS); sensorsLoop(); } static uint32_t bg = 0; if (millis() - bg >= 80) { bg = millis(); { PfT pf(PF_UNI); trashLoop(); uniLoop(); alertsLoop(); calLoop(); } PfT pf(PF_BG); histLoop(); spotLoop(); pingLoop(); newsLoop(); } }   // rzeczy liczone w sekundach nie muszą być sprawdzane przy każdej klatce
   { static bool ok1 = false; if (!ok1 && millis() > 60000) { ok1 = true; Preferences p; p.begin("boots", false); p.putString("b", p.getString("b", "") + "."); p.end(); } }
-  bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis(); previewTick(); { PfT pf(PF_DRAW); applyBrightness(); screensLoop(); } { PfT pf(PF_FLUSH); displayFlush(); } crumbFrame(); } perf(fr);
+  bool fr = millis() - lastFrame >= 40; if (fr) { lastFrame = millis() - lastFrame < 80 ? lastFrame + 40 : millis();   // stały rytm: spóźniona klatka nie opóźnia następnych
+    previewTick(); { PfT pf(PF_DRAW); applyBrightness(); screensLoop(); } { PfT pf(PF_FLUSH); displayFlush(); } crumbFrame(); } perf(fr);
   if (bigLock) xSemaphoreGiveRecursive(bigLock);
   delay(1);
 }

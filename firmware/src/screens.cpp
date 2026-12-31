@@ -291,10 +291,12 @@ static void fFx() {
 // ---------- odliczanie ----------
 static void lights(int y) { RGB L[4] = {RED, YEL, GRN, CY}; for (int x = 2; x < W; x += 6) px(x, y, L[(t / 350 + x / 6) % 4]); }
 // ---------- połączenie / system ----------
-// znak Wi-Fi: kropka i trzy grube łuki z zaokrąglonymi końcami, wygładzone; lit = ile części świeci (0–4)
-static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { const RGB off{38,42,50}; const float th = R * .085f + .25f, A = .80f; for (int y = -R - 3; y <= R / 5 + 3; y++) for (int x = -R; x <= R; x++) { float d = hypotf(x, y), best = 0; int k = -1;
-    float v = R * .135f + .3f - d; if (v > -.5f) { best = min(1.0f, v + .5f); k = 0; }
-    float a = atan2f(x, -y); for (int i = 1; i < 4; i++) { float r = R * (.06f + .313f * i), q; if (fabsf(a) <= A) q = fabsf(d - r); else { float s = a < 0 ? -A : A; q = hypotf(x - sinf(s) * r, y + cosf(s) * r); } v = min(1.0f, th - q + .5f); if (v > best) { best = v; k = i; } }
+// znak Wi-Fi: mały wachlarz i dwa smukłe łuki z zaokrąglonymi końcami, wygładzone; (cx, cy) = dolny czubek, R = wysokość, lit = ile części świeci (0–3)
+static void wifiArcs(int cx, int cy, int R, int lit, RGB c) { const RGB off{46,49,57};
+  if (R < 11) { static const uint16_t B[8] = {0x1FC,0x202,0x4F9,0x104,0x070,0,0x070,0x020}; static const uint8_t P[8] = {2,2,1,1,1,0,0,0}; for (int j = 0; j < 8; j++) for (int i = 0; i < 11; i++) if (B[j] >> (10 - i) & 1) { int p = j == 2 && (i == 0 || i == 10) ? 2 : P[j]; px(cx - 5 + i, cy - 7 + j, p < lit ? c : off); } return; }   // mały: ostry wzór bez wygładzania
+  const float th = max(1.0f, R * .062f), A = .80f; for (int y = -R - 2; y <= 2; y++) for (int x = -R; x <= R; x++) { float d = hypotf(x, y), a = fabsf(atan2f(x, -y)), best = 0; int k = -1;
+    { float r1 = R * .27f, o = 1.2f, e = max(d - (r1 - o), (d * sinf(min(a, (float)PI / 2) - A) + (a > PI / 2 ? d : 0)) + o); float v = o - e + .5f; if (v > 0) { best = min(1.0f, v); k = 0; } }   // wachlarz
+    for (int i = 1; i < 3; i++) { float r = R * (i == 1 ? .57f : .93f), q = a <= A ? fabsf(d - r) : hypotf(fabsf((float)x) - sinf(A) * r, y + cosf(A) * r), v = min(1.0f, th - q + .5f); if (v > best) { best = v; k = i; } }
     if (k >= 0 && best > .12f) px(cx + x, cy + y, mixc(BLK, k < lit ? c : off, best)); } }
 static void sConn() {
   bool ok = WiFi.status() == WL_CONNECTED; RGB c = ok ? GRN : RED; String ip = WiFi.localIP().toString(), ssid = WiFi.SSID(); ssid.toUpperCase();
@@ -330,7 +332,7 @@ static String fit3(String s, int w);
 static void sysHead(const String& h, RGB c) { if (one()) { if (tw(h, 1) <= 62) textC(h, 32, 38, 1, c); else text3C(h, 32, 39, c); return; } int cx = RF(), w = rwF(); if (W > 128 && twM(h) <= w) textM(h, cx - twM(h) / 2, 8, c); else if (tw(h, 1) <= w) text(h, cx - tw(h, 1) / 2, 9, 1, c); else text3C(h, cx, 10, c); }
 static void sysRow(const String& l, const String& v, RGB c) { int cx = RF(), w = rwF(); text3C(l, cx, 27, GRY); if (tw(v, 1) <= w) textC(v, cx, 39, 1, c); else text3CW(v, w, cx, 40, c); }
 static void sLink(int st) {   // 0 łączenie, 1 połączono, 2 rozłączono
-  bool ok = st == 1, lost = st == 2; int ph = ok ? 4 : lost ? 0 : (t / 350) % 5, cy = one() ? 30 : 43; RGB c1 = lost ? RED : GRN; wifiArcs(32, cy, one() ? 22 : 28, ph, c1); if (lost) { int q = one() ? 10 : 13, y0 = cy - (one() ? 11 : 14); for (int k = -3; k <= 3; k++) line(32 - q + k, y0 - q, 32 + q + k, y0 + q, abs(k) > 1 ? BLK : RED); }
+  bool ok = st == 1, lost = st == 2; int ph = ok ? 3 : lost ? 0 : (t / 450) % 4, cy = one() ? 32 : 46; RGB c1 = lost ? RED : GRN; wifiArcs(32, cy, one() ? 24 : 30, ph, c1); if (lost) { int q = one() ? 10 : 13, y0 = cy - (one() ? 11 : 14); for (int k = -3; k <= 3; k++) line(32 - q + k, y0 - q, 32 + q + k, y0 + q, abs(k) > 1 ? BLK : RED); }
   String host = cfg.host + ".local", ss = cfg.ssid; ss.toUpperCase(); sysHead(ok ? T("POŁĄCZONO","CONNECTED") : lost ? T("ROZŁĄCZONO","DISCONNECTED") : T("ŁĄCZENIE","CONNECTING"), ok ? GRN : lost ? RED : WHT);
   if (one()) { text3C(ok ? host : fit3(ss, 62), 32, 50, ok ? WHT : GRY); return; }
   sysRow(ok ? T("PANEL","PANEL") : T("SIEĆ","NETWORK"), ok ? host : ss, AMB);
