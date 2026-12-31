@@ -1,5 +1,11 @@
 # DeskDots – historia wersji
 
+## 26.1231.013
+
+- **Pilna poprawka:** w wersji 26.1231.012 przycisk „Usuń kalibrację” mógł usunąć pierwszy kalendarz z listy. Oba przyciski są teraz niezależne.
+- **Kalendarz, karta „Synchronizacja”:** stan, liczba wydarzeń, połączone kalendarze, ostatnia i następna synchronizacja oraz „Odśwież” w jednym miejscu.
+- **Kalendarz, dni tygodnia:** dziś na żółto, pozostałe dni na jasnożółto.
+
 ## 26.1231.012
 
 - **Czy światła jest dość:** nowa karta w Czujniki → Światło. Wybierasz pomieszczenie, a panel porównuje pomiar z zaleceniem. Przełącznik luksy albo lumeny (dla podanej powierzchni).
