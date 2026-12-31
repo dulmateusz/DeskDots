@@ -1,5 +1,11 @@
 # DeskDots – historia wersji
 
+## 26.1231.032
+
+- **Okno aktualizacji i restartu:** większe, z paskiem postępu i trzema krokami. Ostrzeżenie „Nie wyłączaj zasilania” jest na całą szerokość okna.
+- **Ustawienia → Ogólne:** karta „Motyw i przejścia” jest teraz zaraz pod „Jasnością”, a „Dioda na płytce” pod „Zasilaniem”.
+- **Tryb czuwania:** wybrana opcja ma kolor pomarańczowy, jak pozostałe przyciski.
+
 ## 26.1231.031
 
 - **Dioda na płytce, nowa sygnalizacja:** zielony = działa, niebieski = Wi-Fi, żółty = ostrzeżenie, pomarańczowy = uruchamianie, magenta = aktualizacja i reset, czerwony = błąd, biały = potwierdzenie. Krótkie błyski zamiast ciągłego migania, domyślna jasność 20 %.
