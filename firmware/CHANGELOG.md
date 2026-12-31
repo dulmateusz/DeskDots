@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.036
+
+- **Okno aktualizacji i restartu:** mniejsze czcionki i odstępy, takie jak w reszcie panelu.
+
 ## 26.1231.035
 
 - **Pomiar CO₂ co 30 sekund** zamiast co 5, dzięki czemu czujnik SCD40 mniej się grzeje. Po włączeniu pierwszy odczyt jest nadal po kilku sekundach.
