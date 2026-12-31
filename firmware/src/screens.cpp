@@ -766,16 +766,16 @@ static void trCalm(int k, float f, int n) {   // spokojne przejścia: miękkie m
   if (k == 3) { int a = s * 256, dy = lroundf((1 - s) * 8); for (int y = 0; y < 64; y++) for (int x = 0; x < W * 3; x++) { int i = y * W * 3 + x, c = y - dy >= 0 ? trLast[(y - dy) * W * 3 + x] : 0; fb[i] = (trPrev[i] * (256 - a) + c * a) >> 8; } return; }
   static uint8_t* ns = nullptr; if (k == 5 && !ns) { ns = (uint8_t*)ps_malloc(192 * 64); if (ns) for (int y = 0; y < 64; y++) for (int x = 0; x < 192; x++) ns[y * 192 + x] = vNoise(x, y); }
   float R = hypotf(W / 2.0f, 32);
-  for (int y = 0; y < 64; y++) for (int x = 0; x < W; x++) { float v; if (k == 4) v = (s * (W + 48) - x) / 48; else if (k == 5) v = (s * 1.5f - (ns ? ns[y * 192 + x] : 128) / 255.0f) * 2; else v = (s * (R + 24) - hypotf(x - W / 2.0f, y - 32)) / 24;
+  for (int y = 0; y < 64; y++) for (int x = 0; x < W; x++) { float v; if (k == 4) v = (s * (W + 48) - x) / 48; else if (k == 5) v = (s * 1.5f - (ns ? ns[y * 192 + x] : 128) / 255.0f) * 2; else if (k == 7) v = (s * (W + 112) - x - y) / 48; else v = (s * (R + 24) - hypotf(x - W / 2.0f, y - 32)) / 24;
     int a = constrain(v, 0.0f, 1.0f) * 256, i = (y * W + x) * 3; for (int c = 0; c < 3; c++) fb[i + c] = (trPrev[i + c] * (256 - a) + trLast[i + c] * a) >> 8; } }
 static void transition(const String& id) {
   if (!trPrev) { const size_t z = 192 * 64 * 3; trPrev = (uint8_t*)heap_caps_malloc(z, MALLOC_CAP_SPIRAM); trLast = (uint8_t*)heap_caps_malloc(z, MALLOC_CAP_SPIRAM);
     if (!trPrev || !trLast) { free(trPrev); free(trLast); trPrev = (uint8_t*)malloc(z); trLast = (uint8_t*)malloc(z); } if (!trPrev || !trLast) return; memset(trLast, 0, z); }
   const char* sel = X()["tr"] | "slideL"; const int n = W * 64 * 3;
   if (id != trCur) { memcpy(trPrev, trLast, n); bool had = trCur.length() > 0; trCur = id; trT0 = had ? millis() : 0;
-    static const char* K[] = {"slideL","slideR","slideU","slideD","fade","wipe","dissolve","blinds","split"}; static const char* KC[] = {"fadeS","black","rise","soft","mist","iris"};   // KC: spokojne
-    strncpy(trKind, !strcmp(sel, "random") ? K[random(9)] : !strcmp(sel, "calm") ? KC[random(6)] : sel, 9); }
-  int calm = !strcmp(trKind, "fadeS") ? 1 : !strcmp(trKind, "black") ? 2 : !strcmp(trKind, "rise") ? 3 : !strcmp(trKind, "soft") ? 4 : !strcmp(trKind, "mist") ? 5 : !strcmp(trKind, "iris") ? 6 : 0;
+    static const char* K[] = {"slideL","slideR","slideU","slideD","fade","wipe","dissolve","blinds","split","circ","close","diag","check","comb"}; static const char* KC[] = {"fadeS","black","rise","soft","mist","iris","diagS"};   // KC: spokojne
+    strncpy(trKind, !strcmp(sel, "random") ? K[random(14)] : !strcmp(sel, "calm") ? KC[random(7)] : sel, 9); }
+  int calm = !strcmp(trKind, "fadeS") ? 1 : !strcmp(trKind, "black") ? 2 : !strcmp(trKind, "rise") ? 3 : !strcmp(trKind, "soft") ? 4 : !strcmp(trKind, "mist") ? 5 : !strcmp(trKind, "iris") ? 6 : !strcmp(trKind, "diagS") ? 7 : 0;
   int D = (calm ? (calm == 3 ? 1000 : 1400) : 550) * (X()["trSp"] | 1.0f); D = constrain(D, 150, 4000);
   memcpy(trLast, fb, n); uint32_t e = millis() - trT0; if (!trT0 || !strcmp(trKind, "none") || e >= (uint32_t)D) return;
   float f = (float)e / D; if (calm) { trCalm(calm, f, n); return; } f = f < .5f ? 2 * f * f : 1 - powf(-2 * f + 2, 2) / 2; int ox = lroundf(f * W), oy = lroundf(f * 64);
@@ -788,6 +788,11 @@ static void transition(const String& id) {
     else if (!strcmp(trKind, "wipe")) { s = x < ox ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3; if (x == ox) { o[0] = 255; o[1] = 190; o[2] = 60; continue; } }
     else if (!strcmp(trKind, "dissolve")) s = ((x * 7919 + y * 104729) % 997) / 997.0f < f ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
     else if (!strcmp(trKind, "blinds")) s = (y % 8) < f * 8 ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
+    else if (!strcmp(trKind, "circ")) s = hypotf(x - W / 2.0f, y - 32) < f * (hypotf(W / 2.0f, 32) + 1) ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
+    else if (!strcmp(trKind, "close")) s = fabsf(x - W / 2.0f) > (1 - f) * W / 2 ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
+    else if (!strcmp(trKind, "diag")) s = x + y < f * (W + 64) ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
+    else if (!strcmp(trKind, "check")) { float q = ((x >> 3) + (y >> 3)) & 1 ? f * 2 - 1 : f * 2; s = (x & 7) < q * 8 ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3; }
+    else if (!strcmp(trKind, "comb")) s = (y >> 2 & 1 ? x < ox : W - 1 - x < ox) ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;
     else s = fabsf(x - W / 2.0f) < f * W / 2 ? trLast + (y * W + x) * 3 : trPrev + (y * W + x) * 3;   // split
     o[0] = s[0]; o[1] = s[1]; o[2] = s[2]; }
 }
@@ -916,10 +921,12 @@ static bool inList(const String& list, const char* id) { String l = "," + list +
 // śnieg na wybranych ekranach
 struct Flake { float x, y, v; }; static Flake fl[40]; static int flN = 0;
 // motyw: spadające płatki, liście, iskry, serca – tylko na czarnych pikselach
-struct Thm { const char* id; RGB c[4]; int n; float v; int dir; bool tw, heart, big; };
+struct Thm { const char* id; RGB c[4]; int n; float v; int dir; bool tw, heart, big, tall = false; };
 static const Thm THM[] = {{"xmas",{{190,195,215}},1,.25f,1,false,false,false},{"ny",{{255,210,60},{255,90,90},{80,200,255}},3,.2f,-1,true,false,false},{"valentine",{{255,90,140},{255,150,180}},2,.18f,-1,false,true,false},
   {"easter",{{255,200,230},{200,240,190},{255,240,170},{190,220,255}},4,.2f,1,false,false,false},{"spring",{{255,190,220},{255,255,255}},2,.22f,1,false,false,false},{"summer",{{255,230,120},{180,255,120}},2,.06f,0,true,false,false},
-  {"autumn",{{230,120,40},{200,80,30},{220,170,50},{150,80,40}},4,.3f,1,false,false,true},{"halloween",{{255,130,20},{160,80,220}},2,.15f,-1,true,false,false}};
+  {"autumn",{{230,120,40},{200,80,30},{220,170,50},{150,80,40}},4,.3f,1,false,false,true},{"halloween",{{255,130,20},{160,80,220}},2,.15f,-1,true,false,false},
+  {"party",{{255,80,90},{255,210,60},{80,200,255},{120,230,110}},4,.45f,1,false,false,true},{"flag",{{225,225,230},{230,30,50}},2,.25f,1,false,false,true},{"stars",{{235,235,240},{255,220,140}},2,.0f,0,true,false,false},
+  {"rain",{{70,150,230},{50,110,190}},2,1.3f,1,false,false,false,true},{"bubbles",{{90,200,230},{60,140,220},{170,230,240}},3,.3f,-1,false,false,false},{"fire",{{255,140,20},{255,70,20},{255,210,80}},3,.6f,-1,true,false,false,true}};
 static void snow(const Thm& h) {
   int n = cfg.panels * 12; static const Thm* was = nullptr; if (flN != n || was != &h) { flN = n; was = &h; for (int i = 0; i < n; i++) fl[i] = {(float)random(W), (float)random(H), h.v * (0.6f + random(90) / 100.0f)}; }
   for (int i = 0; i < flN; i++) { Flake& f = fl[i]; float p = i * 1.7f;
@@ -927,14 +934,14 @@ static void snow(const Thm& h) {
     if (f.y >= H) { f.y = 0; f.x = random(W); } if (f.y < 0) { f.y = H - 1; f.x = random(W); } if (f.x < 0) f.x += W; if (f.x >= W) f.x -= W;
     int x = lroundf(f.x), y = lroundf(f.y); if (x < 0 || x >= W || y < 0 || y >= H) continue; int k = (y * W + x) * 3; if (fb[k] + fb[k + 1] + fb[k + 2] >= 75) continue;   // napisy i ikony zostają, ciemne tło może być zasłonięte
    
-    RGB c = mixc(BLK, h.c[i % h.n], h.tw ? .4f + .6f * fabsf(sinf(t / 400.0f + p)) : 1); if (h.heart) { px(x - 1, y, c); px(x + 1, y, c); px(x, y + 1, c); } else { px(x, y, c); if (h.big) px(x + 1, y, c); } }
+    RGB c = mixc(BLK, h.c[i % h.n], h.tw ? .4f + .6f * fabsf(sinf(t / 400.0f + p)) : 1); if (h.heart) { px(x - 1, y, c); px(x + 1, y, c); px(x, y + 1, c); } else { px(x, y, c); if (h.big) px(x + 1, y, c); if (h.tall) px(x, y + 1, c); } }
 }
 static const Thm* thmNow() {   // wybrany motyw; „auto” według daty (liczone raz na minutę)
   static uint32_t at = 0, rev = 0xFFFFFFFF; static String aut; String s = previewTheme[0] && previewId.length() && millis() < previewUntil ? String(previewTheme) : String((const char*)(X()["theme"] | (cfg.xmas ? "xmas" : "none")));
   if (s == "auto") { if (rev != cfgRev || millis() - at > 60000 || !at) { at = millis(); rev = cfgRev; aut = ""; if (timeOk) { int m = now.tm_mon + 1, d = now.tm_mday; int de = (int)(easterDn(now.tm_year + 1900) - today());
-        aut = m == 12 || (m == 1 && d <= 6) ? ((m == 12 && d == 31) || (m == 1 && d == 1) ? "ny" : "xmas") : m == 2 && d >= 10 && d <= 14 ? "valentine" : de >= -1 && de <= 10 ? "easter" : (m == 10 && d >= 25) || (m == 11 && d == 1) ? "halloween" : m >= 3 && m <= 5 ? "spring" : m >= 6 && m <= 8 ? "summer" : m >= 9 && m <= 11 ? "autumn" : "none"; } else at = 0; } s = aut; }
+        aut = (m == 11 && d == 11) || (m == 5 && (d == 2 || d == 3)) ? "flag" : m == 12 || (m == 1 && d <= 6) ? ((m == 12 && d == 31) || (m == 1 && d == 1) ? "ny" : "xmas") : m == 2 && d >= 10 && d <= 14 ? "valentine" : de >= -1 && de <= 10 ? "easter" : (m == 10 && d >= 25) || (m == 11 && d == 1) ? "halloween" : m >= 3 && m <= 5 ? "spring" : m >= 6 && m <= 8 ? "summer" : m >= 9 && m <= 11 ? "autumn" : "none"; } else at = 0; } s = aut; }
   for (auto& h : THM) if (s == h.id) return &h; return nullptr; }
-static const char* SNOWY = "c_word,c_word2,c_grid,c_big,c_bar,c_sec,c_ana,c_roll,c_fill,c_rule,c_day,c_ampm,c_world,d_day,d_word,d_big,d_card,d_week,d_wk,d_mprog,d_year,d_season,d_trade,w_now,w_big,w_feel,w_part,w_tmrw,w_wknd,w_fc,w_sun,h_temp,h_comf,f_fx,k_first,t_logo";   // spokojne ekrany z wolnym miejscem; gęste wykresy i listy bez motywu
+static const char* SNOWY = /* ta sama lista co THS w web/index.html */ "c_word,c_word2,c_grid,c_big,c_bar,c_sec,c_ana,c_roll,c_fill,c_rule,c_day,c_ampm,c_world,d_day,d_word,d_big,d_card,d_week,d_wk,d_mprog,d_year,d_season,d_trade,w_now,w_big,w_feel,w_part,w_tmrw,w_wknd,w_fc,w_sun,h_temp,h_comf,f_fx,k_first,t_logo";   // spokojne ekrany z wolnym miejscem; gęste wykresy i listy bez motywu
 
 // ---------- sterowanie bez telefonu (przyciski, gesty, stuknięcia) ----------
 int rotLive = 0, rotPos = 0; uint32_t rotSec = 0;   // ile pozycji ma teraz pętla (bez ukrytych i pustych; pogoda, kalendarz i samoloty mogą mieć po kilka)

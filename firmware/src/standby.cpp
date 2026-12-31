@@ -10,7 +10,7 @@ static int hmin(JsonVariantConst v, int d) {   // „23:30” albo dawna pełna 
   if (v.is<int>()) return constrain(v.as<int>(), 0, 23) * 60; const char* s = v | ""; if (!isdigit((uint8_t)*s)) return d; const char* c = strchr(s, ':'); return constrain(atoi(s), 0, 23) * 60 + (c ? constrain(atoi(c + 1), 0, 59) : 0); }
 static void sbCfg() {
   if (sb.rev == cfgRev) return; sb.rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra);
-  sb.mode = x["sleepMode"] | (cfg.offAfter ? "presence" : "on"); sb.scr = x["sleepScr"] | "pixel"; if (sb.scr == "moon" || sb.scr == "candle") sb.scr = "logo"; if (sb.scr == "walk" || sb.scr == "rings") sb.scr = "breath";   // usunięte wyglądy
+  sb.mode = x["sleepMode"] | (cfg.offAfter ? "presence" : "on"); sb.scr = x["sleepScr"] | "pixel"; if (sb.scr == "moon" || sb.scr == "candle") sb.scr = "logo"; if (sb.scr == "walk" || sb.scr == "rings") sb.scr = "breath"; if (sb.scr == "snake") sb.scr = "wave";   // usunięte wyglądy
   sb.bri = constrain((int)(x["sleepBri"] | max(3, min((int)cfg.nightBri, 20))), 1, 100);
   sb.dark = x["offDark"] | false; sb.zkD = x["zkD"] | true; sb.zkW = x["zkW"] | true; sb.zkT = x["zkT"] | false;   // „Zegar z kreskami”: data, dzień tygodnia, grube kreski
   sb.off = offSecs(); sb.hold = cfg.motion == "ld2410u" ? ldHoldS() : 0;
@@ -69,7 +69,7 @@ static void watchDraw() { struct tm t; if (!nowTm(&t)) return; struct timeval tv
   RGB cc = tv.tv_usec < 500000 ? C : RGB{110,110,116}; for (int i = 0; i < 2; i++) rect(W / 2 - 1, y0 + (i ? h - h * 12 / 42 - 3 : h * 12 / 42), 2, nr ? 2 : 3, cc);
   if (nr) { String l = dt && wk ? String(en ? s3.substring(0, 2) : s3) + ", " + n + "." + pad2(t.tm_mon + 1) : dt ? n + "." + pad2(t.tm_mon + 1) : wk ? dn : String(""); if (l.length()) lowC(l, W / 2, 10, A); return; }
   const int Lc = W > 128 ? 36 : 18, Rc = W - Lc; if (wk) lowC(dn, Lc, 28, A); if (dt && wk) { lowC(n, Rc, 22, C); lowC(mn, Rc, 34, A); } else if (dt) { lowC(n, Lc, 28, C); lowC(mn, Rc, 28, A); } }
-// to samo co sbFrame() w panelu: 17 ekranów czuwania, bardzo przygaszonych
+// to samo co sbFrame() w panelu: 16 ekranów czuwania, bardzo przygaszonych
 void standbyDraw(const String& force) {
   sbCfg(); gClear(); const RGB O{242,184,0}; float s = millis() / 1000.0f; int cx = W / 2; const String k = force.length() ? force : !sleepNow && darkRoom() ? String("off") : sb.scr;
   if (k == "pixel") { float a = powf((sinf(s * PI * 0.8f) + 1) / 2, 1.6f); int X = W - 6, Y = 58;
@@ -84,7 +84,6 @@ void standbyDraw(const String& force) {
   else if (k == "wave") { for (int i = 0; 4 + i * 8 < W; i++) { float x = 4 + i * 8; aa(x, 32 + 10 * sinf(x / W * 9.4f + s * .6f), 1.2f, LG_(i), .2f + .8f * (sinf(x * .05f - s * 1.1f) + 1) / 2); } }   // fala kropek
   else if (k == "orbit") { for (int i = 0; i < 6; i++) { float q = s * .35f + i * PI / 3, d = (sinf(q) + 1) / 2; aa(cx + 34 * min(1.0f, W / 90.0f) * cosf(q), 32 + 15 * sinf(q), .9f + 1.3f * d, LG_(i), .2f + .8f * d); } }   // kropki logo krążą po orbicie
   else if (k == "hours") { struct tm t; if (nowTm(&t)) { int h = t.tm_hour % 12; float g = W / 12.0f; for (int i = 0; i < 12; i++) aa(g * i + g / 2, 32, W > 64 ? 1.9f : 1.3f, i <= h ? O : RGB{130,130,136}, i < h ? .75f : i == h ? .2f + .6f * t.tm_min / 59 + .15f * (sinf(s * 1.4f) + 1) / 2 : .16f); } }   // 12 kropek: ile godzin minęło, bieżąca jaśnieje z minutami
-  else if (k == "snake") { for (int j = 15; j >= 0; j--) { float q = s * .4f - j * .055f; aa(cx + (W / 2 - 10) * sinf(q), 32 + 22 * sinf(q * 2.3f + 1), 1.7f - j * .07f, j % 2 ? RGB{130,130,136} : O, powf(1 - j / 16.0f, 1.3f)); } }   // łańcuszek kropek płynie po ekranie
   else if (k == "line") { float b = (sinf(s * .9f) + 1) / 2, w = (W / 2 - 14) * (.22f + .78f * b); for (int x = -(int)w; x <= (int)w; x++) if (!(x & 1)) pm(cx + x, 32, O, powf(1 - fabsf(x) / w, 1.4f) * (.35f + .6f * b)); }   // oddychająca linia z kropek
   else if (k == "fire") { for (int i = 0; i < 9; i++) { float a = max(0.0f, sinf(s * (.5f + i * .07f) + i)); aa(cx + (W / 2 - 8) * sinf(s * (.07f + i * .013f) + i * 2.1f), 32 + 24 * sinf(s * (.09f + i * .017f) + i * 1.3f), 1.2f, i % 3 ? O : RGB{200,200,206}, a * a); } }   // świetliki
   else if (k == "words") { struct tm t; if (nowTm(&t)) { String P[2]; sayTime(t.tm_hour, t.tm_min, P[0], P[1]); const RGB C[2] = {RGB{150,150,156}, RGB{92,92,98}}; lowRows(P, 2, W > 64 ? 27 : 28, C);   // godzina słownie małymi literami, pod nią krótka oddychająca linia

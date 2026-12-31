@@ -1,5 +1,12 @@
 # DeskDots – historia wersji
 
+## 26.1231.043
+
+- **6 nowych motywów:** Urodziny, Biało-czerwony, Gwiazdy, Deszcz, Bąbelki i Ogień. „Automatycznie” włącza biało-czerwony 2 i 3 maja oraz 11 listopada.
+- **Gdzie widać motyw:** pod motywami są ekrany z Twojej pętli, na których działa wybrany motyw, na żywo. „Pokaż wszystkie” dodaje pozostałe.
+- **6 nowych przejść:** Do środka, Koło, Po skosie, Szachownica, Grzebień i spokojny Miękki skos.
+- **Ekrany czuwania:** usunięty „Łańcuszek kropek”.
+
 ## 26.1231.042
 
 - **Podpisy kafelków w jednej linii:** krótsze nazwy przejść, ekranów czuwania i ekranów startowych, np. „W lewo” zamiast „Przesunięcie w lewo”.
