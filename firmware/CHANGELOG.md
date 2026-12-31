@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.041
+
+- **RSS, „Wiadomości po kolei”:** ustawiasz liczbę wiadomości z każdego źródła, a ekran pokazuje wszystkie źródła za jednym razem. Trzy źródła po 3 wiadomości i 3 sekundy to 27 sekund.
+- **RSS, kolejność:** „Źródło po źródle” i „Na zmianę” działają zgodnie z nazwą. Kropki po prawej pokazują źródło, a kreski na dole numer wiadomości.
+
 ## 26.1231.040
 
 - **Efekty przejścia i motywy jako kafelki:** każdy pokazuje na żywo swój efekt na miniaturach prawdziwych ekranów, przejścia także z wybraną szybkością. Kliknięcie zapisuje wybór od razu.
