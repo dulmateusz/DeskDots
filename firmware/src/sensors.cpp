@@ -61,7 +61,7 @@ static void tslSetup() {
   JsonDocument x; deserializeJson(x, cfg.extra); const char* gn = x["tslGain"] | "auto"; int ms = x["tslTime"] | 200;
   tsl.setGain(!strcmp(gn, "low") ? TSL2591_GAIN_LOW : !strcmp(gn, "high") ? TSL2591_GAIN_HIGH : !strcmp(gn, "max") ? TSL2591_GAIN_MAX : TSL2591_GAIN_MED);
   tsl.setTiming(ms <= 100 ? TSL2591_INTEGRATIONTIME_100MS : ms <= 200 ? TSL2591_INTEGRATIONTIME_200MS : ms <= 300 ? TSL2591_INTEGRATIONTIME_300MS : ms <= 400 ? TSL2591_INTEGRATIONTIME_400MS : ms <= 500 ? TSL2591_INTEGRATIONTIME_500MS : TSL2591_INTEGRATIONTIME_600MS);
-  tc.autoGain = !strcmp(gn, "auto"); tc.use = x["tslAuto"] | true; tc.ms = constrain(ms, 100, 600); tc.mul = x["tslMul"] | 100; tc.rev = cfgRev;
+  tc.autoGain = !strcmp(gn, "auto"); tc.use = x["tslAuto"] | true; tc.ms = constrain(ms, 100, 600); tc.mul = constrain((int)(x["tslMul"] | 100), 10, 2000); tc.rev = cfgRev;
   tsl.enable(); tc.skip = millis() + tc.ms * 5 / 2;
 }
 static bool tslReg(uint8_t reg, uint16_t& v) { Wire.beginTransmission(0x29); Wire.write(0xA0 | reg); if (Wire.endTransmission()) return false; if (Wire.requestFrom(0x29, 2) != 2) return false; v = Wire.read(); v |= Wire.read() << 8; return true; }
@@ -228,7 +228,8 @@ String sensorsJson() {
   d["ina"] = sens.ina; if (briLimited) d["lim"] = true; if (sens.ina) { d["inaChip"] = sens.inaChip; if (sens.noVbus) d["noVbus"] = true; if (!isnan(sens.pw)) d["pw"] = roundf(sens.pw * 100) / 100; if (!isnan(sens.vbus)) d["vbus"] = roundf(sens.vbus * 1000) / 1000; if (!isnan(sens.cur)) d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
   d["sht"] = sens.sht; d["bh"] = sens.bh; d["scd"] = sens.scd; d["tsl"] = sens.tsl; d["bme"] = sens.bme; d["apds"] = sens.apds; d["lis"] = sens.lis;
   if (!isnan(sens.press)) d["hpa"] = (int)lroundf(sens.press); if (sens.iaq >= 0) d["iaq"] = sens.iaq; d["mot"] = sens.mot;
-  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) d["lux"] = (int)lroundf(sens.lux); { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; extern const char* volatile briWhy; d["briWhy"] = (const char*)briWhy; }
+  if (!isnan(sens.t)) d["t"] = roundf(sens.t * 10) / 10; if (!isnan(sens.h)) d["h"] = (int)sens.h; if (!isnan(sens.lux)) { d["lux"] = sens.lux < 9.95f ? roundf(sens.lux * 10) / 10 : roundf(sens.lux); if (sens.tsl && tc.use) d["luxR"] = roundf(sens.lux * 10000 / tc.mul) / 100; }   // luxR: przed korektą
+  { extern volatile int briOut; if (briOut >= 0) d["bri"] = (int)briOut; extern const char* volatile briWhy; d["briWhy"] = (const char*)briWhy; }
   if (sens.co2) d["co2"] = sens.co2; d["present"] = sens.present; if (sens.ldOk) { if (sens.ldState) d["ldDist"] = sens.ldDist; if (sens.rl >= 0) d["rl"] = sens.rl; if (ldVer.length()) d["ldVer"] = ldVer; if (ldBtSt >= 0) { d["ldBt"] = ldBtSt; if (ldBtSt) d["ldMac"] = ldMac; } d["ldMove"] = sens.ldMove; d["ldStill"] = sens.ldStill; d["ldState"] = sens.ldState; d["ldAck"] = sens.ldAck; }
   auto f1 = [](float v) { return roundf(v * 10) / 10; };
   if (!isnan(sens.shtT)) { d["shtT"] = f1(sens.shtT); d["shtH"] = (int)lroundf(sens.shtH); }

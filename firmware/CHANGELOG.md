@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.010
+
+- **Czujnik światła:** „Porównaj z luksomierzem” w Czujniki → Światło. Po wpisaniu odczytu z miernika albo telefonu urządzenie samo ustawia korektę. Suwak korekty ma teraz zakres 10–2000 % (było 50–300 %).
+- **Ciemny pokój:** poniżej 10 lx panel pokazuje część dziesiętną, np. 1,9 lx.
+
 ## 26.1231.009
 
 - **Bluetooth radaru włącza się naprawdę:** urządzenie źle odczytywało przełącznik z panelu i zawsze widziało „wyłączony”. Ten sam błąd nie pozwalał wyłączyć pomiaru światła z radaru.
