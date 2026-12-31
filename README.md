@@ -54,7 +54,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 | 1–3 × panel HUB75 P2.5 64×64 (160 × 160 mm) | łączone taśmami HUB75 |
 | zasilacz 5 V | ok. 4 A na panel (3 panele: min. 10 A / 50 W); bezpiecznik 10 A przed miernikiem prądu |
 | czujniki STEMMA QT + hub 5-portowy | opcjonalnie, dowolny zestaw |
-| plexi 3 mm (opal albo dymiona), pianka EPDM 1–2 mm | front obudowy |
+| plexi 3 mm (opal albo dymiona), taśma VHB, pianka EPDM 2 mm | front obudowy, uszczelnienie komory czujników |
 | wkręty M3 i M2,5 z wkładkami, kołki, podkładki gumowe | lista w dokumentacji druku |
 
 ## Pierwsze uruchomienie – w skrócie
@@ -85,13 +85,13 @@ Ekrany można obejrzeć bez sprzętu: otwórz `sim/index.html` w przeglądarce (
 
 ## Obudowa
 
-Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.6), **ribbed** (ryflowana, v1.1) i **wooden** (drewniana rama, v1.1). Poniżej opis wariantu standard.
+Są trzy warianty w jednym folderze [`obudowa/`](obudowa/): **standard** (v3.7), **ribbed** (ryflowana, v1.2) i **wooden** (drewniana rama, v1.2). Poniżej opis wariantu standard.
 
 Obudowa jest modułowa, drukowana w częściach na drukarkę ze stołem min. 220 × 180 mm. Ma moduły skrajne (lewy i prawy) oraz środkowy dla wersji 3-panelowej. Model jest generowany skryptami Python (`manifold3d`), więc wymiary i liczbę paneli zmienia się parametrami (`DD_NP=2` albo `3`).
 
-- Front: plexi z pianką. Panele przykręcane do słupków, które łączą moduły.
+- Front: jedna płyta plexi na równo z obudową, wklejana taśmą VHB. Panele przykręcane do słupków, które łączą moduły.
 - Pod panelami listwa z elektroniką: Matrix Portal, miernik prądu, hub STEMMA QT, radar, czujnik gestów.
-- Komora powietrza z czujnikami SHT40, BME688 i SCD41 jest oddzielona od ciepła elektroniki. Przewiew zapewniają otwory w kształcie kropek, jak w logo.
+- Komora powietrza z czujnikami SHT45, SCD41 i BME688 jest oddzielona od ciepła elektroniki i paneli dwoma przelotowymi kanałami. Przewiew zapewniają otwory w kształcie kropek, jak w logo.
 - Pokrywa tylna ma otwory w półtonowy wzór kropek, dziurki do powieszenia na ścianie i miejsce na naklejkę.
 - Do wyboru nóżki proste albo pochylone o 6°.
 

@@ -489,7 +489,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461405.453587963
+2461405.803703704
   9
 $TDUCREATE
  40
@@ -497,7 +497,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461405.453587963
+2461405.803703704
   9
 $TDUUPDATE
  40
@@ -549,7 +549,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-3F
+34
   9
 $SURFTAB1
  70
@@ -929,11 +929,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{EE4050F2-423D-4F64-9535-C854231C012B}
+{CEDC18AF-C96B-4984-BE80-BC8433FEFC49}
   9
 $VERSIONGUID
   2
-{26E1F888-163E-4B1B-B564-823EC715847F}
+{F1D2E582-BD67-40FD-BDAB-E8C5ED345599}
   9
 $EXTNAMES
 290
@@ -1323,9 +1323,9 @@ ISM
   0
 CLASS
   1
-LAYOUT
+ACDBPLACEHOLDER
   2
-AcDbLayout
+AcDbPlaceHolder
   3
 ObjectDBX Classes
  90
@@ -1339,9 +1339,9 @@ ObjectDBX Classes
   0
 CLASS
   1
-ACDBPLACEHOLDER
+LAYOUT
   2
-AcDbPlaceHolder
+AcDbLayout
   3
 ObjectDBX Classes
  90
@@ -1549,7 +1549,7 @@ LAYER
 100
 AcDbSymbolTable
  70
-6
+3
   0
 LAYER
   5
@@ -1616,78 +1616,6 @@ CIECIE
 0
  62
 1
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-30
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-GRAWER_LOGO
- 70
-0
- 62
-5
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-31
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-MASKA_TYL
- 70
-0
- 62
-8
-  6
-Continuous
-370
--3
-390
-13
-347
-21
-  0
-LAYER
-  5
-32
-330
-1
-100
-AcDbSymbolTableRecord
-100
-AcDbLayerTableRecord
-  2
-OTWOR_APDS_OPCJA
- 70
-0
- 62
-3
   6
 Continuous
 370
@@ -1797,7 +1725,7 @@ ACAD
   0
 APPID
   5
-3C
+31
 330
 3
 100
@@ -1811,7 +1739,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-3D
+32
 330
 3
 100
@@ -2121,7 +2049,7 @@ ENTITIES
   0
 LWPOLYLINE
   5
-33
+30
 330
 17
 100
@@ -2135,217 +2063,45 @@ AcDbPolyline
  70
 1
  10
-2.0
+2.5
  20
 0.0
  10
-502.0
+486.5
  20
 0.0
  42
 0.41421356237309503
  10
-504.0
+489.0
  20
-2.0
+2.5
  10
-504.0
+489.0
  20
-208.0
+166.5
  42
 0.41421356237309503
  10
-502.0
+486.5
  20
-210.0
+169.0
  10
-2.0
+2.5
  20
-210.0
+169.0
  42
 0.41421356237309503
  10
--0.0
+0.0
  20
-208.0
+166.5
  10
--0.0
+0.0
  20
-2.0
+2.5
  42
 0.41421356237309503
-  0
-CIRCLE
-  5
-34
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-486.2
- 20
-17.1
- 30
-0.0
- 40
-1.3
-  0
-CIRCLE
-  5
-35
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-482.0
- 20
-17.1
- 30
-0.0
- 40
-1.3
-  0
-CIRCLE
-  5
-36
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-477.8
- 20
-17.1
- 30
-0.0
- 40
-1.3
-  0
-CIRCLE
-  5
-37
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-486.2
- 20
-12.9
- 30
-0.0
- 40
-1.3
-  0
-CIRCLE
-  5
-38
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-482.0
- 20
-12.9
- 30
-0.0
- 40
-1.3
-  0
-CIRCLE
-  5
-39
-330
-17
-100
-AcDbEntity
-  8
-GRAWER_LOGO
-100
-AcDbCircle
- 10
-477.8
- 20
-12.9
- 30
-0.0
- 40
-1.3
-  0
-LWPOLYLINE
-  5
-3A
-330
-17
-100
-AcDbEntity
-  8
-MASKA_TYL
-100
-AcDbPolyline
- 90
-4
- 70
-1
- 10
-12.0
- 20
-38.0
- 10
-492.0
- 20
-38.0
- 10
-492.0
- 20
-198.0
- 10
-12.0
- 20
-198.0
-  0
-CIRCLE
-  5
-3B
-330
-17
-100
-AcDbEntity
-  8
-OTWOR_APDS_OPCJA
-100
-AcDbCircle
- 10
-125.0
- 20
-19.0
- 30
-0.0
- 40
-3.5
   0
 ENDSEC
   0
@@ -3337,7 +3093,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-3E
+33
   0
 DICTIONARYVAR
   5
@@ -3349,11 +3105,11 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-30T09:53:10.368567+00:00
+1.4.5 @ 2026-12-30T18:17:20.747194+00:00
   0
 DICTIONARYVAR
   5
-3E
+33
 330
 2D
 100
@@ -3361,7 +3117,7 @@ DictionaryVariables
 280
 0
   1
-1.4.5 @ 2026-12-30T09:53:10.369402+00:00
+1.4.5 @ 2026-12-30T18:17:20.749442+00:00
   0
 ENDSEC
   0

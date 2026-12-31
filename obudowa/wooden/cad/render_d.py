@@ -1,4 +1,4 @@
-"""Podglądy DeskDots Drewniany v1.1 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render_d.py ../podglady"""
+"""Podglądy DeskDots Drewniany v1.2 (rasteryzer C z tools/rast). Użycie: DD_NP=3 python3 render_d.py ../podglady"""
 import math, os, sys, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import drewniany as o, zlozenie_d as Z, stepload as SL
@@ -67,7 +67,7 @@ def recolor(p):
     elif n.startswith('rama'): c = {'rama_dol': (0.80, 0.60, 0.38), 'rama_gora': (0.80, 0.60, 0.38)}.get(n, (0.76, 0.56, 0.35))
     elif n.startswith('kolek'): c = (0.85, 0.15, 0.15)
     elif n.startswith('popychacz'): c = ORG
-    elif n.startswith(('listewka', 'grzebien')): c = ORG
+    elif n.startswith(('grzebien',)): c = ORG
     elif n.startswith('pianka'): c = (0.15, 0.15, 0.15)
     elif lab == 'board' and n != 'Matrix_Portal_S3':
         c = {'LD2410C_radar': PUR, 'INA228_pobor_pradu': (0.10, 0.55, 0.45), 'hub_STEMMA_QT_5x': (0.20, 0.20, 0.55)}.get(n, BLU)
@@ -114,7 +114,7 @@ def explode(parts, k=1.0):
         elif lab == 'cable': continue
         out.append((n, c, V + np.array([0, dy, dz * k]), Fc, lab))
     return out
-out = sys.argv[1]; os.makedirs(out, exist_ok=True); NP = o.NP; T = f'DeskDots Drewniany v1.1 – {NP} panele'
+out = sys.argv[1]; os.makedirs(out, exist_ok=True); NP = o.NP; T = f'DeskDots Drewniany v1.2 – {NP} panele'
 noc = lambda p: p[4] != 'cover'
 def shot(parts, az, el, nm, t, sub, sz=(1800, 1050)):
     img, _, _ = render(parts, az, el, *sz, pad=100); title(img, t, sub); (legend(img) if sz[0] > 1700 else img).save(f'{out}/{NP}p_{nm}.png')

@@ -15,7 +15,7 @@ for k in range(o.NP+1): parts[f'bar{k}']=o.bar(k)
 parts['plexi']=o.plexi(); parts['tape']=o.tape()
 for i in range(o.NP): parts[f'panel{i}']=o.panel(i)
 for i,x in enumerate(o.BASE_X): parts[f'base{i}']=o.base().translate([x,0,0])
-parts['mpb']=o.mp_bracket(); parts['clamp']=o.clamp(); parts['comb']=o.comb(); parts['chfoam']=o.chamber_foam()
+parts['mpb']=o.mp_bracket(); parts['comb']=o.comb(); parts['chfoam']=o.chamber_foam()
 for xb in o.SPLITS:
   for y in (o.TOPB_YC,o.CHB_YC): parts[f'dowel{int(xb)}_{int(y)}']=o.dowel().translate([xb,y,o.BAR_Z[0]+2.5])
 for i,p in enumerate(o.button_pins()): parts[f'pin{i}']=p
@@ -34,6 +34,7 @@ for n,st,(w,h,t,comp),M,lab in Z.BOARDS:
 for n,m in o.frame_boards().items(): parts[n]=m
 for i,x in enumerate(o.BASE_X): parts[f'steel{i}']=o.steel().translate([x,0,0])
 for n,m in Z.plugs(): parts['W_'+n]=m
+for i,m in enumerate(o.air_hardware()): parts[f'S_{i}']=m
 names=list(parts)
 def iv(a,b): return (a^b).volume()
 print('--- static vs shell / cover')
@@ -49,7 +50,7 @@ print('--- insertion paths (sweep toward +z to D+5) vs shell')
 def sweep(m):
   return m3d.Manifold.batch_hull([m,m.translate([0,0,o.D+5])]) if False else None
 for n in names:
-  if n.startswith(('panel','bar','B_SCD','B_BME','B_SHT','B_LD','mpb','clamp','comb')):
+  if n.startswith(('panel','bar','B_SCD','B_BME','B_SHT','B_LD','mpb','comb')):
     m=parts[n];bb=m.bounding_box()
     # extrude its xy-silhouette along z: approximate by union of translated copies
     tr=[m.translate([0,0,dz]) for dz in np.arange(0,o.D-bb[2]+4,1.0)]

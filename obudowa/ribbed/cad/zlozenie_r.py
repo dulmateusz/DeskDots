@@ -1,5 +1,5 @@
 """Złożenie DeskDots Ryflowany (DD_NP = 2 albo 3) do STEP: części z dokładnych brył (walce, łuki), panele, płytki Adafruit, przewody.
-Wynik: ../step/DeskDots_Ryflowany_v1.1_<NP>p_zlozenie.step oraz osobny STEP każdej części do druku w ../step/<NP>_panele/"""
+Wynik: ../step/DeskDots_Ryflowany_v1.2_<NP>p_zlozenie.step oraz osobny STEP każdej części do druku w ../step/<NP>_panele/"""
 import math, os, numpy as np, csg as m3d
 import ryflowany as o
 DL = os.environ.get('DD_STEP_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adafruit_step')) + '/'   # modele STEP płytek Adafruit (Adafruit_CAD_Parts na GitHubie)
@@ -13,7 +13,7 @@ def M_tr(x, y, z): M = np.eye(4); M[:3, 3] = [x, y, z]; return M
 
 BOARDS = []   # (nazwa, plik STEP albo None, (w, h, t, comp), macierz, etykieta)
 def front_board(name, step, k, c):
-    w, h = o.SIZES[k]; BOARDS.append((name, step, (w, h, 1.6, 2.0), M_tr(c[0] + w / 2, c[1] - h / 2, WALL + 6.9) @ M_rot('y', 180), k))
+    w, h = o.SIZES[k]; BOARDS.append((name, step, (w, h, 1.6, 2.0), M_tr(c[0] + w / 2, c[1] - h / 2, WALL + (6.9 if k == 'ld' else o.FRONT_H + 1.6)) @ M_rot('y', 180), k))
 front_board('LD2410C_radar', None, 'ld', o.LD_C)
 front_board('APDS9960_gesty', '3595_APDS9960_Sensor.step', 'apds', o.APDS_C)
 front_board('TSL2591_swiatlo', None, 'tsl', o.TSL_C)
@@ -23,9 +23,9 @@ for k, x0, z0 in o.FLAT:
     w, d = o.SIZES[k]; M = M_tr(x0, WALL + o.FLAT_H0, z0 + d) @ M_rot('x', -90)
     if k == 'ina': M = M_tr(x0 + w, WALL + o.FLAT_H0, z0) @ np.array([[-1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])      # zaciski do tyłu
     BOARDS.append((FN[k][0], FN[k][1], (w, d, 1.6, 0), M, k))
-for k, x in o.VERT:   # pionowo: lokalne x -> -z, y -> y, z -> +x (elementy do przegrody)
-    M = np.eye(4); M[:3, :3] = [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]; M[:3, 3] = [x - 0.8, WALL, o.VERT_Z0 + o.VERT_L]
-    w, h = o.SIZES[k]; BOARDS.append((FN[k][0], FN[k][1], (w, h, 1.6, 0), M, k))
+for k, (x, y0) in o.AIRB.items():   # poziomo, czujnikiem w dół: lokalne x -> z, y -> -x, z -> -y
+    w, h = o.SIZES[k]; M = np.array([[0, -1, 0, x + h / 2], [0, 0, -1, y0 + o.PCB], [1, 0, 0, o.AIR_Z0], [0, 0, 0, 1.0]])
+    BOARDS.append((FN[k][0], FN[k][1], (w, h, 1.6, 0), M, k))
 BOARDS.append(('Matrix_Portal_S3', '5778_Matrix_Portal_S3.step', (64.6, 44.5, 1.6, 10.0), M_tr(o.W - o.MP_D, o.MP_Y0 + o.MP_H, o.MP_Z) @ M_rot('z', 180), 'mp'))
 
 def bpt(name, lx, ly, lz):
@@ -53,11 +53,13 @@ CABLES = [
     ('kabel_QT_gesty', BLUE, [bpt('APDS9960_gesty', 12.7, 17.0, -1.0), (o.APDS_C[0], 30, 14), (HUB(10)[0], 20, 34), HUB(10)]),
     ('kabel_QT_INA228', BLUE, [INA(26.5, 8.9, 3.2), (INA(29.5, 0, 0)[0], 20, 20), (INA(29.5, 0, 0)[0], 24, 34), (HUB(-10)[0], 24, 36), HUB(-10)]),
     ('kabel_QT_do_Matrix_Portal', BLUE, [HUB(0), (HUB(0)[0], 24, QZ), (SH[0], 30, QZ), (SH[0], SH[1] + 6, QZ), (SH[0], o.MP_Y0 - 4, QZ), MPp(49.0, 3.0, 3.0)]),
-    ('kabel_QT_prawa_strona', BLUE, [bpt('SCD41_CO2', 2.0, 11.0, 3.0), (o.AX1 - 5, 20, 38), (o.AX1 + 5, 20, 38), (o.AX1 + 20, 7.2, 31), (HUB(-5)[0] - 15, 7.2, 31), (HUB(-5)[0], 14, 30), HUB(-5)]),
+    ('kabel_QT_prawa_strona', BLUE, [bpt('BME688_powietrze', 25.5, 8.9, 3.1), bpt('BME688_powietrze', 31.0, 8.9, 3.1), (o.AX1 - 4, o.CAB_Y, o.D - 7.0), (o.AX1 + 4, o.CAB_Y, o.D - 7.0), (o.AX1 + 20, 7.2, 31), (HUB(-5)[0] - 15, 7.2, 31), (HUB(-5)[0], 14, 30), HUB(-5)]),
     ('kabel_QT_TSL', BLUE, [bpt('TSL2591_swiatlo', 9.5, 15.5, -1.0), (o.TSL_C[0], 30, 20), (o.TSL_C[0] + 5, 7.2, 31)]),
-    ('kabel_QT_BME_SCD', BLUE, [bpt('BME688_powietrze', 2.0, 9.0, 3.0), bpt('SCD41_CO2', 23.0, 11.0, 3.0)]),
-    ('kabel_QT_SHT_BME', BLUE, [bpt('SHT40_temp_wilg', 2.0, 9.0, 3.0), bpt('BME688_powietrze', 23.0, 9.0, 3.0)]),
-    ('przewody_radaru', (0.85, 0.15, 0.15), [bpt('LD2410C_radar', 11.0, 15.0, -9.0), (o.LD_C[0], 32, 30), (SH[0] - 2, 30, 36), (SH[0] - 2, SH[1] + 6, 36), MPp(30, -6, 3), MPp(30, 2, 3)]),
+    ('kabel_QT_BME_SCD', BLUE, [bpt('BME688_powietrze', 0.0, 8.9, 3.1), bpt('BME688_powietrze', -6.0, 8.9, 3.1), bpt('SCD41_CO2', -6.0, 11.4, 3.1), bpt('SCD41_CO2', 0.0, 11.4, 3.1)]),
+    ('kabel_QT_SHT_SCD', BLUE, [bpt('SHT40_temp_wilg', 25.5, 8.9, 3.1), bpt('SHT40_temp_wilg', 31.0, 8.9, 3.1), (o.BAF_X[0] - 3, o.CAB_Y, o.D - 7.0), (o.BAF_X[1] + 3, o.CAB_Y, o.D - 7.0), bpt('SCD41_CO2', 31.0, 11.4, 3.1), bpt('SCD41_CO2', 25.5, 11.4, 3.1)]),
+    ('przewody_radaru_sygnal', (0.95, 0.65, 0.10), [bpt('LD2410C_radar', 11.0, 15.0, -9.0), (o.LD_C[0], 32, 30), (SH[0] - 2, 30, 36), (SH[0] - 2, SH[1] + 6, 36), MPp(30, -6, 14), MPp(24, -3, 18.2), MPp(24, 1.9, 18.2)]),
+    ('przewod_radaru_GND', (0.55, 0.35, 0.25), [bpt('LD2410C_radar', 8.5, 15.0, -9.0), (o.LD_C[0] - 4, 32, 30), (SH[0] - 6, 30, 38), (SH[0] - 6, SH[1] + 6, 38), MPp(66, -6, 7), MPp(66, 4.3, 7), MPp(58.5, 4.3, 7)]),
+    ('przewod_radaru_5V', (0.85, 0.15, 0.15), [bpt('LD2410C_radar', 13.5, 15.0, -9.0), (o.LD_C[0] - 4, 33, 32), (SH[0] - 6, 31, 40), (SH[0] - 6, SH[1] + 6, 40), MPp(69, -6, 7), MPp(69, 40, 7), MPp(58.5, 40, 7)]),
     ('zasilanie_5V_wejscie', RED, [(o.PWR_X, 4.5, o.D + 8), (o.PWR_X, 4.5, o.D - 6), INA(9.2, 21.0, 4.0)]),
     ('zasilanie_5V_do_paneli', RED, [INA(16.2, 21.0, 4.0), (SH[0] + 2, 24, 36), (SH[0] + 2, SH[1] + 6, 36), (SH[0] + 2, CHIN + 60, o.PB + 26), (o.XB[-2] + 67, CHIN + 72, o.PB + 9)]),
     ('masa_GND', BLK, [(o.PWR_X + 2, 4.5, o.D + 8), (o.PWR_X + 2, 4.5, o.D - 6), (SH[0] - 1, 26, 38), (SH[0] - 1, SH[1] + 6, 38), (SH[0] - 1, CHIN + 60, o.PB + 26), (o.XB[-2] + 67, CHIN + 78, o.PB + 9)]),
@@ -77,6 +79,7 @@ def housing_parts():
     for k, x in enumerate(o.BASE_X): P.append((f'podstawa_160_{k+1}', BLACK, o.base().translate([x, 0, 0]), 'foot'))
     P.append(('plexi_front', (0.05, 0.05, 0.055), o.plexi(), 'plexi')); P.append(('tasma_VHB', (0.02, 0.02, 0.02), o.tape(), 'foam'))
     for i in range(o.NP): P.append((f'panel_LED_64x64_{i+1}', (0.16, 0.16, 0.17), o.panel(i), 'panel'))
+    for i, m in enumerate(o.air_hardware()): P.append((f'sruba_M2_5_czujnika_{i+1}', (0.75, 0.75, 0.78), m, 'screw'))
     P.append(('pianka_komory_EPDM', (0.15, 0.15, 0.15), o.chamber_foam(), 'foam'))
     for xb in o.SPLITS:
         for y in (o.TOPB_YC, o.CHB_YC): P.append((f'kolek_{int(xb)}_{int(y)}', (0.3, 0.3, 0.3), o.dowel().translate([xb, y, o.BAR_Z[0] + 2.5]), 'dowel'))
@@ -148,7 +151,7 @@ if __name__ == '__main__':
     done = {}
     for n, m, q, pr in o.parts_list():
         done[n] = exact(n, m); write(n, [(n, done[n], (0.93, 0.93, 0.91) if pr else (0.05, 0.05, 0.055))], os.path.join(OUT, f'{n}_x{q}.step'), asm=False)
-    items = [(n, done[n] if n in done else exact(n, m, 0.03) if lab != 'cable' else __import__('brep').to_brep(m), c) for n, c, m, lab in housing_parts()]
+    items = [(n, done[n] if n in done else exact(n, m, 0.1 if n.startswith('sruba') else 0.03) if lab != 'cable' else __import__('brep').to_brep(m), c) for n, c, m, lab in housing_parts()]
     for n, st, (w, h, t, comp), M, lab in BOARDS:
         sh = SL.load(DL + st) if st else m3d.occ(box_board(w, h, t, comp, lab))
         tr = gp_Trsf(); tr.SetValues(*[float(v) for v in M[:3, :].flatten()])

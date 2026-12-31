@@ -2,10 +2,10 @@
 
 Trzy warianty tej samej konstrukcji. Każdy jest w wersji na 2 albo 3 panele i ma w środku te same mocowania płytek, czujników i paneli.
 
-| [Standard](standard/) v3.6 | [Ribbed](ribbed/) – ryflowana v1.1 | [Wooden](wooden/) – drewniana v1.1 |
+| [Standard](standard/) v3.7 | [Ribbed](ribbed/) – ryflowana v1.2 | [Wooden](wooden/) – drewniana v1.2 |
 |---|---|---|
 | [![Standard](standard/podglady/3p_1_przod.png)](standard/) | [![Ribbed](ribbed/podglady/3p_1_przod.png)](ribbed/) | [![Wooden](wooden/podglady/3p_1_przod.png)](wooden/) |
-| zaokrąglona, w całości drukowana, osobna szybka plexi na każdy panel, nóżki | ryflowane boki i góra, jedna przyciemniana plexi na cały front, niska podstawa | rama z litego drewna, w środku drukowany korpus, jedna przyciemniana plexi, podstawa wysunięta do przodu |
+| zaokrąglona, w całości drukowana, jedna plexi na równo z obudową, nóżki | ryflowane boki i góra, jedna przyciemniana plexi na cały front, niska podstawa | rama z litego drewna, w środku drukowany korpus, jedna przyciemniana plexi, podstawa wysunięta do przodu |
 
 ## Co jest w każdym folderze
 
@@ -15,7 +15,7 @@ Trzy warianty tej samej konstrukcji. Każdy jest w wersji na 2 albo 3 panele i m
 | `step/3_panele`, `step/2_panele` | części w STEP, liczba sztuk w nazwie |
 | `step/*_zlozenie.step.gz` | całe złożenie, spakowane |
 | `stl` | części do druku w STL |
-| `plexi` | rysunki DXF do cięcia laserem |
+| `plexi` | rysunki DXF do cięcia laserem (`standard`: także PDF z wymiarami) |
 | `podglady` | rendery |
 | `cad` | skrypty Python, z których powstaje model |
 

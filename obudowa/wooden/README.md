@@ -1,6 +1,6 @@
-# DeskDots Drewniany v1.1
+# DeskDots Drewniany v1.2
 
-Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemniana płyta plexi na cały front. Wnętrze i mocowania pochodzą z obudowy v3.5. To osobny model; v3.5 i Ryflowany zostają bez zmian.
+Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemniana płyta plexi na cały front. Wnętrze i mocowania są takie same jak w obudowie [`standard`](../standard) v3.7.
 
 ![Widok z przodu](podglady/3p_1_przod.png)
 
@@ -8,7 +8,7 @@ Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemn
 |---|---|
 | `drewno/3_panele`, `drewno/2_panele` | rysunek dla stolarza (PDF), deski z otworami (DXF) i modele desek (STEP) |
 | `step/3_panele`, `step/2_panele` | części do druku w STEP, liczba sztuk w nazwie (`_x2` = dwie sztuki) |
-| `step/DeskDots_Drewniany_v1.1_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie (spakowane, rozpakuj przed otwarciem) |
+| `step/DeskDots_Drewniany_v1.2_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie (spakowane, rozpakuj przed otwarciem) |
 | `stl` | części do druku w STL |
 | `plexi` | rysunki DXF do cięcia laserem |
 | `podglady`, `cad` | rendery, skrypty modelu |
@@ -29,7 +29,8 @@ Cztery deski 12 × 55 mm sklejone na ucios 45° w jedną ramę: 2 × 529,2 mm (a
 | `slupek_skrajny_lewy`, `slupek_skrajny_prawy` | 1 + 1 | 1 + 1 | płasko, zaczepami do góry |
 | `slupek_laczenie` | 2 | 1 | płasko, zaczepami do góry |
 | `podstawa_160` | 2 | 1 | spodem w dół |
-| `wspornik_matrix_portal`, `grzebien_popychaczy`, `listewka_blokujaca_czujniki` | po 1 | po 1 | płasko |
+| `wspornik_matrix_portal`, `grzebien_popychaczy` | po 1 | po 1 | płasko |
+| `pianka_komory_wzor_EPDM` | – | – | **nie drukować**: wzór do wycięcia pianki EPDM 2 mm |
 | `popychacz_RESET`, `popychacz_UP`, `popychacz_DOWN` | po 1 | po 1 | na leżąco, z podporą |
 | `kolek_3mm` (albo stalowy Ø 3 × 10) | 4 | 2 | na leżąco |
 | `przymiar_do_klejenia_plexi` | 2 | 2 | płytą w dół; tylko do montażu |
@@ -49,9 +50,11 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 | Wkręt do drewna 3 × 12, łeb płaski od spodu | 3 | 2 | górna deska, od środka |
 | M3 × 12 | 12 | 8 | panele do słupków |
 | M3 × 8 | 26 | 18 | słupki, pokrywy, wspornik, grzebień |
-| M3 × 6, łeb stożkowy | 3 | 3 | listewka czujników (2, od spodu korpusu) i górny zaczep wspornika (1, we wnęce słupka) |
+| M3 × 6, łeb stożkowy | 1 | 1 | górny zaczep wspornika, we wnęce słupka |
+| M2,5 × 16 + nakrętka nylonowa | 4 | 4 | SCD40 i BME688, od spodu |
+| M2,5 × 12 + nakrętka nylonowa | 2 | 2 | SHT45, od spodu |
 | Wkładka M3 (otwór Ø 4) | 37 | 25 | jak wyżej |
-| M2.5 × 6 z wkładką | 18 | 18 | płytki |
+| M2,5 × 6, wprost w plastik (otwór 2,1 mm, bez wkładki) | 18 | 18 | płytki |
 | Taśma VHB 0,5 × 8 mm | ok. 2 m | ok. 1,5 m | plexi do czoła korpusu |
 | Płaskownik stalowy 30 × 5 × 130 mm | 2 | 1 | obciążenie w podstawie (opcja) |
 | Podkładki gumowe Ø 12,7 × 1,6 mm | 8 | 4 | pod podstawę |
@@ -60,7 +63,7 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 
 1. Wtop wkładki; te na wkręty M3 × 25 wchodzą od spodu korpusu. Połącz moduły kołkami.
 2. Włóż panele, przykręć do nich słupki, a słupki do modułów.
-3. Zamontuj czujniki i listewkę (wkręty stożkowe, łby równo z dnem), INA228, hub i przewody. Matrix Portal, grzebień i popychacze na razie tylko podłącz na próbę. Uruchom całość i sprawdź każdy panel.
+3. Zamontuj czujniki komory (opis niżej, śruby od spodu, zanim korpus wejdzie w ramę), pozostałe płytki, INA228, hub i przewody. Matrix Portal, grzebień i popychacze na razie tylko podłącz na próbę. Uruchom całość i sprawdź każdy panel.
 4. Odłącz i wyjmij Matrix Portal ze wspornikiem, grzebień i popychacze.
 5. Odtłuść czoło i plexi, naklej taśmę VHB, załóż przymiary na górne rogi i dociśnij plexi. Zdejmij przymiary.
 6. Połóż ramę frontem w dół na miękkim podłożu i wsuń korpus od tyłu, aż jego tył będzie 3 mm poniżej krawędzi ramy (tyle ma pokrywa).
@@ -70,6 +73,18 @@ Płyta 3 mm, przyciemniana, 504 × 210 mm albo 344 × 210 mm, rogi R 2. `CIECIE`
 10. Załóż pokrywy.
 
 **Bez podstawy** (jak na wizualizacji): dolna deska ma pogłębienia na łby, więc wystarczą wkręty M3 × 16 i cztery podkładki gumowe naklejone na drewno. Obudowa jest wtedy łatwiejsza do przewrócenia, więc tak montuj ją tylko na ścianie albo w półce.
+
+## Komora powietrza
+
+SHT45 ma osobną celę przy boku. Obok, w drugiej celi, leżą SCD40 i BME688. Wszystkie trzy są skierowane czujnikami w dół, nad dnem z kropkami.
+
+1. Połącz SHT45, SCD40 i BME688 krótkimi kablami QT.
+2. Wsuń płytki od tyłu pod przednie zaczepy i przykręć każdą od spodu 2 śrubami M2,5.
+3. Ułóż kable w wycięciach ścianek i naklej piankę EPDM 2 mm na krawędzie ścianek, które dotykają pokrywy.
+
+**Śruba pod grzebieniem.** Dolną śrubę skrajnego panelu, która jest za grzebieniem popychaczy, dokręć przed założeniem grzebienia. Później nie ma do niej dojścia.
+
+Słupki wydrukuj z czarnego filamentu. Jasne widać przez kropki w pokrywach.
 
 ## Podłączenie i ułożenie przewodów
 
@@ -95,5 +110,6 @@ Nie sprawdzono na wydruku ani na gotowej ramie: to nadal model bez wydruku prób
 
 ## Wersje
 
+- **v1.2** (31.12.2026): komora powietrza i tył „Kropki” takie jak w Standardzie. W dolnej desce jest 6 szczelin 7 mm wzdłuż słojów zamiast 4 w poprzek. **Rysunek ramy się zmienił: nie używaj tego z v1.1.** Czujniki światła i gestów są o 2 mm bliżej okienek, dolny zaczep wspornika jest grubszy (3,5 mm). Listewki czujników już nie ma.
 - **v1.1** (30.12.2026): wymiary z pomiarów części. Otwory paneli 95 × 140 mm i grubość 15 mm, Matrix Portal i przyciski 45 mm niżej, miejsce na wtyczki taśm i kątową wtyczkę USB-C, INA228 zamiast INA260, TSL2591 na 4 otworach, niższa listewka czujników.
 - **v1.0** (22.12.2026): pierwsza wersja.

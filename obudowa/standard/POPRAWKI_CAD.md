@@ -132,3 +132,27 @@ Uwaga do 58 i 61: przy druku czołem w dół okrągły otwór ma płaski strop �
 72. Kątowa wtyczka USB-C (pkt 64): wnęka w lewym słupku i przepust w półce otwarty od tyłu.
 73. Gniazda na podkładki nóżek 0,8 mm zamiast 1,6, żeby guma wystawała.
 - Kontrola 2p i 3p we wszystkich trzech modelach: bez kolizji, także z wtyczkami; jedyny styk to celowe żeberka radaru. Do potwierdzenia: wymiary wtyczki USB-C, bezpiecznik, wydruk próbny.
+
+## Status 30.12 – Standard v3.7
+74. Plexi na równo z obudową: jedna płyta 489 × 169 × 3 mm (2 panele: 329 × 169) wklejana od przodu taśmą VHB w gniazdo 490 × 170 × 3,5 mm, zamiast trzech płytek 2,6 mm za czołem. Głębokość 54 mm (v3.6: 56). Kontrola 2p i 3p bez kolizji.
+
+## Status 30.12 – nowa komora powietrza (Standard v3.6 i v3.7)
+75. SHT45 w osobnej celi przy boku, SCD40 i BME688 obok siebie w drugiej celi; płytki poziomo, czujnikami w dół (SHT45 5 mm, pozostałe 9 mm nad dnem). Rowki i listewka usunięte.
+76. Mocowanie: z przodu zaczepy, z tyłu 2 śruby M2,5 od spodu z nakrętkami.
+77. Pod półką dwa przelotowe kanały otwarte z boku i z tyłu, zamiast zamkniętej szczeliny (wariant P4 z symulacji).
+78. Przegrody z wąskim wycięciem na kabel QT od tyłu, uszczelnione pianką; bez otworu Ø10.
+79. Pokrywa: szczeliny w dolnych rogach takie same z lewej i z prawej, rząd szczelin nad półką na każdym panelu; naklejka 4,9 mm wyżej.
+80. Logo: wgłębienie 0,6 mm, 38 mm od krawędzi.
+- Kontrola 2p i 3p: bez kolizji (tylko celowe żeberka radaru).
+
+## Status 30.12, 18:30 – nowy tył „Kropki” (zastępuje pkt 79)
+81. Jedna siatka kropek (5,33 × 5,23 mm) przez wszystkie pokrywy, Ø 3,9 mm przy krawędziach do Ø 1,6 mm ku środkowi. Łączenia pokryw, ścianki komory i płyty kanałów wypadają między kropkami. Środek gładki: naklejka i dziurki na wkręt. Ten sam rząd kropek w boku przy komorze.
+82. Komora: daszek 20,7–21,9 mm, druga płyta 31,2–32,4 mm, ścianki przesunięte o 0,9–1,8 mm (układ R3 z symulacji).
+83. Zalecenie: słupki drukować z czarnego filamentu, bo jasne prześwitują przez kropki.
+
+## Status 31.12 – sprawdzenie mocowań i ten sam układ w Ryflowanym i Drewnianym (v1.2)
+84. Czujniki światła i gestów 2 mm bliżej okienek (słupki 3,3 zamiast 5,3 mm), we wszystkich modelach.
+85. Dolny zaczep wspornika Matrix Portala ma 3,5 zamiast 2 mm, a gniazda na wkładki w słupku 7 zamiast 6 mm. Wkręt M3 × 8 wchodzi w wkładkę 4,5 mm i nie opiera się o dno.
+86. Wspornik, grzebień i słupki: wszystkie otwory współosiowe, 12 z 12 (8 z 8) śrub paneli trafia w słupki, otwory wspornika zgadzają się z modelem Matrix Portala. Dolną śrubę panelu za grzebieniem trzeba dokręcić przed założeniem grzebienia.
+87. Komora i tył „Kropki” przeniesione do Ryflowanego i Drewnianego. Drewniany: 6 szczelin 7 mm wzdłuż słojów w dolnej desce.
+88. Symulacje wariantów komory: obecny układ +2,7 / 5,1 / 5,2 °C (SHT45 / SCD40 / BME688), cele do górnej półki +4,7 / 6,9 / 6,7. Puste kanały pod półką zostają, bo bez nich czujniki byłyby cieplejsze o ok. 2 °C.

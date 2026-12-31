@@ -1,4 +1,5 @@
-"""DeskDots – obudowa v3.6 (modułowa: 2 albo 3 panele).
+"""DeskDots – obudowa v3.7 (modułowa: 2 albo 3 panele).
+v3.6 → v3.7 (pkt 74): jedna plexi na wszystkie panele, wklejana od przodu, na równo z obudową.
 v3.5 → v3.6 (pkt 65–73): wymiary z pomiarów prawdziwych paneli, taśm i płytek.
 v3.4 → v3.5 (pkt 62): wspornik MP – zgrubienia i pas przy zaczepach z pełnego materiału, kropki tylko w cienkiej płycie.
 v3.3 → v3.4 (pkt 58–61): przepusty i pogłębienia okrągłe, kropki na całym wsporniku MP, pełne otwory pod MP, mostki na opaski poza płytkami.
@@ -23,13 +24,16 @@ NP = int(os.environ.get('DD_NP', '3'))
 SIDE, TOP, CHIN = 12.0, 12.0, 38.0
 W = 2 * SIDE + NP * PW
 H = CHIN + PW + TOP
-D = 56.0                          # pkt 71: miejsce na wtyczkę taśmy nad Matrix Portalem
+D = 54.0                          # pkt 71: miejsce na wtyczkę taśmy nad Matrix Portalem
 R = 8.0
 WALL = 2.6
 LIP = 2.4
 PLX = 3.0
-FOAM = 1.0                        # pianka EPDM 1,5 mm ściśnięta do ~1 mm między plexi a ramą panelu
-PZ0 = WALL + PLX + FOAM           # czoło paneli (6,6)
+TAPE = 0.5                        # taśma VHB między plexi a rantem
+PM, PG = 5.0, 0.5                 # gniazdo plexi: o ile szersze od pola paneli, luz plexi na stronę
+PZ1 = PLX + TAPE                  # głębokość gniazda (3,5) – plexi na równo z czołem
+RIM = 6.0                         # tył rantu, do którego klei się plexi
+PZ0 = PZ1 + 0.5                   # czoło paneli (4,0): 1 mm za plexi
 PT = 15.0                         # grubość panelu: zmierzone 14,5–15 (pkt 65)
 PB = PZ0 + PT
 BACK = 3.0
@@ -59,6 +63,7 @@ def rbox(x0, y0, z0, x1, y1, z1, r, n=24):
         for y in (y0 + r, y1 - r):
             for z in (z0 + r, z1 - r): P.append(s.translate([x, y, z]))
     return m3d.Manifold.batch_hull(P)
+def rprism(x0, y0, x1, y1, r, z0, z1, n=48): return m3d.Manifold.batch_hull([cyl('z', (x, y), z0, z1, r, n) for x in (x0 + r, x1 - r) for y in (y0 + r, y1 - r)])
 def U(lst):
     lst = [m for m in lst if m is not None]
     return m3d.Manifold.batch_boolean(lst, m3d.OpType.Add) if lst else None
@@ -92,23 +97,34 @@ LD_C = (XL(70.0), CHIN / 2)                   # radar – lewa listwa (z przodu)
 APDS_C = (XL(125.0), CHIN / 2)                # gesty – lewa
 TSL_C = (125.0, CHIN / 2)                     # światło – prawa, symetrycznie do APDS (pkt 25)
 WIN_R = 3.5                                   # okienka Ø7, zaokrąglenie 1 mm
-AIR_X = (WALL, 92.0)                          # komora powietrza – prawy koniec listwy (z przodu)
-AX1 = AIR_X[1]                                # przegroda: x 90,2–92
+AIR_X = (WALL, 92.9)                          # komora powietrza – prawy koniec listwy (z przodu)
+AX1 = AIR_X[1]                                # przegroda: x 91,1–92,9, pod żebrem między kropkami pokrywy
 FOOT_X = (100.0, W - 100.0)
 SIZES = {'apds': (25.4, 17.78), 'tsl': (25.4, 17.78), 'ld': (22.0, 16.0), 'bme': (25.4, 17.78), 'sht': (25.4, 17.78), 'scd': (25.4, 22.86), 'hub': (25.4, 17.78), 'ina': (25.4, 20.32)}
 H4 = [(2.54, 2.54), (2.54, 15.24), (22.86, 2.54), (22.86, 15.24)]
 HOLES = {'apds': H4, 'hub': H4, 'tsl': H4, 'ina': [(2.54, 17.78), (22.86, 17.78)]}
 INA_REST = [(7.5, 5.5), (17.9, 5.5)]           # INA228 (pkt 63), zaciski do tyłu
+FRONT_H = 3.3                                 # czujnik światła i gestów jak najbliżej okienka (gniazda QT mają 2,9 mm)
 FLAT_H0 = 4.0
 FLAT = [('hub', XL(128.0 + 25.4), 14.0), ('ina', XL(24.0 + 25.4), 5.0)]
-# czujniki powietrza pionowo; elementy w stronę +x (do przegrody); płytka z 8,0–33,4
-VERT = [('scd', AX1 - 18.0), ('bme', AX1 - 38.0), ('sht', AX1 - 60.0)]
-VERT_Z0, VERT_L = 8.0, 25.4
-CLAMP_Z = (VERT_Z0 + VERT_L + 0.4, VERT_Z0 + VERT_L + 6.4)   # listewka blokująca na dnie za płytkami (pkt 39)
-CLAMP_H = 5.0                                 # niżej niż gniazda QT (pkt 68)
-SHELF2 = (32.6, 33.8)                         # dolna płyta podwójnej półki nad komorą (pkt 40): szczelina powietrza 33,8–36,8
-KEY_X = (XB[0] + 18.0, XB[-1] - 18.0)         # dziurki na wkręt w górnych rogach pokrywy (pkt 38)
-KEY_Y = H - 26.0
+# komora powietrza (pkt 75–80): płytki poziomo obok siebie, czujnikami w dół, długim bokiem w głąb; SHT45 w osobnej celi przy boku
+AIRB = {'sht': (18.0, 8.0), 'scd': (48.7, 12.0), 'bme': (73.3, 12.0)}      # środek x, wysokość spodu płytki
+AIR_Z0, PCB = 12.0, 1.6
+BAF_X = (32.5, 34.1)                          # ścianka między celą SHT45 a SCD40 + BME688, pod żebrem między kropkami
+ROOF_Y = (20.7, 21.9)                         # daszek komory; nad nim dwa kanały otwarte z boku i z tyłu, chłodzą półkę od spodu
+CAB_Y, CAB_Z0, CAB_W = 18.5, 43.0, 3.2        # przepusty kabla QT w ściankach, otwarte od tyłu
+SCR_R, SCR_HR, SCR_HD = 1.4, 2.7, 1.6         # śruby M2,5 od spodu: otwór, gniazdo na łeb
+def air_holes(k):
+    """narożniki płytki k: [(x, z, czy śruba)] – z przodu zaczepy (płytkę wsuwa się od tyłu), z tyłu 2 śruby od spodu z nakrętkami"""
+    x, _ = AIRB[k]; w = SIZES[k][1]; b = w - 2.54
+    return [(x + w / 2 - ly, AIR_Z0 + lx, sc) for lx, ly, sc in ((22.86, 2.54, 1), (22.86, b, 1), (2.54, 2.54, 0), (2.54, b, 0))]
+MID_Y = (31.17, 32.37)                          # druga płyta: dzieli przelot na dwa kanały
+# tył „Kropki” (pkt 81): jedna siatka przez wszystkie panele, łączenia pokryw i płyty komory wypadają między kropkami
+GX, GY = PW / 30, 2 * (H / 2 - (SHELF[0] + SHELF[1]) / 2) / 26                 # podziałka w poziomie 5,33 i w pionie 5,23
+BACK_ROWS = [((k + 0.5) * GY, 1.95 - 1.15 * ((17 - k) / 11.0) ** 1.1) for k in range(6, 18)]      # odległość od środka wysokości, promień
+BACK_X = [XB[i] + (k + 0.5) * GX for i in range(NP) for k in range(30)]
+KEY_X = (XB[0] + 18.67, XB[-1] - 18.67)       # dziurki na wkręt w gładkim środku pokrywy (pkt 38, 81)
+KEY_Y = 118.0
 MPB_A, MPB_B = 49.5, 4.5                      # zaczepy wspornika MP (od dołu płytki, układ „przy x = 0”): A na słupku, B we wnęce słupka pod wtyczką USB (pkt 70)
 NOTCH_Y, NOTCH_Z = (94.0, 136.0), PB + 5.5    # wnęka w lewym słupku na kątową wtyczkę USB-C (pkt 72)
 COMB_SCREWS = (23.5, 33.5)                    # wkręty grzebienia do słupka (między rzędami popychaczy, pkt 44)
@@ -126,11 +142,12 @@ PWR_X = XL(40.0)                              # wycięcie na przewód zasilania 
 COVER_TOP = [x for i in range(NP) for x in (XB[i] + 40.0, XB[i] + 120.0)]
 COVER_BOT = [x for x in COVER_TOP if x > AX1 + 6]
 CT_R, CT_YT, CT_YB = 3.8, H - WALL - 3.0, WALL + 3.0
-LOGO_C = (17.0, CHIN / 2)                     # 6 otworów Ø3,5 na wylot do komory – przy bocznej ścianie, przed SHT40 (pkt 27, 46)
+LOGO_C = (38.0, CHIN / 2)                     # sama ozdoba, tyle od krawędzi, ile wysokości ma listwa; na wysokości okienka światła (pkt 80)
 LOGO_DOTS = [(LOGO_C[0] + (i - 1) * 5.6, LOGO_C[1] + (0.5 - j) * 5.6, 1.75) for j in range(2) for i in range(3)]
 # mostki na opaski: liczone od końców (moduły skrajne identyczne w 2p i 3p), poza obrysem huba i INA260 (pkt 60)
 TIE_X = [AX1 + 30.0] + ([W / 2 + 14.0] if NP == 3 else []) + [XL(163.0), XL(76.0)]
-STICKER = (64.0, 32.0)                        # naklejka (szer. × wys.) – wgłębienie 0,4 mm na pokrywie nad panelem lewym (z przodu)
+STICKER = (64.0, 32.0)                        # naklejka (szer. × wys.) – wgłębienie 0,4 mm na środku pokrywy (2 panele: na lewej)
+STICKER_C = (W / 2 if NP % 2 else XB[-1] - PW / 2, H / 2)
 
 def front_xy(k, c, lx, ly): w, h = SIZES[k]; return (c[0] + w / 2 - lx, c[1] - h / 2 + ly)
 def flat_xz(x, z, d, lx, ly, k=None): return (x + SIZES[k][0] - lx, z + ly) if k == 'ina' else (x + lx, z + d - ly)     # INA228 zaciskami do tyłu
@@ -160,32 +177,26 @@ def bar_block_holes():
             for y in (TOPB_YC, CHB_YC): out.append(cyl('x', (y, BAR_Z[0] + 2.5), xb - 5.2, xb + 5.2, 1.6))
     return U(out)
 
-def vert_parts():
-    ridges, fins = [], []
-    for k, x in VERT:
-        bw, bh = SIZES[k]; ze = VERT_Z0 + VERT_L
-        g = 0.8 + FIT / 3
-        ridges += [box(x - g - 1.4, WALL - 0.1, VERT_Z0, x - g, WALL + 2.5, ze),
-                   box(x + g, WALL - 0.1, VERT_Z0, x + g + 1.4, WALL + 2.5, ze),
-                   box(x - 2.3, WALL - 0.1, VERT_Z0 - 1.6, x + 2.3, WALL + 2.5, VERT_Z0)]
-        f = U([box(x - 2.3, WALL + bh - 1.5, za, x + 1.5, SHELF2[0] + 0.1, zb) for za, zb in ((VERT_Z0 - 1.6, VERT_Z0 + 5.0), (ze - 6.0, ze))])
-        fins.append(f - box(x - 0.9, WALL + bh - 1.6, VERT_Z0, x + 0.9, WALL + bh + 0.4, D))
-    return ridges, fins
-def ridge_rects():
-    rr = [(x - 2.4, VERT_Z0 - 1.7, x + 2.4, VERT_Z0 + VERT_L + 0.1) for k, x in VERT]
-    xs = [x for k, x in VERT]; rr.append((min(xs) - 3.6, CLAMP_Z[0] - 0.1, max(xs) + 3.6, CLAMP_Z[1] + 0.1))
-    return rr
-def chamber_floor_dots():
-    """kropki w dnie komory – osobna, wyśrodkowana siatka w każdej sekcji między rowkami płytek (pkt 45);
-    rzędy (z) wspólne dla wszystkich sekcji, pełne kropki poza rowkami, listewką i nóżką"""
-    xs = sorted(x for k, x in VERT)
-    xa = [R + 0.6] + [x + 2.4 for x in xs]; xb_ = [x - 2.4 for x in xs] + [min(AX1 - 1.8, FOOT_X[0] - 11.0) - 1.5]
+def air_posts():
     out = []
-    for a, b in zip(xa, xb_):
-        out += dot_grid(a, b, R + 0.5, D - BACK - 3.2, 4.5, 1.5, avoid=ridge_rects())
-    return out
-def clamp_screws():
-    xs = [x for k, x in VERT]; return [(min(xs) - 3.5 + 4.0, (CLAMP_Z[0] + CLAMP_Z[1]) / 2), (max(xs) + 3.5 - 4.0, (CLAMP_Z[0] + CLAMP_Z[1]) / 2)]
+    for k, (x, y0) in AIRB.items():
+        for hx, hz, sc in air_holes(k):
+            if sc: out.append(cyl('y', (hx, hz), WALL - 0.1, y0, 2.4)); continue
+            t = y0 + PCB + FIT; out += [box(hx - 2.4, WALL - 0.1, AIR_Z0 - 1.6, hx + 2.4, y0, AIR_Z0 + 3.0), box(hx - 2.4, y0 - 0.1, AIR_Z0 - 1.6, hx + 2.4, t + 1.4, AIR_Z0 - 0.2), box(hx - 2.4, t, AIR_Z0 - 0.3, hx + 2.4, t + 1.4, AIR_Z0 + 2.2)]
+    relief = [box(x - SIZES[k][1] / 2 + 3.79, y0 - 1.4, AIR_Z0 - 0.2, x + SIZES[k][1] / 2 - 3.79, y0 + 0.01, AIR_Z0 + 27.0) for k, (x, y0) in AIRB.items()]     # miejsce na drobne elementy pod płytką
+    return U(out) - U(relief)
+def air_screws():
+    h = [(hx, hz) for k in AIRB for hx, hz, sc in air_holes(k) if sc]
+    return U([cyl('y', c, -1, 14.0, SCR_R) for c in h] + [cyl('y', c, -1, SCR_HD, SCR_HR) for c in h])
+AIR_CELLS = ((R + 0.6, BAF_X[0] - 0.6), (BAF_X[1] + 0.6, min(AX1 - 1.8, FOOT_X[0] - 11.0) - 0.6))
+def chamber_floor_dots():
+    """kropki w dnie – osobna siatka w każdej celi, poza słupkami płytek"""
+    av = [(hx - 2.1, hz - 2.1, hx + 2.1, hz + 2.1) for k in AIRB for hx, hz, sc in air_holes(k)]
+    return [d for a, b in AIR_CELLS for d in dot_grid(a, b, R + 0.5, D - BACK - 3.2, 4.5, 1.5, avoid=av)]
+def side_dots():
+    """kropki w boku przy komorze: te same rzędy co w pokrywie; przy zaokrągleniu dna bez kropek"""
+    zc = (R + D - BACK) / 2; return [(H / 2 - dy, zc + (i - 3) * GX, 1.95) for dy, r in BACK_ROWS for i in range(7) if R + 3 < H / 2 - dy < SHELF[0]]
+def back_dots(): return [(x, H / 2 + q * dy, r) for x in BACK_X for dy, r in BACK_ROWS for q in (-1, 1)]
 
 def win_cut(c, rr=1.0, n=6):   # okienko czujnika Ø7 z zaokrągleniem 1 mm od zewnątrz
     m = cyl('z', c, -1, WALL + 1, WIN_R, 48)
@@ -204,21 +215,20 @@ def cover_tube(x, yc, yw):
     g = m3d.Manifold.batch_hull([cyl('z', (x, yc), z0, z0 + 0.2, CT_R), box(x - CT_R, min(yc, yw), z0, x + CT_R, max(yc, yw), z0 + 0.2), wall])
     return t + (g ^ box(x - CT_R - 1, min(yw, yw - sg * 3.6), z0 - 9, x + CT_R + 1, max(yw, yw - sg * 3.6), z0 + 0.3))   # żebro tylko przy ścianie – nie wchodzi w płytki
 # pianka uszczelniająca komorę od tyłu (pkt 52): pas na przegrodzie i na tylnej krawędzi dolnej półki, 1,4 mm (EPDM 2 mm ściśnięta)
-CH_FOAM = [(AX1 - 1.8, WALL + 2.5, D - BACK - 1.4, AX1, SHELF2[0] + 0.1), (WALL + 2.5, SHELF2[0], D - BACK - 1.4, AX1, SHELF[0] + 0.8)]
+CH_FOAM = [(AX1 - 1.8, WALL + 2.5, D - BACK - 1.4, AX1, SHELF[0] + 0.1), (WALL + 2.5, SHELF[0], D - BACK - 1.4, AX1, SHELF[1] - 0.2),
+           (BAF_X[0], WALL + 2.5, D - BACK - 1.4, BAF_X[1], ROOF_Y[0] + 0.1), (WALL + 2.5, ROOF_Y[0], D - BACK - 1.4, AX1 - 1.7, ROOF_Y[1])]
 def chamber_foam(): return U([box(c[0], c[1], c[2], c[3], c[4], D - BACK - 0.05) for c in CH_FOAM])
 def shell():
     s = rbox(0, 0, 0, W, H, D + R, R)
     s = s - box(-1, -1, D - BACK, W + 1, H + 1, D + R + 1)          # skorupa kończy się na z 47, pokrywa 47–50 na całym obrysie
     s = s - rbox(WALL, WALL, WALL, W - WALL, H - WALL, D + R, max(R - WALL, 1.5))
-    s = s - box(X0 + 2, CHIN + 2, -1, W - X0 - 2, CHIN + PW - 2, WALL + 0.01)
+    s = s + box(WALL - 0.1, CHIN - PM - 1.2, WALL - 0.1, W - WALL + 0.1, H - WALL + 0.1, RIM)      # rant pod plexi
+    s = s - box(X0 - 0.3, CHIN - 0.3, -1, W - X0 + 0.3, CHIN + PW + 0.3, RIM + 0.01)      # pełne okno na panele
     sh = box(WALL, SHELF[0], LIP, W - WALL, SHELF[1], D - BACK - 0.4)
     for xb in SPLITS: sh = sh - box(xb - BAR_HW - 0.6, SHELF[0] - 1, TAB_Z[0] - 0.4, xb + BAR_HW + 0.6, SHELF[1] + 1, D)
-    # nad komorą: półka podwójna – górna 1,2 mm, szczelina 3 mm, dolna 1,2 mm, szczelina zamknięta z tyłu (pkt 40)
-    sh = sh - box(WALL + 1.2, SHELF[0] - 0.1, LIP + 1.2, AX1, SHELF[1] - 1.2, D - BACK - 2.6)
-    sh = sh + box(WALL, SHELF2[0], LIP, AX1, SHELF2[1], D - BACK - 0.4) + box(WALL, SHELF2[0], D - BACK - 2.6, AX1, SHELF[1], D - BACK - 0.4)
     sh = sh - box(XL(70.0), SHELF[0] - 1, 30.0, XL(50.0), SHELF[1] + 1, D)      # przepust otwarty od tyłu: przejdzie kątowa wtyczka USB-C (pkt 72)
     s = s + sh
-    s = s + (box(AX1 - 1.8, WALL, WALL, AX1, SHELF[0], D - BACK - 0.4) - cyl('x', (20.0, 38.0), AX1 - 3, AX1 + 1, 5.0))
+    s = s + (box(AX1 - 1.8, WALL, WALL, AX1, SHELF[0], D - BACK - 0.4))
     s = s - U([box(c[0] - 0.01, c[1], c[2], c[3] + 0.01, c[4], D) for c in CH_FOAM])      # miejsce na piankę komory
     s = s + bar_blocks()
     for x in COVER_TOP: s = s + cover_tube(x, CT_YT, H - WALL)
@@ -237,18 +247,19 @@ def shell():
         s = s + cyl('z', (e - sgn * 0.05, yb + lh / 2), bz0, bz1 + 6, 0.35, 12)
     # okienka (Ø7, zaokrąglone) i logo = 6 otworów na wylot
     s = s - win_cut(APDS_C) - win_cut(TSL_C)
-    s = s - dots_cut(LOGO_DOTS, 'z', -1, WALL + 1, 24)
-    # komora: kropki w dnie (pełne, omijają rowki i słupek) i w prawym boku (z przodu) poza promieniem R8 i blokiem
-    s = s - dots_cut(chamber_floor_dots(), 'y', -1, WALL + 1)
-    side = dot_grid(R + 1.0, D - BACK - 2.0, R + 1.0, SHELF2[0] - 1.0, 4.5, 1.5)          # u = z, v = y (pkt 41)
-    s = s - U([cyl('x', (v, u), -1, WALL + 1, r, 16) for u, v, r in side])
-    rl, fn = vert_parts(); s = s + U(rl + fn)
-    for xc, zc in clamp_screws():                       # wkręty M3 od spodu w listewkę (łeb w pogłębieniu)
-        s = s - cyl('y', (xc, zc), -1, WALL + 1, 1.7) - cyl('y', (xc, zc), -1, 1.0, 3.1)
+    s = s - dots_cut(LOGO_DOTS, 'z', -1, 0.6, 24)                       # ozdoba: wgłębienie 0,6 mm
+    # komora: daszek, ścianka, słupki płytek, kropki w dnie i szczeliny w boku
+    zc = D - BACK - 0.4
+    s = s + box(WALL - 0.1, ROOF_Y[0], WALL - 0.1, AX1 - 0.9, ROOF_Y[1], zc) + box(WALL - 0.1, MID_Y[0], WALL - 0.1, AX1 - 0.9, MID_Y[1], zc) + box(BAF_X[0], WALL - 0.1, WALL - 0.1, BAF_X[1], ROOF_Y[0] + 0.1, zc)
+    s = s + air_posts()
+    for a, b in ((BAF_X[0] - 1, BAF_X[1] + 1), (AX1 - 2.8, AX1 + 1)): s = s - box(a, CAB_Y - CAB_W / 2, CAB_Z0, b, CAB_Y + CAB_W / 2, D)
+    s = s - U([box(c[0] - 0.01, c[1], c[2], c[3] + 0.01, c[4], D) for c in CH_FOAM])
+    s = s - dots_cut(chamber_floor_dots(), 'y', -1, WALL + 1) - air_screws()
+    s = s - dots_cut(side_dots(), 'x', -1, WALL + 1)
     for k, c in (('apds', APDS_C), ('tsl', TSL_C)):
         for lx, ly in HOLES[k]:
             x, y = front_xy(k, c, lx, ly)
-            s = s + cyl('z', (x, y), WALL - 0.1, WALL + 5.3, 2.4) - cyl('z', (x, y), WALL + 0.6, WALL + 5.4, 1.05)
+            s = s + cyl('z', (x, y), WALL - 0.1, WALL + FRONT_H, 2.4) - cyl('z', (x, y), 1.2, WALL + FRONT_H + 0.1, 1.05)
     for k, x0, z0 in FLAT:
         w, d = SIZES[k]
         for lx, ly in HOLES[k]:
@@ -267,6 +278,7 @@ def shell():
     for by in MP_BTN_Y:
         p = mp_T((0.0, MP_Y0 + by, MP_Z + 2.2)); s = s - cyl('x', (p[1], p[2]), W - WALL - 1, W + 1, PIN_R + FIT * 0.7)
     s = s - button_marks()
+    s = s - rprism(X0 - PM, CHIN - PM, W - X0 + PM, CHIN + PW + PM, 3.0, -1.0, PZ1)          # gniazdo plexi od przodu
     return s
 
 def back_cover():
@@ -280,16 +292,13 @@ def back_cover():
     for xe in KEY_X:                                   # dziurka od klucza w pokrywie + kieszeń od środka (pkt 38)
         pocket = box(xe - 7.0, KEY_Y - 7.5, D - BACK - 5.0, xe + 7.0, KEY_Y + 14.5, D - BACK + 0.1) - box(xe - 5.6, KEY_Y - 6.1, D - BACK - 3.8, xe + 5.6, KEY_Y + 13.1, D - BACK + 0.2)
         c = c + pocket
-    for i in range(NP):
-        c = c - dots_cut(halftone(XB[i] + PW / 2, CHIN + PW * 0.61, 56.0), 'z', D - BACK - 3, D + 1, 14)
-    for u0, u1 in ((max(AX1 - 86.0, SIDE + 2), AX1 - 4.0), (W - AX1 + 4.0, min(W - AX1 + 86.0, W - SIDE - 2))):
-        c = c - dots_cut(dot_grid(u0, u1, WALL + 6, SHELF[0] - 6, 4.5, 1.5), 'z', D - BACK - 3, D + 1)
+    c = c - dots_cut(back_dots(), 'z', D - BACK - 3, D + 1, 14)
     for x in COVER_TOP: c = c - cyl('z', (x, CT_YT), D - BACK - 4, D + 1, 1.7)
     for x in COVER_BOT: c = c - cyl('z', (x, CT_YB), D - BACK - 4, D + 1, 1.7)
     for xe in KEY_X: c = c - cyl('z', (xe, KEY_Y), D - BACK - 0.5, D + 1, 4.6) - box(xe - 2.2, KEY_Y, D - BACK - 0.5, xe + 2.2, KEY_Y + 9.0, D + 1) - cyl('z', (xe, KEY_Y + 9.0), D - BACK - 0.5, D + 1, 2.2)
     c = c - (cyl('z', (PWR_X, 4.5), D - BACK - 4, D + 1, 4.0) + box(PWR_X - 4.0, -1, D - BACK - 4, PWR_X + 4.0, 4.5, D + 1))
-    sx, sy = STICKER; scx, scy = XB[-1] - PW / 2, CHIN + 4 + sy / 2
-    c = c - rbox(scx - sx / 2, scy - sy / 2, D - 0.4, scx + sx / 2, scy + sy / 2, D + 3, 2.0, 12)
+    (sx, sy), (scx, scy) = STICKER, STICKER_C
+    c = c - rprism(scx - sx / 2, scy - sy / 2, scx + sx / 2, scy + sy / 2, 2.0, D - 0.4, D + 1)
     return c
 
 def split(m):
@@ -297,8 +306,12 @@ def split(m):
     return [m ^ box(e[i], -1, -1, e[i + 1], H + 20, D + R + 1) for i in range(len(e) - 1)]
 MOD_NAMES = ('prawy', 'srodkowy', 'lewy') if NP == 3 else ('prawy', 'lewy')       # wg rosnącego x (z przodu: prawy ma małe x)
 
-def plexi(i): return box(XB[i] + FIT / 2, CHIN + FIT, WALL + 0.05, XB[i + 1] - FIT / 2, CHIN + PW - FIT, WALL + PLX)
-def foam(i):  return box(XB[i] + 0.6, CHIN + 0.6, WALL + PLX, XB[i + 1] - 0.6, CHIN + PW - 0.6, PZ0) - box(XB[i] + 4.6, CHIN + 4.6, WALL, XB[i + 1] - 4.6, CHIN + PW - 4.6, PZ0 + 1)
+def plexi():
+    """jedna płyta 3 mm wklejana od przodu, na równo z czołem"""
+    return rprism(X0 - PM + PG, CHIN - PM + PG, W - X0 + PM - PG, CHIN + PW + PM - PG, 2.5, 0.0, PLX)
+def tape():   # VHB 0,5 × 4 mm na rancie dookoła
+    a, b = PM - PG - 0.2, 0.5
+    return box(X0 - a, CHIN - a, PLX, W - X0 + a, CHIN + PW + a, PZ1) - box(X0 - b, CHIN - b, PLX - 1, W - X0 + b, CHIN + PW + b, PZ1 + 1)
 def panel(i): return box(XB[i] + 0.2, CHIN + 0.2, PZ0, XB[i + 1] - 0.2, CHIN + PW - 0.2, PB)
 
 def bar(k):
@@ -325,7 +338,7 @@ def bar(k):
         for c in MP_BTN_Y:                       # rowki pod kołnierze popychaczy, żeby dało się je wsunąć przy zamontowanym słupku
             y = mp_T((0.0, MP_Y0 + c, 0))[1]; b = b - box(x0 - 1, y - 3.2, BAR_Z[1] - 1.1, x1 + 1, y + 3.2, BAR_Z[1] + 0.1)
         for dx, y in [(4.0, MPB_A + 3.0)] + [(3.0, c) for c in COMB_SCREWS]:
-            p = mp_T((XB[0] + dx, MP_Y0 + y, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[1] - 6, BAR_Z[1] + 0.1, 2.0)
+            p = mp_T((XB[0] + dx, MP_Y0 + y, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[1] - 7, BAR_Z[1] + 0.1, 2.0)
         p = mp_T((XB[0] + 4.0, MP_Y0 + MPB_B + 3.0, 0)); b = b - cyl('z', (p[0], p[1]), BAR_Z[0] - 1, NOTCH_Z + 0.1, 2.0)
     return b
 
@@ -338,7 +351,7 @@ def mp_bracket():
     p = p + box(mx + 4, my + 15.5, mz - 5.0, mx + 43.7, my + 24.5, mz - 0.5) + box(mx + 43.7, my + 2, mz - 5.0, mx + 52, my + 42, mz - 0.5)
     for hx, hy in MP_HOLES: p = p + cyl('z', (mx + hx, my + hy), mz - 5.0, mz, 2.4) - cyl('z', (mx + hx, my + hy), mz - 5.1, mz + 0.1, 1.1)
     xb = XB[0]; ya, yb = my + MPB_A, my + MPB_B
-    p = p + box(xb + 0.5, ya, TAB_Z[0], mx + 7.8, ya + 6.0, TAB_Z[0] + 2.0) + box(mx - 0.5, my + 45.2, mz - 5.0, mx + 7.8, ya + 6.0, TAB_Z[0] + 2.0) - cyl('z', (xb + 4, ya + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 3, 1.7)
+    p = p + box(xb + 0.5, ya, TAB_Z[0], mx + 7.8, ya + 6.0, TAB_Z[0] + 3.5) + box(mx - 0.5, my + 45.2, mz - 5.0, mx + 7.8, ya + 6.0, TAB_Z[0] + 3.5) - cyl('z', (xb + 4, ya + 3.0), TAB_Z[0] - 1, TAB_Z[0] + 4, 1.7)     # zaczep 3,5 mm (wkręt M3 × 8 wchodzi 4,5 mm)
     p = p + box(xb + 0.5, yb, NOTCH_Z + 0.1, mx + 1.0, yb + 6.0, mz - 2.0) - cyl('z', (xb + 4, yb + 3.0), NOTCH_Z - 1, mz, 1.7) - cyl('z', (xb + 4, yb + 3.0), mz - 3.6, mz - 1.9, 1.7, 40, 3.4)   # M3 × 6 z łbem stożkowym
     p = p - box(mx + 8.5, my - 3.0, mz - 6.0, mx + 43.5, my + 6.0, mz + 1.0)                                                  # wycięcie nad gniazdem J1 panelu i pod lutami listwy goldpin
     # kropki tylko w cienkiej płycie (pkt 49, 59, 62); omijają zgrubienia, tulejki, okno i krawędzie
@@ -381,11 +394,14 @@ def button_marks():
             out.append(m3d.Manifold.batch_hull([cyl('x', q, a0, a1, 0.25, 12) for q in pts]))
     return U(out)
 
-def clamp():
-    """listewka blokująca na dnie za płytkami czujników; 2 wkręty M3 od spodu we wkładki (pkt 39)"""
-    xs = [x for k, x in VERT]; c = box(min(xs) - 3.5, WALL + 0.05, CLAMP_Z[0], max(xs) + 3.5, WALL + CLAMP_H, CLAMP_Z[1])
-    for xc, zc in clamp_screws(): c = c - cyl('y', (xc, zc), WALL - 0.1, WALL + CLAMP_H + 0.1, 2.0)
-    return c
+def air_hardware():
+    """śruby M2,5 z nakrętkami (do złożenia i kontroli): 16 mm przy SCD40 i BME688, 12 mm przy SHT45"""
+    out = []
+    for k, (x, y0) in AIRB.items():
+        L = 12.0 if k == 'sht' else 16.0
+        for hx, hz, sc in air_holes(k):
+            if sc: out.append(cyl('y', (hx, hz), 0.0, SCR_HD - 0.02, 2.3) + cyl('y', (hx, hz), SCR_HD - 0.1, SCR_HD + L, 1.2) + (cyl('y', (hx, hz), y0 + PCB + 0.02, y0 + PCB + 2.0, 2.75, 6) - cyl('y', (hx, hz), y0, y0 + 5, 1.15)))
+    return out
 def foot(tilt=0.0, frame='housing'):
     """nóżka prosta (tilt = 0) albo pochylona do tyłu o tilt°; 2 gniazda Ø13 × 0,8 na podkładki gumowe od spodu.
     frame='table' – do druku (spód płaski na stole), 'housing' – w układzie obudowy (do złożenia)."""
@@ -410,9 +426,9 @@ if __name__ == '__main__':
     S = split(shell()); C = split(back_cover())
     for i, n in enumerate(MOD_NAMES): save(f'modul_{n}', S[i]); save(f'pokrywa_{n}', C[i])
     for k in range(NP + 1): save(f'slupek_{k+1}', bar(k))
-    for i in range(NP): save(f'plexi_{i+1}', plexi(i))
+    save('plexi', plexi())
     save('wspornik_matrix_portal', mp_bracket()); save('nozka_prosta', foot()); save('nozka_pochylona_6st', foot(6.0, 'table')); save('kolek_3mm', dowel())
-    save('listewka_blokujaca_czujniki', clamp()); save('grzebien_popychaczy', comb())
+    save('grzebien_popychaczy', comb())
     save('pianka_komory_wzor_EPDM', chamber_foam())
     for i, p in enumerate(button_pins()): save(f'popychacz_{i+1}', p)
     print('W x H x D', W, H, D)

@@ -12,9 +12,10 @@ def hullstep(st,M):  # bounding pieces of STEP model as convex hull chunks (coar
 S=o.shell();C=o.back_cover()
 parts={}
 for k in range(o.NP+1): parts[f'bar{k}']=o.bar(k)
-for i in range(o.NP): parts[f'panel{i}']=o.panel(i); parts[f'plexi{i}']=o.plexi(i); parts[f'foam{i}']=o.foam(i)
+for i in range(o.NP): parts[f'panel{i}']=o.panel(i); 
+parts['plexi']=o.plexi(); parts['tape']=o.tape()
 for i,x in enumerate(o.FOOT_X): parts[f'foot{i}']=o.foot().translate([x,0,0])
-parts['mpb']=o.mp_bracket(); parts['clamp']=o.clamp(); parts['comb']=o.comb(); parts['chfoam']=o.chamber_foam()
+parts['mpb']=o.mp_bracket(); parts['comb']=o.comb(); parts['chfoam']=o.chamber_foam()
 for xb in o.SPLITS:
   for y in (o.TOPB_YC,o.CHB_YC): parts[f'dowel{int(xb)}_{int(y)}']=o.dowel().translate([xb,y,o.BAR_Z[0]+2.5])
 for i,p in enumerate(o.button_pins()): parts[f'pin{i}']=p
@@ -31,6 +32,7 @@ for n,st,(w,h,t,comp),M,lab in Z.BOARDS:
         if sel.sum()>3: ms.append(m3d.Manifold.hull_points(q[sel].tolist()))
     parts['B_'+n]=m3d.Manifold.batch_boolean(ms,m3d.OpType.Add)
 for n,m in Z.plugs(): parts['W_'+n]=m
+for i,m in enumerate(o.air_hardware()): parts[f'S_{i}']=m
 names=list(parts)
 def iv(a,b): return (a^b).volume()
 print('--- static vs shell / cover')
@@ -46,7 +48,7 @@ print('--- insertion paths (sweep toward +z to D+5) vs shell')
 def sweep(m):
   return m3d.Manifold.batch_hull([m,m.translate([0,0,o.D+5])]) if False else None
 for n in names:
-  if n.startswith(('panel','bar','B_SCD','B_BME','B_SHT','B_LD','mpb','clamp','comb')):
+  if n.startswith(('panel','bar','B_SCD','B_BME','B_SHT','B_LD','mpb','comb')):
     m=parts[n];bb=m.bounding_box()
     # extrude its xy-silhouette along z: approximate by union of translated copies
     tr=[m.translate([0,0,dz]) for dz in np.arange(0,o.D-bb[2]+4,1.0)]

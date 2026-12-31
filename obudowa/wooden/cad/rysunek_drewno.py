@@ -6,7 +6,7 @@ plt.rcParams['font.family'] = 'DejaVu Sans'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'drewno', f'{o.NP}_panele'); os.makedirs(OUT, exist_ok=True)
 A, B, DZ, T = o.W + 2 * o.WO, o.H + 2 * o.WO, o.WZ[1] - o.WZ[0], o.WT
 U = lambda x: o.W + o.WO - x; V = lambda z: z - o.WZ[0]; f = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.').replace('.', ',')
-feet = sorted(U(x) for x in o.FOOT_X); fz = [V(12.0), V(36.0)]; vents = sorted(U(x) for x in o.VENT_X); vz = [V(z) for z in o.VENT_Z]
+feet = sorted(U(x) for x in o.FOOT_X); fz = [V(12.0), V(36.0)]; vents = sorted((U(b), U(a)) for a, b in o.VENT_X); vz = sorted(V(z) for z in o.VENT_Z); vr = o.VENT_W / 2
 tops = sorted(U(x) for x in o.TOP_X); tz = V(o.TOP_Z); btn = sorted((y + o.WO, V(z)) for y, z in o.BTN_C)
 # ---- DXF: (nazwa, dług., otwory) – oś v od przedniej krawędzi
 def dxf(name, L, circ, slots, note):
@@ -15,10 +15,10 @@ def dxf(name, L, circ, slots, note):
     ms.add_lwpolyline([(0, 0), (L, 0), (L, DZ), (0, DZ)], close=True, dxfattribs={'layer': 'OBRYS'})
     for x in (T, L - T): ms.add_line((x, 0), (x, DZ), dxfattribs={'layer': 'UCIOS_WEWN'})
     for x, y, r, l in circ: ms.add_circle((x, y), r, dxfattribs={'layer': l})
-    for x, y0, y1, r in slots: ms.add_lwpolyline([(x - r, y0 + r, 0), (x + r, y0 + r, 0), (x + r, y1 - r, 0), (x - r, y1 - r, 0)] if False else [(x + r, y0 + r, 0), (x + r, y1 - r, 1), (x - r, y1 - r, 0), (x - r, y0 + r, 1)], format='xyb', close=True, dxfattribs={'layer': 'OTWORY'})
+    for x0, x1, y, r in slots: ms.add_lwpolyline([(x0 + r, y - r, 0), (x1 - r, y - r, 1), (x1 - r, y + r, 0), (x0 + r, y + r, 1)], format='xyb', close=True, dxfattribs={'layer': 'OTWORY'})
     ms.add_text(note, height=4, dxfattribs={'layer': 'OPIS'}).set_placement((0, DZ + 6)); assert not d.audit().errors; d.saveas(f'{OUT}/{name}.dxf')
 YY = lambda v: DZ - v     # front u góry rysunku
-dxf('rama_dol', A, [(u, YY(z), 2.0, 'OTWORY') for u in feet for z in fz] + [(u, YY(z), 3.5, 'POGLEBIENIA') for u in feet for z in fz], [(u, YY(vz[1]), YY(vz[0]), 4.0) for u in vents], 'DOL - widok od spodu, przednia krawedz u gory; poglebienie D7 x 3,5')
+dxf('rama_dol', A, [(u, YY(z), 2.0, 'OTWORY') for u in feet for z in fz] + [(u, YY(z), 3.5, 'POGLEBIENIA') for u in feet for z in fz], [(a, b, YY(z), vr) for a, b in vents for z in vz], 'DOL - widok od spodu, przednia krawedz u gory; poglebienie D7 x 3,5')
 dxf('rama_gora', A, [(u, YY(tz), 1.0, 'OTWORY') for u in tops], [], 'GORA - widok od wewnatrz, przednia krawedz u gory; otwory D2 nieprzelotowe, gl. 9')
 dxf('rama_lewa', B, [(u, v, 2.5, 'OTWORY') for u, v in btn], [], 'LEWA - widok z zewnatrz, dol deski po lewej, przednia krawedz na dole rysunku')
 # ---- PDF
@@ -30,9 +30,11 @@ def dimh(x0, x1, y, s, up=1):
 def dimv(y0, y1, x, s):
     ax.annotate('', (x, y0), (x, y1), arrowprops=dict(arrowstyle='<->', lw=.7, color='#456', shrinkA=0, shrinkB=0, mutation_scale=7)); tx(x + 3, (y0 + y1) / 2, s, 7.5, ha='left', va='center', color='#234')
 def ords(us, y, lab=None, rot=90):
-    for u in us: ax.plot([X0 + u, X0 + u], [y, y + 8], color='#456', lw=.5); tx(X0 + u, y - 2, f(u), 7, ha='center', va='top', color='#234', rotation=rot)
+    lp = [us[0]]
+    for u in us[1:]: lp.append(max(u, lp[-1] + (8.5 if rot else 0)))
+    for u, l in zip(us, lp): ax.plot([X0 + u, X0 + u, X0 + l], [y + 8, y + 4, y], color='#456', lw=.5); tx(X0 + l, y - 2, f(u), 7, ha='center', va='top', color='#234', rotation=rot)
 X0 = 45.0
-tx(30, PH - 24, f'DeskDots Drewniany v1.1 – rama, wersja na {o.NP} panele', 15, weight='bold', va='center')
+tx(30, PH - 24, f'DeskDots Drewniany v1.2 – rama, wersja na {o.NP} panele', 15, weight='bold', va='center')
 tx(30, PH - 39, 'wymiary w mm · wszystkie położenia otworów liczone od lewego końca deski i od PRZEDNIEJ krawędzi · deski sklejone na ucios 45° w jedną ramę', 8, va='center')
 # widok z przodu (skala 0,55)
 s0 = 0.55; fx, fy = 45.0, PH - 60 - B * s0
@@ -50,9 +52,10 @@ y = 226.0
 board(y, A, 'DÓŁ – widok od spodu (powierzchnia zewnętrzna), przednia krawędź u góry')
 for u in feet:
     for z in fz: hole(u, z, y, 3.5, '#26c'); hole(u, z, y, 2.0)
-for u in vents: ax.add_patch(FancyBboxPatch((X0 + u - .01, y + DZ - vz[1] + 4), .02, vz[1] - vz[0] - 8, boxstyle='round,pad=4,rounding_size=4', fc='white', ec='#b00', lw=.9))
-ords(feet + vents, y - 9)
-tx(X0, y - 42, f'{len(feet) * 2} × otwór Ø4 na wylot z pogłębieniem Ø7 × 3,5 od spodu, {f(fz[0])} i {f(fz[1])} od przodu.   {len(vents)} × szczelina na wylot 8 × {f(vz[1] - vz[0])} (końce R4), od {f(vz[0])} do {f(vz[1])} od przodu.', 8)
+for a, b in vents:
+    for z in vz: ax.add_patch(FancyBboxPatch((X0 + a + vr, y + DZ - z - .01), b - a - 2 * vr, .02, boxstyle=f'round,pad={vr},rounding_size={vr}', fc='white', ec='#b00', lw=.9))
+ords(sorted(feet + [e for ab in vents for e in ab]), y - 9)
+tx(X0, y - 42, f'{len(feet) * 2} × otwór Ø4 na wylot z pogłębieniem Ø7 × 3,5 od spodu, {f(fz[0])} i {f(fz[1])} od przodu.   {len(vents) * len(vz)} × szczelina na wylot {f(2 * vr)} mm wzdłuż słojów (końce R{f(vr)}), osie {" / ".join(f(z) for z in vz)} od przodu.', 8)
 y = 104.0
 board(y, A, 'GÓRA – widok od wewnątrz, przednia krawędź u góry')
 for u in tops: hole(u, tz, y, 1.6)
@@ -62,4 +65,4 @@ ax.add_patch(Rectangle((X0, y), B, DZ, fc=WD, ec='#222', lw=1.1)); [ax.plot([X0 
 bx = X0 + B + 12; tx(bx, y + DZ - 4, 'LEWA (patrząc z przodu) – widok z zewnątrz, DÓŁ deski po lewej, przednia krawędź na dole rysunku', 8.6, weight='bold')
 for u, v in btn: ax.add_patch(Circle((X0 + u, y + v), 2.5, fc='white', ec='#b00', lw=.9))
 tx(bx, y + DZ - 18, f'3 × otwór Ø5 na wylot: {" / ".join(f(u) for u, v in btn)} od dolnego końca, {f(btn[0][1])} od przodu', 8); tx(bx, y + DZ - 31, 'PRAWA: taka sama długość, bez otworów', 8); tx(bx, y + DZ - 44, 'Linie przerywane: wewnętrzna krawędź uciosu (12 mm od końca).  Modele 3D desek: pliki STEP.', 8)
-fn = f'{OUT}/{o.NAME}_{o.VER}_rama_rysunek_{o.NP}p.pdf'; fig.savefig(fn); fig.savefig(f'/tmp/ww/rys{o.NP}.png', dpi=130); print(fn, 'dol', [f(u) for u in feet], [f(u) for u in vents], 'gora', [f(u) for u in tops], f(tz), 'przyciski', [(f(a), f(b)) for a, b in btn])
+fn = f'{OUT}/{o.NAME}_{o.VER}_rama_rysunek_{o.NP}p.pdf'; fig.savefig(fn); fig.savefig(f'/tmp/ww/rys{o.NP}.png', dpi=130); print(fn, 'dol', [f(u) for u in feet], [(f(a), f(b)) for a, b in vents], 'gora', [f(u) for u in tops], f(tz), 'przyciski', [(f(a), f(b)) for a, b in btn])

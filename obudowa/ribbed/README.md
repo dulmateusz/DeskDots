@@ -1,13 +1,13 @@
-# DeskDots Ryflowany v1.1 (druk 3D)
+# DeskDots Ryflowany v1.2 (druk 3D)
 
-Osobny model obudowy DeskDots: jedna przyciemniana płyta plexi na cały front, ryflowane boki i góra, niska podstawa zamiast nóżek. Wnętrze i mocowania pochodzą z obudowy v3.5, która zostaje bez zmian w folderze [`standard`](../standard).
+Osobny model obudowy DeskDots: jedna przyciemniana płyta plexi na cały front, ryflowane boki i góra, niska podstawa zamiast nóżek. Wnętrze i mocowania są takie same jak w obudowie [`standard`](../standard) v3.7.
 
 ![Widok z przodu](podglady/3p_1_przod.png)
 
 | Folder | Zawartość |
 |---|---|
 | `step/3_panele`, `step/2_panele` | części do druku w STEP, liczba sztuk w nazwie (`_x2` = dwie sztuki) |
-| `step/DeskDots_Ryflowany_v1.1_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie z płytkami, panelami i przewodami (spakowane, rozpakuj przed otwarciem) |
+| `step/DeskDots_Ryflowany_v1.2_3p_zlozenie.step.gz`, `…_2p_…` | całe złożenie z płytkami, panelami i przewodami (spakowane, rozpakuj przed otwarciem) |
 | `stl/3_panele`, `stl/2_panele` | te same części w STL |
 | `plexi` | rysunki DXF do cięcia laserem |
 | `podglady` | rendery i przekrój |
@@ -25,7 +25,8 @@ Wymiary z podstawą: 507 × 220 × 72 mm (3 panele), 347 × 220 × 72 mm (2 pane
 | `slupek_skrajny_lewy`, `slupek_skrajny_prawy` | 1 + 1 | 1 + 1 | płasko, zaczepami do góry |
 | `slupek_laczenie` | 2 | 1 | płasko, zaczepami do góry |
 | `podstawa_160` | 2 | 1 | spodem w dół |
-| `wspornik_matrix_portal`, `grzebien_popychaczy`, `listewka_blokujaca_czujniki` | po 1 | po 1 | płasko |
+| `wspornik_matrix_portal`, `grzebien_popychaczy` | po 1 | po 1 | płasko |
+| `pianka_komory_wzor_EPDM` | – | – | **nie drukować**: wzór do wycięcia pianki EPDM 2 mm |
 | `popychacz_RESET`, `popychacz_UP`, `popychacz_DOWN` | po 1 | po 1 | kołnierzem w dół |
 | `kolek_3mm` (albo stalowy Ø 3 × 10) | 4 | 2 | na leżąco |
 | `przymiar_do_klejenia_plexi` | 2 | 2 | płytą w dół; tylko do montażu |
@@ -50,11 +51,12 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 |---|---|---|---|
 | M3 × 12 | 12 | 8 | panele do słupków |
 | M3 × 8 | 26 | 18 | słupki, pokrywy, wspornik, grzebień |
-| M3 × 6 | 2 | 2 | listewka czujników |
+| M2,5 × 16 + nakrętka nylonowa | 4 | 4 | SCD40 i BME688, od spodu |
+| M2,5 × 12 + nakrętka nylonowa | 2 | 2 | SHT45, od spodu |
 | M3 × 6, łeb stożkowy | 1 | 1 | górny zaczep wspornika, we wnęce słupka |
 | M3 × 10, łeb na imbus | 8 | 4 | podstawa, od środka |
 | Wkładka M3 (otwór Ø 4) | 37 | 25 | jak wyżej |
-| M2.5 × 6 z wkładką | 18 | 18 | płytki |
+| M2,5 × 6, wprost w plastik (otwór 2,1 mm, bez wkładki) | 18 | 18 | płytki |
 | Taśma VHB 0,5 × 8 mm | ok. 2 m | ok. 1,5 m | plexi do czoła |
 | Podkładki gumowe Ø 12,7 × 1,6 mm | 8 | 4 | pod podstawę |
 
@@ -68,6 +70,18 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 6. Załóż oba przymiary na górne rogi i dociśnij plexi. Zdejmij przymiary.
 7. Przykręć podstawę od środka wkrętami M3 × 10, krótkim ramieniem klucza imbusowego (nad łbem jest ok. 29 mm). Jej przedni rant wchodzi przed plexi i trzyma ją także wtedy, gdyby taśma puściła.
 8. Załóż pokrywy.
+
+## Komora powietrza
+
+SHT45 ma osobną celę przy boku. Obok, w drugiej celi, leżą SCD40 i BME688. Wszystkie trzy są skierowane czujnikami w dół, nad dnem z kropkami.
+
+1. Połącz SHT45, SCD40 i BME688 krótkimi kablami QT.
+2. Wsuń płytki od tyłu pod przednie zaczepy i przykręć każdą od spodu 2 śrubami M2,5.
+3. Ułóż kable w wycięciach ścianek i naklej piankę EPDM 2 mm na krawędzie ścianek, które dotykają pokrywy.
+
+**Śruba pod grzebieniem.** Dolną śrubę skrajnego panelu, która jest za grzebieniem popychaczy, dokręć przed założeniem grzebienia. Później nie ma do niej dojścia.
+
+Słupki wydrukuj z czarnego filamentu. Jasne widać przez kropki w pokrywach.
 
 ## Podłączenie i ułożenie przewodów
 
@@ -87,7 +101,7 @@ Płyta 3 mm, przyciemniana („smoked”), 504,6 × 210,3 mm (3 panele) albo 344
 - brak kolizji części, płytek i przewodów, także przy wsuwaniu; jedyny styk to celowe żeberka dociskające radar,
 - każda część to jedna zamknięta bryła, a objętość STEP zgadza się z siatką co do 0,5 %,
 - wtyczka taśmy w Matrix Portalu ma ok. 2 mm luzu do pokrywy (wysokość wtyczki 18 mm, oszacowana ze zdjęć),
-- obudowa przewraca się do przodu dopiero po przechyleniu o ok. 11°, do tyłu o ok. 15° (obliczenia: `cad/obliczenia.py`).
+- obudowa przewraca się do przodu dopiero po przechyleniu o ok. 18°, do tyłu o ok. 15° (obliczenia: `cad/obliczenia.py`).
 
 Nie sprawdzono na wydruku.
 
@@ -106,5 +120,6 @@ DD_NP=3 python3 render_r.py ../podglady
 
 ## Wersje
 
+- **v1.2** (31.12.2026): komora powietrza i tył „Kropki” takie jak w Standardzie. Szczeliny z boku przy komorze są w dnach ryfli, więc z daleka ich nie widać. Czujniki światła i gestów są o 2 mm bliżej okienek, dolny zaczep wspornika jest grubszy (3,5 mm). Listewki czujników już nie ma.
 - **v1.1** (30.12.2026): wymiary z pomiarów części. Otwory paneli 95 × 140 mm i grubość 15 mm, Matrix Portal i przyciski 45 mm niżej, miejsce na wtyczki taśm i kątową wtyczkę USB-C, INA228 zamiast INA260, TSL2591 na 4 otworach, niższa listewka czujników. Podstawa o 15 mm dłuższa z przodu, żeby obudowa trudniej się przewracała.
 - **v1.0** (22.12.2026): pierwsza wersja.

@@ -26,4 +26,4 @@ bad = [(n, round(h_.bounding_box()[0]), a, round((h_ ^ m).volume(), 1)) for n, h
 print('łby wkrętów:', len(heads), 'kolizje:', bad)
 print('plexi–panel:', o.PZ0 + o.TAPE, 'mm; taśma VHB', round(sum((a - x) * (b - y) for x, y, a, b in o.TAPES) / 100), 'cm²')
 print('chwyt M3x25 od spodu:', round(25 - (o.BASE_H - 3.1) - o.WT - o.WG, 1), 'mm; bez podstawy M3x16:', round(16 - (o.WT - 3.5) - o.WG, 1), 'mm; wkręt 3x12 w drewnie:', round(12 - o.WALL - o.WG, 1), 'mm')
-print('dopływ do komory: dno korpusu', round(sum(math.pi * r * r for *_, r in o.chamber_floor_dots())), 'mm², deska', round(len(o.VENT_X) * (8 * 24 + math.pi * 16)), 'mm²')
+print('dopływ do komory: dno korpusu', round(sum(math.pi * r * r for *_, r in o.chamber_floor_dots())), 'mm², deska', round(sum((b - a - o.VENT_W) * o.VENT_W + math.pi * o.VENT_W ** 2 / 4 for a, b in o.VENT_X) * len(o.VENT_Z)), 'mm²')

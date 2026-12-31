@@ -26,4 +26,4 @@ pins = o.button_pins(); S = o.shell()
 for k, p in zip(o.MP_BTN, pins):
     q = p.translate([-0.6, 0, 0]); print('  przycisk', k, 'wystaje poza ryfle', round(p.bounding_box()[3] - (o.W + o.RIB_H), 1), 'mm; po wciśnięciu 0,6 mm kolizja', round((q ^ S).volume(), 2))
 print('plexi–panel:', o.PZ0 + o.TAPE, 'mm; taśma VHB', round(sum((a - x) * (b - y) for x, y, a, b in o.TAPES) / 100), 'cm²')
-print('szczeliny komory', len(o.SLOT_Y) * 4 * 16, 'mm² + dno', round(sum(math.pi * r * r for *_, r in o.chamber_floor_dots())), 'mm²')
+print('szczeliny z boku przy komorze', len(o.SLOT_AIR) * 4 * 16, 'mm² + dno', round(sum(math.pi * r * r for *_, r in o.chamber_floor_dots())), 'mm²')
