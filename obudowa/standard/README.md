@@ -17,7 +17,7 @@ Obudowa jest modułowa. Ma dwa moduły skrajne: lewy z elektroniką i prawy z ko
 | [`podglady`](podglady) | rendery: przód, tył, wnętrze, widok rozłożony, zbliżenia |
 | [`naklejka`](naklejka) | naklejka 64 × 32 mm na lewą pokrywę (PDF do druku, PNG 600 dpi ze spadem) |
 | [`cad`](cad) | skrypty, z których powstaje model (Python) |
-| [`POPRAWKI_CAD.md`](POPRAWKI_CAD.md) | historia poprawek modelu (punkty 1–88) |
+| [`POPRAWKI_CAD.md`](POPRAWKI_CAD.md) | historia poprawek modelu (punkty 1–62) |
 
 ## Części
 
@@ -79,6 +79,7 @@ Do każdego M3 poza panelami potrzebna jest wkładka mosiężna (otwór Ø 4).
 - **Panele:** gniazdo J1 (wejście, przy trójkącie z dłonią) po stronie Matrix Portala. Taśma: Matrix Portal → J1 pierwszego panelu, J2 → J1 następnego. Zapas taśmy złóż na płasko za panelami.
 - **Matrix Portal:** zasilanie kątową wtyczką USB-C, przewód w górę wzdłuż ściany. Pod wtyczką jest wnęka w słupku. Listwa goldpin: piny od spodu przytnij do 1,5 mm.
 - **INA228:** zaciskami do tyłu, przy wejściu zasilania. Przewody przykręć przed włożeniem płytki.
+- **Zasilacz 5 V 10 A** stoi poza obudową. Przewód wychodzi wycięciem na dole albo wpinasz go w gniazdo XT60 (druga wersja lewej pokrywy): [opis](../gniazdo_xt60/README.md).
 - Przewody z listwy do Matrix Portala przechodzą przepustem w półce, otwartym od tyłu.
 
 ## Próbka pasowań

@@ -1,6 +1,6 @@
 # DeskDots Drewniany v1.2
 
-Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemniana płyta plexi na cały front. Wnętrze i mocowania są takie same jak w obudowie [`standard`](../standard) v3.7.
+Rama z litego drewna, a w niej drukowany korpus z elektroniką i jedna przyciemniana płyta plexi na cały front. Wnętrze i mocowania pochodzą z obudowy v3.5. To osobny model; v3.5 i Ryflowany zostają bez zmian.
 
 ![Widok z przodu](podglady/3p_1_przod.png)
 
@@ -91,6 +91,7 @@ Słupki wydrukuj z czarnego filamentu. Jasne widać przez kropki w pokrywach.
 - **Panele:** gniazdo J1 (wejście, przy trójkącie z dłonią) po stronie Matrix Portala. Taśma: Matrix Portal → J1 pierwszego panelu, J2 → J1 następnego. Zapas taśmy złóż na płasko za panelami.
 - **Matrix Portal:** zasilanie kątową wtyczką USB-C, przewód w górę wzdłuż ściany. Pod wtyczką jest wnęka w słupku. Listwa goldpin: piny od spodu przytnij do 1,5 mm.
 - **INA228:** zaciskami do tyłu, przy wejściu zasilania. Przewody przykręć przed włożeniem płytki.
+- **Zasilacz 5 V 10 A** stoi poza obudową. Przewód wychodzi wycięciem na dole albo wpinasz go w gniazdo XT60 (druga wersja lewej pokrywy): [opis](../gniazdo_xt60/README.md).
 - Przewody z listwy do Matrix Portala przechodzą przepustem w półce, otwartym od tyłu.
 
 ## Sprawdź przed zamówieniem
