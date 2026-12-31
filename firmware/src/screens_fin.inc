@@ -11,7 +11,7 @@ static void chartF(const float* v, int n, int x0, int y0, int x1, int y1, RGB c)
 static int pageOf(int n, int per, int* pages = nullptr) { int p = max(1, (n + per - 1) / per); if (pages) *pages = p; return p > 1 ? (int)(t / max(2500, cfg.dur * 1000 / p)) % p : 0; }
 static void pgDots(int pages, int cur, int y) { if (pages < 2) return; if (W > 128) { int n = min(pages, 12); rect(W - 3, 1, 3, n * 5 + 1, BLK); for (int k = 0; k < n; k++) rect(W - 2, 2 + k * 5, 2, 4, k == cur ? AMB : RGB{58,58,66}); return; } int x0 = W / 2 - (pages * 4 - 2) / 2; for (int k = 0; k < pages; k++) rect(x0 + k * 4, y, 2, 2, k == cur ? WHT : RGB{60,60,66}); }
 static void noMkt(const char* pl, const char* en_) { eF = true; textC(T("CZEKAM NA DANE","WAITING FOR DATA"), W / 2, 22, 1, GRY); text3C(T(pl, en_), W / 2, 36, SOFT); }
-static float xf(const char* k) { JsonVariant v = X()[k]; if (v.is<float>() || v.is<int>()) return v.as<float>(); String s = v | ""; s.replace(',', '.'); s.replace(" ", ""); return s.toFloat(); }
+static float xf(const char* k) { JsonVariantConst v = X()[k]; if (v.is<float>() || v.is<int>()) return v.as<float>(); String s = v | ""; s.replace(',', '.'); s.replace(" ", ""); return s.toFloat(); }
 
 // ---------- ikony ----------
 static void icSnow(int cx, int cy) { RGB c{200,230,255}; for (int a = 0; a < 3; a++) { float q = a * 1.047f; for (int r = -8; r <= 8; r++) px(cx + lroundf(cosf(q) * r), cy + lroundf(sinf(q) * r), c); } }

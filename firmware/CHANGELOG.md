@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.026
+
+- **Płynność:** lista ekranów i ustawienia nie są już przeglądane od nowa przy każdej klatce.
+- **Pomiar:** w trybie deweloperskim urządzenie mierzy, ile czasu zajmuje każda część programu.
+
 ## 26.1231.025
 
 - **Wykres na dobę i na 12 godzin:** jedno równe tło pod linią temperatury zamiast osobnego koloru dla dnia i nocy.

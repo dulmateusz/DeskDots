@@ -31,7 +31,7 @@ static const char* MS_PL[] = {"STY","LUT","MAR","KWI","MAJ","CZE","LIP","SIĘ","
 static const char* MS_EN[] = {"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};
 static bool en() { return cfg.lang == "en"; }
 static void mYt(); static void mYtV(); static void mGoal(); static void sUpd2(); static void sUpd3(); static void sUpd4(); static void sUpd5(); static void sUpd6(); static void sUpd7(); static void sUpd8();
-static void binS(int x, int y, int w, int h, RGB c); static RGB trTc(const char* id); static void trNames(const char* const* f, int n, int w, int x, int y); static JsonDocument& X(); static long dayNum(int y, int m, int d); static bool isHandl(long dn); static void binI(int x, int y, int w, int h, RGB c);
+static void binS(int x, int y, int w, int h, RGB c); static RGB trTc(const char* id); static void trNames(const char* const* f, int n, int w, int x, int y); struct XCache { JsonVariantConst operator[](const char* k) const; JsonVariantConst operator[](const String& k) const { return (*this)[k.c_str()]; } }; static XCache& X(); static long dayNum(int y, int m, int d); static bool isHandl(long dn); static void binI(int x, int y, int w, int h, RGB c);
 static String DN(int i) { return en() ? DN_EN[i] : DN_PL[i]; }
 static String DS(int i) { return en() ? DS_EN[i] : DS_PL[i]; }
 static String MN(int i) { return en() ? MN_EN[i] : MN_PL[i]; }
@@ -422,11 +422,11 @@ struct Ntf { String title, text, kind, src; bool imp; bool ex = false; char cls 
 static Ntf PSVAR(Ntf, [4], nQ); static int nQn = 0; static Ntf nCur; static uint32_t nUntil = 0;
 static const char* IMPORTANT = ",sens.co2,sens.leak,sens.coal,sys.wifioff,sys.sensor,";
 static bool ntEnabled(const String& k0) { String k = k0 == "inet.back" ? "inet.down" : k0 == "sysn.back" ? "sysn.off" : k0; if (k == "uni.other") return true; for (const char* g : {"cal.","wxw.","trans.","fam.","finw.","auto."}) if (k.startsWith(g)) return false;   /* usunięte grupy */   // nierozpoznany sygnał pokazujemy zawsze
-  { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariant v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; if (l.indexOf("," + k + ",") >= 0) return true;
+  { String g = "," + String((const char*)(X()["ntGoff"] | "")) + ","; if (g.indexOf("," + k.substring(0, k.indexOf('.')) + ",") >= 0) return false; } JsonVariantConst v = X()["ntOn"]; if (!v.is<const char*>()) return true; String l = "," + String(v.as<const char*>()) + ","; if (l.indexOf("," + k + ",") >= 0) return true;
   return uniTitle(k).length() && l.indexOf("," + k.substring(0, k.indexOf('.')) + ".") < 0 && (l.indexOf(",net.") >= 0 || l.indexOf(",protect.") >= 0 || l.indexOf(",access.") >= 0); }   // lista zapisana przed zmianą grup: nowe są włączone
 static bool nightNow() { return nightActive(); }
 static const char* NT_QUICK = ",mon.new,mon.con,mon.dis,mon.mcon,mon.mdis,mon.roam,sysn.vcon,sysn.vdis,pcam.ai,pcam.person,pcam.car,pcam.pkg,pcam.animal,pcam.sound,pcam.motion,pcam.din,pdoor.open,pdoor.close,pdoor.scan,psen.btn,psen.relay,psite.geo,psite.arm,psite.disarm,";   // ta sama lista w panelu: NTQ
-static char ntOwn(const String& k) { JsonVariant v = X()["ntCls"]; String b = k == "inet.back" ? "inet.down" : k == "sysn.back" ? "sysn.off" : k; const char* c = v[b] | ""; return k != b ? 0 : *c == 'q' || *c == 'n' || *c == 'i' ? *c : 0; }   // rodzaj wybrany w panelu (powrót internetu i sprzętu jest zawsze zwykły)
+static char ntOwn(const String& k) { JsonVariantConst v = X()["ntCls"]; String b = k == "inet.back" ? "inet.down" : k == "sysn.back" ? "sysn.off" : k; const char* c = v[b] | ""; return k != b ? 0 : *c == 'q' || *c == 'n' || *c == 'i' ? *c : 0; }   // rodzaj wybrany w panelu (powrót internetu i sprzętu jest zawsze zwykły)
 // pary „stan i jego odwrotność”: nowy stan tego samego urządzenia od razu zastępuje poprzedni
 static const char* ntPair(const String& k) { static const char* P[][5] = {{"pdoor.open","pdoor.close","pdoor.openl","pdoor.closel"},{"inet.down","inet.back"},{"sysn.off","sysn.back"},{"mon.con","mon.dis","mon.new","mon.roam"},{"mon.mcon","mon.mdis"},{"sysn.vcon","sysn.vdis"},{"psite.arm","psite.disarm"}}; for (auto& p : P) for (const char* q : p) if (q && k == q) return p[0]; return nullptr; }
 static bool ntSame(const Ntf& a, const Ntf& b) { const char *p = ntPair(a.kind), *q = ntPair(b.kind); return p && p == q && (a.dev == b.dev && a.dev.length() || (!a.dev.length() || !b.dev.length()) && strncmp(p, "mon.", 4) && strcmp(p, "sysn.off")); }   // bez nazwy urządzenia łączymy tylko to, co w domu jest jedno
@@ -447,7 +447,7 @@ void notifyShow(const String& title, const String& text, const String& kind0, co
   n.cls = own ? own : kind == "sens.co2" ? 'n' : String(NT_QUICK).indexOf("," + kind + ",") >= 0 ? 'q' : imp || uniImp(kind) || String(IMPORTANT).indexOf("," + kind + ",") >= 0 ? 'i' : 'n';
   bool live = millis() < nUntil, swap = !force && live && ntSame(n, nCur);
   if (!force) for (int i = nQn - 1; i >= 0; i--) if (ntSame(n, nQ[i])) ntDrop(i);   // czekający stary stan jest już nieaktualny
-  JsonVariant mu = X()["ntMute"];                                                          // przycisk w panelu: true = wyciszone, false = włączone (też w nocy), brak = automatycznie
+  JsonVariantConst mu = X()["ntMute"];                                                          // przycisk w panelu: true = wyciszone, false = włączone (też w nocy), brak = automatycznie
   if (!important && mu.is<bool>() && mu.as<bool>()) { ntWhy = "mute"; return; }
   if (!important && !mu.is<bool>() && (X()["uniQuiet"] | true) && nightNow()) { ntWhy = "night"; return; }                      // cisza w nocy: tylko ważne
   if (swap) { if (n.kind != nCur.kind || n.text != nCur.text) ntStart(n); return; }           // ten sam sygnał drugi raz nie przedłuża komunikatu
@@ -532,7 +532,12 @@ static void ntAuto() {
 // ======================= port z symulatora: 26.001412 =======================
 // ustawienia dodatkowe z panelu (cfg.extra, JSON) – parsowane tylko po zmianie
 static JsonDocument XD; static uint32_t xRev = 0xFFFFFFFF;
-static JsonDocument& X() { if (xRev != cfgRev) { XD.clear(); deserializeJson(XD, cfg.extra); xRev = cfgRev; } return XD; }
+// Odczyt po nazwie przegląda w JSON wszystkie ustawienia po kolei, a przy każdej klatce pytamy o te same kilkadziesiąt – znalezione miejsca są zapamiętane do następnej zmiany ustawień
+struct XEnt { char k[12]; bool on; JsonVariantConst v; };
+JsonVariantConst XCache::operator[](const char* k) const { static XEnt* T = psArr<XEnt>(256); static uint32_t rv = 0xFFFFFFFF; if (rv != xRev) { rv = xRev; for (int i = 0; i < 256; i++) T[i].on = false; }
+  uint32_t h = 5381; size_t l = 0; for (const char* p = k; *p; p++, l++) h = h * 33 + (uint8_t)*p; if (l > 11) return XD.as<JsonVariantConst>()[k]; XEnt& e = T[(h ^ h >> 9) & 255];
+  if (!e.on || strcmp(e.k, k)) { memcpy(e.k, k, l + 1); e.v = XD.as<JsonVariantConst>()[k]; e.on = true; } return e.v; }
+static XCache& X() { static XCache C; if (xRev != cfgRev) { XD.clear(); deserializeJson(XD, cfg.extra); xRev = cfgRev; } return C; }
 static long dayNum(int y, int m, int d) { struct tm a = {}; a.tm_year = y - 1900; a.tm_mon = m - 1; a.tm_mday = d; a.tm_hour = 12; a.tm_isdst = -1; return (long)(mktime(&a) / 86400); }
 static long today() { return dayNum(now.tm_year + 1900, now.tm_mon + 1, now.tm_mday); }
 static void dateOf(long dn, int& y, int& m, int& d, int& wd) { time_t s = (time_t)dn * 86400 + 43200; struct tm a; localtime_r(&s, &a); y = a.tm_year + 1900; m = a.tm_mon + 1; d = a.tm_mday; wd = a.tm_wday; }
@@ -590,7 +595,7 @@ static int trashUpcoming(Pick* out, int maxN, int loc = -1) {   // loc -1 = wszy
   int cnt = 0; long td = today();
   auto add = [&](long dn, const char* f) { for (int i = 0; i < cnt; i++) if (P[i].dn == dn) { for (int k = 0; k < P[i].n; k++) if (!strcmp(P[i].f[k], f)) return; if (P[i].n < 4) P[i].f[P[i].n++] = f; return; }
     if (cnt < 16) { P[cnt].dn = dn; P[cnt].n = 1; P[cnt].f[0] = f; cnt++; return; } int w = 0; for (int i = 1; i < 16; i++) if (P[i].dn > P[w].dn) w = i; if (dn < P[w].dn) { P[w].dn = dn; P[w].n = 1; P[w].f[0] = f; } };
-  if (loc <= 0) for (JsonObject r : X()["trash"].as<JsonArray>()) { const char* f = r["f"] | "zm"; int d = r["d"] | 0, e = max(1, (int)(r["e"] | 1)); long s0 = isoDay(r["s"] | "");
+  if (loc <= 0) for (JsonObjectConst r : X()["trash"].as<JsonArrayConst>()) { const char* f = r["f"] | "zm"; int d = r["d"] | 0, e = max(1, (int)(r["e"] | 1)); long s0 = isoDay(r["s"] | "");
     int wdT = (now.tm_wday + 6) % 7; long dn = td + ((d - wdT + 7) % 7);                    // d: 0 = poniedziałek
     if (e > 1 && s0 > 0) while (((dn - s0) / 7) % e) dn += 7;
     for (int i = 0; i < 4; i++) { add(dn, f); dn += 7 * e; } }
@@ -642,7 +647,7 @@ static void hTrash4() { if (W > 128) { hTrash4W(); return; }   // tydzień: kolo
 // ---------- odjazdy ----------
 static String lineTxt(const String& l) { return l.length() > 1 && l[0] == 'T' && isdigit(l[1]) ? l.substring(1) : l; }
 static RGB lineCol(const String& l) { if (l == "SKM" || l == "PKM" || l.startsWith("ZKA") || (l.length() > 1 && (l[0] == 'S' || l[0] == 'R') && (isdigit(l[1]) || l[1] == 'E'))) return RGB{0,110,190}; if (l.length() > 1 && l[0] == 'T' && isdigit(l[1])) return RGB{0,150,80}; if (l.length() && l[0] == 'N') return RGB{90,60,160}; int n = l.toInt(); if (n > 0 && n < 100) return RGB{220,130,0}; return RGB{200,40,40}; }   // tramwaj < 100 (Gdańsk), noc N
-static int depList(Dep* out, int maxN) { JsonVariant v = X()["depWalk"]; int walk = v | 0; String lines = X()["depLines"] | ""; lines.toUpperCase(); lines = "," + lines + ","; lines.replace(" ", "");
+static int depList(Dep* out, int maxN) { JsonVariantConst v = X()["depWalk"]; int walk = v | 0; String lines = X()["depLines"] | ""; lines.toUpperCase(); lines = "," + lines + ","; lines.replace(" ", "");
   int n = 0; time_t now_ = time(nullptr); for (int i = 0; i < deps.n && n < maxN; i++) { Dep d = deps.d[i]; int m = (d.at - now_) / 60 - walk; if (m < 0) continue; if (lines.length() > 2 && lines.indexOf("," + lineTxt(d.line) + ",") < 0) continue; d.at = m; out[n++] = d; } return n; }
 static void tDep() {
   Dep D[3]; int n = depList(D, 3);
@@ -659,7 +664,7 @@ static void tDep() {
 }
 static String fitTo(String s, int w, bool big) { while (s.length() && (big ? tw(s, 1) : tw3(s)) > w) s.remove(s.length() - 1); return s; }
 static String hhmmIn(int m) { time_t x = time(nullptr) + m * 60; struct tm a; localtime_r(&x, &a); return pad2(a.tm_hour) + ":" + pad2(a.tm_min); }
-static int walkMin() { JsonVariant v = X()["depWalk"]; return v | 0; }
+static int walkMin() { JsonVariantConst v = X()["depWalk"]; return v | 0; }
 static bool depEmpty(int n) { if (deps.ok && n) return false; eF = true; textC(deps.note == "rozklad" ? T("POBIERAM ROZKŁAD","LOADING TIMETABLE") : deps.ok ? T("BRAK ODJAZDÓW","NO DEPARTURES") : T("WYBIERZ PRZYSTANEK","PICK A STOP"), W / 2, 28, 1, deps.ok ? AMB : GRY); return true; }
 static int badgeB(int x, int y, const String& l) { String lt = lineTxt(l); int bw = max(13, tw(lt, 1) + 4); rect(x, y, bw, 9, lineCol(l)); text(lt, x + (bw - tw(lt, 1)) / 2, y + 1, 1, WHT); return bw; }
 static int badgeS(int x, int y, const String& l) { String lt = lineTxt(l); int bw = max(9, tw3(lt) + 3); rect(x, y, bw, 7, lineCol(l)); text3(lt, x + 1 + (bw - 1 - tw3(lt)) / 2, y + 1, WHT); return bw; }
@@ -1014,7 +1019,12 @@ static uint8_t dashNeed(const char* id) { static uint8_t M[12] = {0}; static uin
   for (int i = 0; i < 12; i++) if (!strcmp(id, K[i])) return M[i]; return 0; }
 // ekrany w rotacji i w podglądzie, razem z ekranami, z których danych korzystają włączone dashboardy
 static String baseIds(const String& s) { if (s.indexOf('~') < 0) return s; String o; o.reserve(s.length()); bool sk = false; for (size_t i = 0; i < s.length(); i++) { if (s[i] == '~') sk = true; else if (s[i] == ',') sk = false; if (!sk) o += s[i]; } return o; }   // „w_24~2” → „w_24”
-String onList() { String o = "," + baseIds(cfg.on) + ","; if (previewId.length() && millis() < previewUntil) o += baseIds(previewId) + ","; if (o.indexOf(",x_") < 0) return o; uint8_t m = 0; for (int a = o.indexOf(",x_"); a >= 0; a = o.indexOf(",x_", a + 1)) { int b = o.indexOf(',', a + 1); m |= dashNeed(o.substring(a + 1, b).c_str()); } if (m & 1) o += "t_dep,"; if (m & 2) o += "h_commute,"; if (m & 4) o += "t_bike,"; if (m & 8) o += "t_plcard,"; if (m & 16) o += "m_spot,"; return o; }
+static String onListB() { String o = "," + baseIds(cfg.on) + ","; if (previewId.length() && millis() < previewUntil) o += baseIds(previewId) + ","; if (o.indexOf(",x_") < 0) return o; uint8_t m = 0; for (int a = o.indexOf(",x_"); a >= 0; a = o.indexOf(",x_", a + 1)) { int b = o.indexOf(',', a + 1); m |= dashNeed(o.substring(a + 1, b).c_str()); } if (m & 1) o += "t_dep,"; if (m & 2) o += "h_commute,"; if (m & 4) o += "t_bike,"; if (m & 8) o += "t_plcard,"; if (m & 16) o += "m_spot,"; return o; }
+String onList() {   // pyta o nią kilkanaście miejsc w każdym obiegu pętli – wynik jest pamiętany ćwierć sekundy (zadania w tle liczą własną kopię)
+#ifndef HOST
+  extern TaskHandle_t loopTaskHandle; if (xTaskGetCurrentTaskHandle() != loopTaskHandle) return onListB();
+#endif
+  static String o; static uint32_t at = 0, rv = 0; if (!at || millis() - at > 250 || rv != cfgRev || pvNew) { at = millis() | 1; rv = cfgRev; o = onListB(); } return o; }
 // przedziały godzin „05:00-07:00+19:00-20:00”: 0 = poza nimi, 1 = w którymś, 2 = w części po północy (koniec wcześniejszy niż początek)
 int hrIn(const char* s, int m) { while (true) { int a, b, c, d; if (sscanf(s, "%d:%d-%d:%d", &a, &b, &c, &d) != 4) return 1; int f = a * 60 + b, e = c * 60 + d; if (f == e || (f < e && m >= f && m < e) || (f > e && m >= f)) return 1; if (f > e && m < e) return 2; while (*s && *s != '+' && *s != ',') s++; if (*s != '+') return 0; s++; } }
 // godziny ekranu: scrT = "c_big=10:00-11:00+19:00-20:00,c_ana=22:00-06:00"
@@ -1029,7 +1039,7 @@ static bool scrHours(const char* id) {
 // zegar z wybranym miastem: na czas rysowania podstawiamy godzinę tej strefy i podpisujemy miasto
 static void drawScr(const Screen* s) { struct Keep { bool v = blinkOn; ~Keep() { blinkOn = v; } } kb; blinkOn = X()["scBlink"] | blinkOn;   // ekrany mają własny wyłącznik migania, powiadomienia swój
   if (strcmp(s->grp, "clk") || !strcmp(s->id, "c_world") || !strcmp(s->id, "c_zones") || !strcmp(s->id, "c_kid")) { s->fn(); return; }
-  JsonVariant z = X()["scrP"][curKey]["z"]; if (!z.is<JsonArray>() || !z.size()) { s->fn(); return; } String e = zoneFind(z[0] | ""); struct tm keep = now; Zt q = zoneNow(e, &now); if (!q.ok) { now = keep; s->fn(); return; } s->fn(); now = keep; int w = tw3(q.lab) + 3; rect(0, 0, w, 8, BLK); text3(q.lab, 2, 1, AMB); }
+  JsonVariantConst z = X()["scrP"][curKey]["z"]; if (!z.is<JsonArrayConst>() || !z.size()) { s->fn(); return; } String e = zoneFind(z[0] | ""); struct tm keep = now; Zt q = zoneNow(e, &now); if (!q.ok) { now = keep; s->fn(); return; } s->fn(); now = keep; int w = tw3(q.lab) + 3; rect(0, 0, w, 8, BLK); text3(q.lab, 2, 1, AMB); }
 void screensLoop() {
   blinkOn = X()["uniBlink"] | true;
   wxi = 0;   // powiadomienia, auto itp. liczą zawsze z głównego miejsca
@@ -1048,7 +1058,7 @@ void screensLoop() {
   if (!introOn && pinCode[0] && (int32_t)(pinUntil - millis()) > 0) { text3C(T("KOD DO PANELU","PANEL CODE"), W / 2, 10, GRY); textC(pinCode, W / 2, 24, one() ? 1 : 3, AMB); currentId = "s_code"; return; }
   if (testOn()) { testDraw(); currentId = "s_test"; return; }
   if (!s && garSimStep()) { gPark(); currentId = "g_park"; return; }
-  if (timeOk) ntAuto();
+  { PfT pf(PF_NT); if (timeOk) ntAuto(); }
   rssiSample();
   if (millis() >= nUntil) while (nQn) { Ntf q = nQ[0]; ntDrop(0); if (q.cls == 'q' && millis() - q.at > 5000) continue; ntStart(q); break; }   // spóźnione szybkie przepadają
   static uint32_t ntAt = 0; if (millis() >= nUntil && ntAt) { rT0 += min((uint32_t)(millis() - ntAt), (uint32_t)(millis() - rT0)); ntAt = 0; }   // powiadomienie nie zabiera czasu pętli: przerwany ekran dokańcza swoje
@@ -1061,7 +1071,9 @@ void screensLoop() {
   if (!s && standbyActive()) { standbyDraw(); currentId = "z_sleep"; return; }
   bool drawn = false;
   if (!s) {
-    static const Screen* (&rot)[260] = psNew<const Screen*[260]>(); static uint8_t (&rotP)[260] = psNew<uint8_t[260]>(); static uint8_t (&rotL)[260] = psNew<uint8_t[260]>(); static uint16_t (&rotO)[260] = psNew<uint16_t[260]>(); int n = 0; auto rKey = [&](int i) { return cfg.on.substring(rotO[i], rotO[i] + rotL[i]); }; bool skip = false;
+    static const Screen* (&rot)[260] = psNew<const Screen*[260]>(); static uint8_t (&rotP)[260] = psNew<uint8_t[260]>(); static uint8_t (&rotL)[260] = psNew<uint8_t[260]>(); static uint16_t (&rotO)[260] = psNew<uint16_t[260]>(); static int n = 0; auto rKey = [&](int i) { return cfg.on.substring(rotO[i], rotO[i] + rotL[i]); }; static bool skip = false; static uint32_t lAt = 0, lRev = 0; static String lOn;
+    if (lAt && millis() - lAt < 250 && lRev == cfgRev && lOn == cfg.on) ; else {   // lista ekranów 4 razy na sekundę zamiast przy każdej klatce
+    PfT pf(PF_LIST); lAt = millis() | 1; lRev = cfgRev; lOn = cfg.on; n = 0; skip = false;
     for (int a = 0; a <= (int)cfg.on.length() && n < 260; ) {   // kolejność = kolejność w cfg.on (ustawiana w panelu przeciąganiem)
       int b = cfg.on.indexOf(',', a); if (b < 0) b = cfg.on.length(); String id = cfg.on.substring(a, b); int a0 = a; a = b + 1;
       const Screen* q = id.length() ? findScreen(id) : nullptr; if (!q || inList(cfg.goff, q->grp)) continue;
@@ -1077,7 +1089,7 @@ void screensLoop() {
       if (!strcmp(q->id, "o_fest")) { int lim = X()["cdFest"] | 0; long td = today(), dn = 1L << 30; int yy = now.tm_year + 1900; for (int y = yy; y <= yy + 1; y++) for (long z : {(long)dayNum(y, 12, 24), (long)easterDn(y), (long)dayNum(y, 12, 31)}) if (z >= td) dn = min(dn, z); if (lim && dn - td > lim) { skip = true; hidS(hidC, q, true); continue; } }   // święta: tyle dni przed
       if (!strcmp(q->id, "d_trade")) { long dn; int left = nextHandl(dn), lim = X()["tradeDays"] | 7; if (left < 0 || (lim && left > lim)) { skip = true; hidS(hidC, q, true); continue; } }
       hidS(hidC, q, false);
-      uint8_t wl[MAX_LOC]; int pp = wxCyc(q->id) && strncmp(q->id, "w_multi", 7) && strcmp(q->id, "w_alert") ? wxPlaces(id.c_str(), wl) : q->id[0] == 'k' && q->id[1] == '_' ? calPages(q->id) : plMulti(q->id) && planes.ok ? plNum() : 1, mu = pp > 1 && q->id[0] == 'k' ? calMul() : 1; for (int k = 0; k < pp * mu && n < 260; k++) { rotP[n] = k / mu; rotO[n] = a0; rotL[n] = id.length(); rot[n++] = q; } }   // kilka stron = kilka miejsc w pętli
+      uint8_t wl[MAX_LOC]; int pp = wxCyc(q->id) && strncmp(q->id, "w_multi", 7) && strcmp(q->id, "w_alert") ? wxPlaces(id.c_str(), wl) : q->id[0] == 'k' && q->id[1] == '_' ? calPages(q->id) : plMulti(q->id) && planes.ok ? plNum() : 1, mu = pp > 1 && q->id[0] == 'k' ? calMul() : 1; for (int k = 0; k < pp * mu && n < 260; k++) { rotP[n] = k / mu; rotO[n] = a0; rotL[n] = id.length(); rot[n++] = q; } } }   // kilka stron = kilka miejsc w pętli
     auto none = [&](bool wait) { gClear(); wxi = 0; kPgNow = -1; currentId = ""; int y = wait ? 17 : 12;   // sześć kropek z logo mruga po kolei, pod nimi jedno zdanie
       for (int i = 0; i < 6; i++) disc(W / 2 - 9 + (i % 3) * 9, y + (i / 3) * 9, 2, mixc(RGB{48,48,54}, AMB, powf(max(0.0f, sinf(t / 500.0f - i * 0.8f)), 2)));
       textC(wait ? T("CISZA I SPOKÓJ","ALL QUIET") : T("DODAJ EKRANY","ADD SCREENS"), W / 2, y + 19, 1, AMB); if (!wait) { String h = cfg.host + ".LOCAL"; h.toUpperCase(); text3C(h, W / 2, y + 34, GRY); } };

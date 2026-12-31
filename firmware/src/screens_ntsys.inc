@@ -26,7 +26,7 @@ static void syDraw(int i, const String& tt, const String& x, bool imp) { const S
 //JS-
 static int syIdx(const String& key) { if (key.startsWith("sy_")) for (int i = 0; i < SYN; i++) if (key.substring(3) == SYD[i].k) return i; return -1; }
 static void sy(const char* k, const String& a, const String& b, bool imp = false) { notifyShow(a, b, String("sys.") + k, "DESKDOTS", imp); }
-static float syLim(const char* k, float def) { JsonVariant v = X()["nsC"][k]; return v.isNull() ? def : v.as<float>(); }
+static float syLim(const char* k, float def) { JsonVariantConst v = X()["nsC"][k]; return v.isNull() ? def : v.as<float>(); }
 static String durS(uint32_t ms) { uint32_t m = ms / 60000; return m >= 120 ? String(m / 60) + " H" : m >= 1 ? String(m) + " MIN" : String(ms / 1000) + " S"; }
 static volatile int8_t netUp = -1; static volatile uint32_t netT = 0; static volatile bool netRunN = false;
 static void netChk(void*) { WiFiClient c; bool ok = c.connect(IPAddress(1, 1, 1, 1), 53, 3000); c.stop(); if (!ok) { ok = c.connect(IPAddress(8, 8, 8, 8), 53, 3000); c.stop(); } netUp = ok; netT = millis() | 1; netRunN = false; }

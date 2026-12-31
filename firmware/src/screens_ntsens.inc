@@ -35,7 +35,7 @@ static void nsDraw(int i, bool imp) { const NsD& d = NSD[i]; float v = nsVal(i),
 static float nsPr[13]; static int nsPn = 0; static uint32_t nsPt = 0, nsSit = 0, nsSeen = 0;   // ciśnienie co 15 min (3 h), początek siedzenia, ostatnia obecność
 static float nsVal(int i) { switch (i) { case 0: return sens.scd && sens.co2 > 0 ? sens.co2 : NAN; case 1: case 2: return sens.t; case 3: case 4: return sens.h; case 5: return sens.iaq >= 0 ? sens.iaq : NAN;
   case 6: return nsPn >= 5 && !isnan(sens.press) ? max(0.0f, nsPr[0] - sens.press) : NAN; case 7: return sens.lux; case 8: return sens.mot && nsSit ? (millis() - nsSit) / 60000.0f : NAN; case 9: return sens.ina ? sens.pw : NAN; } return NAN; }
-static float nsLim(int i) { if (i == 0) return X()["co2Alarm"] | 1500; JsonVariant v = X()["nsC"][NSD[i].k]; return v.isNull() ? NSD[i].lim : v.as<float>(); }
+static float nsLim(int i) { if (i == 0) return X()["co2Alarm"] | 1500; JsonVariantConst v = X()["nsC"][NSD[i].k]; return v.isNull() ? NSD[i].lim : v.as<float>(); }
 static void nmLoop(uint32_t m);
 static void nsLoop() { static uint32_t at = 0, since[NSN] = {0}, last[NSN] = {0}; uint32_t m = millis(); if (m - at < 5000 || m < 120000UL) return; at = m;
   if (!isnan(sens.press) && (!nsPt || m - nsPt > 900000UL)) { nsPt = m; if (nsPn == 13) { for (int i = 0; i < 12; i++) nsPr[i] = nsPr[i + 1]; nsPn = 12; } nsPr[nsPn++] = sens.press; }

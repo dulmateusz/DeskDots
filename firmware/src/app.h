@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.1231.025"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
+#define FW_VERSION "26.1231.026"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -135,6 +135,13 @@ struct Metar { bool ok = false; int wd = -1, ws = 0, wg = 0, vis = -1, ceil = -1
 struct Apt { const char *c, *ic, *n; float la, lo; int el, rw; }; extern const Apt* apt; void plHome(float& la, float& lo); float plHav(float a, float b, float c, float d); float plBrg(float a, float b, float c, float d);
 void crumbJob(int q, const char* n); void crumbFrame(); String crumbText(); void wdtRelax();   // crash.cpp
 extern Planes planes; void planesLoop(); enum { PL_SEEN = 2000 }; extern uint32_t* plSeen; void dayLoop(); void daySave();   // liczniki dnia w pliku (daystore.cpp)
+// pomiar płynności (tylko tryb deweloperski): średni i najdłuższy czas części pętli, w /api/status jako „pf”
+enum { PF_NET, PF_DATA, PF_SENS, PF_UNI, PF_BG, PF_DRAW, PF_NT, PF_LIST, PF_FLUSH, PF_N };
+#if defined(DEV_MODE) && !defined(HOST)
+extern uint32_t pfSum[PF_N], pfMax[PF_N]; struct PfT { int i; uint32_t t0; PfT(int k) : i(k), t0(micros()) {} ~PfT() { uint32_t d = micros() - t0; pfSum[i] += d; if (d > pfMax[i]) pfMax[i] = d; } };
+#else
+struct PfT { PfT(int) {} };
+#endif
 String onList();   // ",ekrany w rotacji,ekran z podglądu,"
 struct Dep { String line, dest; time_t at = 0; bool rt = false; int delay = 0; };   // delay [s] – tylko ZTM Gdańsk
 struct Deps { bool ok = false; int n = 0; Dep d[12]; String stop, note; uint32_t updated = 0; };
