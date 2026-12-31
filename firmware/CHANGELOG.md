@@ -1,4 +1,10 @@
-# DeskDots by mowmimejt – historia wersji
+# DeskDots – historia wersji
+
+## 26.1231.009
+
+- **Bluetooth radaru włącza się naprawdę:** urządzenie źle odczytywało przełącznik z panelu i zawsze widziało „wyłączony”. Ten sam błąd nie pozwalał wyłączyć pomiaru światła z radaru.
+- **Start:** kliknięcie w kafelek czujnika otwiera jego kartę w Czujnikach.
+- **Historia pomiarów:** godziny są znów pod wykresem.
 
 ## 26.1231.008
 

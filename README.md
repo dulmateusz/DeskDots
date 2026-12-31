@@ -1,4 +1,4 @@
-# DeskDots by mowmimejt
+# DeskDots
 
 Wyświetlacz informacyjny WiFi na biurko, zbudowany z gotowych modułów: płytka **Adafruit Matrix Portal S3** (ESP32-S3) i 1–3 panele LED **HUB75 P2.5 64×64** obok siebie (do 192×64 pikseli, ok. 50 × 21 cm).
 Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i wiele więcej. Wszystko ustawia się z przeglądarki, bez aplikacji i bez chmury.
@@ -140,4 +140,4 @@ Oprócz `/api/status` i `/api/notify` (chronione tokenem) adresy wymagają zalog
 
 ---
 
-DeskDots by mowmimejt · projekt hobbystyczny, urządzenie nie ma certyfikatów (CE itp.).
+DeskDots · projekt hobbystyczny, urządzenie nie ma certyfikatów (CE itp.).

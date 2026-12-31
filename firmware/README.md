@@ -1,4 +1,4 @@
-# DeskDots by mowmimejt – firmware
+# DeskDots – firmware
 
 Adafruit Matrix Portal S3 + 1, 2 lub 3 panele HUB75 64×64 P2.5 obok siebie.
 Bieżąca wersja i zmiany: [CHANGELOG.md](CHANGELOG.md)

@@ -132,7 +132,7 @@ static void ldCfgOn() { const uint8_t v[] = {0x01, 0x00}; ldCmd(0x00FF, v, 2); }
 static void ldCfgOff() { ldCmd(0x00FE); }
 static void put32(uint8_t* p, uint16_t key, uint32_t v) { p[0] = key; p[1] = key >> 8; p[2] = v; p[3] = v >> 8; p[4] = v >> 16; p[5] = v >> 24; }
 static void ldGateSens(uint16_t gate, uint8_t move, uint8_t still) { uint8_t d[18]; put32(d, 0, gate); put32(d + 6, 1, move); put32(d + 12, 2, still); ldCmd(0x0064, d, 18); }
-static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; return x[k] | def; }
+static float ex(const char* k, float def) { JsonDocument x; if (deserializeJson(x, cfg.extra)) return def; JsonVariant v = x[k]; return v.is<bool>() ? (v.as<bool>() ? 1.0f : 0.0f) : v | def; }   // przełączniki z panelu to true/false, a nie 1/0
 volatile bool ldPend = false; static String ldSig; static volatile uint32_t ldLook = 0; static bool ldEng = false; uint8_t ldGM[9], ldGS[9]; void ldWatch() { ldLook = millis() | 1; }
 int offSecs() { int s = (int)ex("offSec", 0); return s > 0 ? constrain(s, 5, 14400) : cfg.offAfter ? cfg.offAfter * 60 : 600; }   // po ilu sekundach bez nikogo zaczyna się czuwanie
 static String ldVer; static uint8_t ldBgM[9], ldBgS[9]; static bool ldBg = false, ldCalBad = false; static int ldCalN = 0;   // wersja radaru, tło pustego pokoju

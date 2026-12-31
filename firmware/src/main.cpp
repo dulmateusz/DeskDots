@@ -1,4 +1,4 @@
-// DeskDots by mowmimejt – Adafruit Matrix Portal S3 + 1..3 panele HUB75 64x64 P2.5
+// DeskDots – Adafruit Matrix Portal S3 + 1..3 panele HUB75 64x64 P2.5
 #include <Preferences.h>
 #include "app.h"
 #include <mbedtls/platform.h>
