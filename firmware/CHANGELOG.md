@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.023
+
+- **Nowe nazwy ekranów:** 202 z 272 ekranów ma prostszą nazwę, która mówi, co na nim widać. Twój wybór, kolejność i ustawienia zostają bez zmian.
+- **Nowe nazwy grup:** Pulpity, Odbiór odpadów, Pomiary i czujniki, Wiadomości i podcasty, Stan urządzenia, Animacje i logo, Ekrany systemowe.
+
 ## 26.1231.022
 
 - **Kafelki z godziną:** bez ikony, bo nachodziła na większe cyfry.
