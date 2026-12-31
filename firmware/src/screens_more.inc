@@ -58,8 +58,9 @@ static void icSun(int cx, int cy) { sunI(cx, cy, 6); }
 // ---------- tapety (16) ----------
 static void logoDots(int cx, int cy, int r, int n = 6) { int g = r * 2 + max(2, (int)roundf(r * 0.8f)); for (int i = 0; i < 6; i++) { int c = i % 3, rw = i / 3; disc(cx + (c - 1) * g, cy + (int)roundf((rw - 0.5f) * g), r, i < n ? (i % 2 == 0 ? LY : LG) : RGB{30,30,32}); } }
 static void logoSmall() { rect(W / 2 - 24, H / 2 - 6, 48, 12, BLK); textC("DESKDOTS", W / 2, H / 2 - 3, 1, WHT); }
-static void wLogo() { if (one()) { logoDots(32, 24, 5); textC("DESKDOTS", 32, 46, 1, WHT); return; } int k = W > 128 ? 2 : 1, c = RF(); logoDots(24, 32, W > 128 ? 6 : 5);
-  textC("DESKDOTS", c, 32 - (7 * k) / 2, k, WHT); }
+static void wLogo() {   // kropki i napis jako jedna całość, równo na środku w pionie i poziomie
+  if (one()) { logoDots(32, 24, 5); textC("DESKDOTS", 32, 44, 1, WHT); return; } const int r = W > 128 ? 5 : 4, k = W > 128 ? 2 : 1, g = r * 2 + max(2, (int)roundf(r * 0.8f)), dw = 2 * g + 2 * r + 1, gap = W > 128 ? 14 : 9; const int x = (W - dw - gap - tw("DESKDOTS", k)) / 2;
+  logoDots(x + g + r, 32, r); text("DESKDOTS", x + dw + gap, 32 - (7 * k + 1) / 2, k, WHT); }
 static void wGrid() { float ph = t / 1600.0f; for (int y = 0; y < 8; y++) for (int x = 0; x < W / 8; x++) { float v = 0.5f + 0.5f * sinf(ph + x * 0.35f - y * 0.5f); disc(x * 8 + 4, y * 8 + 4, v > 0.75f ? 2 : 1, mixc(BLK, (x + y) % 2 == 0 ? LY : LG, 0.25f + 0.75f * v)); } rect(W / 2 - 28, 20, 56, 24, BLK); textC("DESKDOTS", W / 2, 29, 1, WHT); }
 static void wPulse() { int cx = W / 2, cy = 32; float ph = (t % 2400) / 2400.0f; for (int k = 0; k < 3; k++) { float f = fmodf(ph + k / 3.0f, 1), r = f * max(W, 64) * 0.6f;
     for (int a = 0; a < 360; a += 4) { float q = a * PI / 180; int x = cx + cosf(q) * r, y = cy + sinf(q) * r; if (((x + y) / 3) % 2 == 0) px(x, y, mixc(BLK, k % 2 ? LG : LY, 1 - f)); } }
@@ -91,7 +92,7 @@ static void wPlasma() { wmLoad(wmBig()); float c = fmodf(t / 14.0f, W + 120) - 6
 // kropki spadają kolumnami i układają napis
 static void wCode() { wmLoad(wmBig()); float ph = t % 9000; bool out = ph > 7600; for (int x = 0; x < W; x++) { float dl = hh(x / wmK + 3) * 1700 + (x - wmX) * 6.0f; for (int y = H - 1; y >= 0; y--) { if (!wmM[y * W + x]) continue; float f = out ? 1 - constrain((ph - 7600 - hh(x / wmK) * 500) / 700, 0.0f, 1.0f) : constrain((ph - dl - (H - y) * 9) / 650, 0.0f, 1.0f); if (f <= 0) continue; float yy = out ? y + (1 - f) * 60 : y - (1 - f * f) * 60; int i = (x - wmX) / (6 * wmK); px(x, lroundf(yy), f < 1 ? (i % 2 ? LG : LY) : WHT); } } }
 // iskry unoszą się z logo
-static void wFire() { int r = one() ? 6 : 8, cy = 44; for (int i = 0; i < cfg.panels * 26; i++) { float life = 1800 + hh(i) * 2200, q = fmodf(t + hh(i + 7) * 9000, life) / life, x = W / 2 + (hh(i + 3) - .5f) * 60 + sinf(q * 7 + i) * 5 + (hh(i + 5) - .5f) * q * (W > 64 ? 150 : 50), y = cy - 6 - q * 58; RGB c = i % 3 ? LY : LG; pxf(x, y, mixc(BLK, c, powf(1 - q, 1.2f))); if (q < .35f) pxf(x + 1, y, mixc(BLK, c, .6f)); } logoDots(W / 2, cy, r); }
+static void wFire() { int r = one() ? 6 : 7, cy = one() ? 44 : 40; for (int i = 0; i < cfg.panels * 26; i++) { float life = 1800 + hh(i) * 2200, q = fmodf(t + hh(i + 7) * 9000, life) / life, x = W / 2 + (hh(i + 3) - .5f) * 60 + sinf(q * 7 + i) * 5 + (hh(i + 5) - .5f) * q * (W > 64 ? 150 : 50), y = cy - 6 - q * 58; RGB c = i % 3 ? LY : LG; pxf(x, y, mixc(BLK, c, powf(1 - q, 1.2f))); if (q < .35f) pxf(x + 1, y, mixc(BLK, c, .6f)); } logoDots(W / 2, cy, r); }
 // śnieg z kropek osiada na napisie
 static void wSnowfall() { wmLoad(wmBig()); for (int k = 0; k < cfg.panels * 34; k++) { int x = (k * 53 + (int)roundf(4 * sinf(t / 900.0f + k)) + W) % W, y = (int)fmodf(t / (60.0f + (k % 5) * 18) + k * 7, H); px(x, y, k % 6 == 0 ? LY : k % 3 ? LG : WHT); }
   float h = min(1.0f, (t % 24000) / 18000.0f) * wmK * 1.6f; for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) if (wmM[y * W + x]) { px(x, y, LY); if (y == 0 || !wmM[(y - 1) * W + x]) { int n = lroundf(h * (.7f + .3f * sinf(x * .9f))); for (int j = 1; j <= n; j++) px(x, y - j, WHT); } } }
