@@ -238,7 +238,7 @@ String sensorsJson() {
   if (sens.prox >= 0) d["prox"] = sens.prox; if (sens.gestAt) { d["gest"] = sens.gest; d["gestAgo"] = (millis() - sens.gestAt) / 1000; }
   if (sens.tapKind) d["tapKind"] = sens.tapKind; if (sens.actAt) { d["act"] = sens.act; d["actSrc"] = sens.actSrc; d["actAgo"] = (millis() - sens.actAt) / 1000; } d["accPk"] = f1(sens.accPk); sens.accPk = 0; if (sens.gone) d["gone"] = sens.gone;
   { static const char* const K[8] = {"sht", "scd", "lux", "bme", "apds", "lis", "mot", "ina"}; for (int i = 0; i < 8; i++) if (sens.rd[i]) d["age"][K[i]] = (millis() - sens.rd[i]) / 1000; }
-  if (!isnan(sens.press)) { extern float pressDrop3h(); d["press"] = f1(sens.press); d["pd3"] = f1(pressDrop3h()); } if (!isnan(sens.gas) && gasBase > 0) d["clean"] = (int)min(100.0f, 100 * sens.gas / gasBase);
+  if (!isnan(sens.press)) { extern float pressDrop3h(); d["press"] = f1(sens.press); extern bool press3hOk(); if (press3hOk()) d["pd3"] = f1(pressDrop3h()); } if (!isnan(sens.gas) && gasBase > 0) d["clean"] = (int)min(100.0f, 100 * sens.gas / gasBase);
   if (sens.ldCal >= 0) { d["ldCal"] = sens.ldCal; if (sens.ldCal < 100) d["ldCalLeft"] = (int)((CAL_WAIT + CAL_RUN - min(CAL_WAIT + CAL_RUN, (uint32_t)(millis() - sens.ldCalStart))) / 1000); if (ldCalBad) d["ldCalBad"] = true; } d["moveAgo"] = (millis() - sens.lastMove) / 1000;
   String s; serializeJson(d, s); return s;
 }

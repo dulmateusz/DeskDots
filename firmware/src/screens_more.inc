@@ -59,7 +59,7 @@ static void icSun(int cx, int cy) { sunI(cx, cy, 6); }
 static void logoDots(int cx, int cy, int r, int n = 6) { int g = r * 2 + max(2, (int)roundf(r * 0.8f)); for (int i = 0; i < 6; i++) { int c = i % 3, rw = i / 3; disc(cx + (c - 1) * g, cy + (int)roundf((rw - 0.5f) * g), r, i < n ? (i % 2 == 0 ? LY : LG) : RGB{30,30,32}); } }
 static void logoSmall() { rect(W / 2 - 24, H / 2 - 6, 48, 12, BLK); textC("DESKDOTS", W / 2, H / 2 - 3, 1, WHT); }
 static void wLogo() { if (one()) { logoDots(32, 24, 5); textC("DESKDOTS", 32, 46, 1, WHT); return; } int k = W > 128 ? 2 : 1, c = RF(); logoDots(24, 32, W > 128 ? 6 : 5);
-  textC("DESKDOTS", c, 32 - (7 * k) / 2 - 4, k, WHT); if (k == 2) textC("BY MOWMIMEJT", c, 32 + 7 + 2, 1, GRY); else text3C("BY MOWMIMEJT", c, 32 + 4 + 2, GRY); }
+  textC("DESKDOTS", c, 32 - (7 * k) / 2, k, WHT); }
 static void wGrid() { float ph = t / 1600.0f; for (int y = 0; y < 8; y++) for (int x = 0; x < W / 8; x++) { float v = 0.5f + 0.5f * sinf(ph + x * 0.35f - y * 0.5f); disc(x * 8 + 4, y * 8 + 4, v > 0.75f ? 2 : 1, mixc(BLK, (x + y) % 2 == 0 ? LY : LG, 0.25f + 0.75f * v)); } rect(W / 2 - 28, 20, 56, 24, BLK); textC("DESKDOTS", W / 2, 29, 1, WHT); }
 static void wPulse() { int cx = W / 2, cy = 32; float ph = (t % 2400) / 2400.0f; for (int k = 0; k < 3; k++) { float f = fmodf(ph + k / 3.0f, 1), r = f * max(W, 64) * 0.6f;
     for (int a = 0; a < 360; a += 4) { float q = a * PI / 180; int x = cx + cosf(q) * r, y = cy + sinf(q) * r; if (((x + y) / 3) % 2 == 0) px(x, y, mixc(BLK, k % 2 ? LG : LY, 1 - f)); } }

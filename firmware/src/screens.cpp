@@ -309,8 +309,8 @@ extern bool introOn;
 static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, plain = kropki układają się w logo, scan, fade = wschód
   static uint32_t t0 = 0, last = 0; static String was; uint32_t m = millis(); String st = previewId == "s_boot" && previewBoot[0] ? String(previewBoot) : String((const char*)(X()["boot"] | "dots"));
   if (introOn) { if (!last) t0 = m; was = st; } else if (!last || m - last > 500 || st != was) { t0 = m; was = st; } last = m;   // animacja od zera przy każdym pokazaniu i po zmianie wyglądu
-  float ph = min(1.0f, (introOn ? m - t0 : (m - t0) % 3400) / 2700.0f); const String s = "DESKDOTS"; const RGB L{245,245,245}; bool o = one(); int k = o ? 1 : fitK(s, 3, W - 48), y = o ? 10 : k == 3 ? 9 : 13, y1; int n = st == "logo" ? min(6, (int)(ph * 9)) : 6;
-  if (o) { logoDots(32, 17, 4, n); textC(s, 32, 32, 1, L); y1 = 40; y = 8; } else { int tot = 40 + tw(s, k), x0 = (W - tot) / 2; logoDots(x0 + 17, y + lroundf(7 * k / 2.0f), 4, n); text(s, x0 + 40, y, k, L); y1 = y + 7 * k; if (k < 3) { y1 = max(y1, y + 7 * k / 2 + 10); y = max(0, y + 7 * k / 2 - 10); } }
+  float ph = min(1.0f, (introOn ? m - t0 : (m - t0) % 3400) / 2700.0f); const String s = "DESKDOTS"; const RGB L{245,245,245}; bool o = one(); int k = o ? 1 : fitK(s, 3, W - 48), y = o ? 10 : k == 3 ? 14 : 18, y1; int n = st == "logo" ? min(6, (int)(ph * 9)) : 6;
+  if (o) { logoDots(32, 19, 4, n); textC(s, 32, 35, 1, L); y1 = 43; y = 10; } else { int tot = 40 + tw(s, k), x0 = (W - tot) / 2; logoDots(x0 + 17, y + lroundf(7 * k / 2.0f), 4, n); text(s, x0 + 40, y, k, L); y1 = y + 7 * k; if (k < 3) { y1 = max(y1, y + 7 * k / 2 + 10); y = max(0, y + 7 * k / 2 - 10); } }
   int m0 = max(0, y - 2), m1 = y1 + 2, sx = (int)(ph * (W + 20)) - 10; auto lit = [&](int x, int q) { uint8_t* p = fb + (q * W + x) * 3; return (p[0] | p[1] | p[2]) != 0; }; auto at = [&](int x, int q) { uint8_t* p = fb + (q * W + x) * 3; return RGB{p[0], p[1], p[2]}; };
   if (st == "plain") { static uint8_t* B = nullptr; if (!B) B = psArr<uint8_t>(192 * 64 * 3); if (B) { memcpy(B, fb, W * H * 3); memset(fb, 0, W * H * 3); for (int yy = m0; yy < m1; yy++) for (int xx = 0; xx < W; xx++) { uint8_t* p = B + (yy * W + xx) * 3; if (!(p[0] | p[1] | p[2])) continue;   // każda kropka leci ze swojego miejsca
       uint32_t h = (uint32_t)((xx / 3) * 7349 + (yy / 3) * 9151); h ^= h >> 7; h *= 0x9E3779B1u; h ^= h >> 15; float d = (h % 100) / 100.0f * .35f, q = constrain((ph * 1.25f - d) / .65f, 0.0f, 1.0f); q = 1 - powf(1 - q, 3); int ax = (h >> 8) % W, ay = (h >> 18) % 46; int X_ = lroundf(ax + (xx - ax) * q) , Y_ = lroundf(ay + (yy - ay) * q); if (X_ >= 0 && X_ < W && Y_ >= 0 && Y_ < H) px(X_, Y_, mixc(BLK, RGB{p[0], p[1], p[2]}, .3f + .7f * q)); } } }
@@ -319,7 +319,6 @@ static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, pl
     else if (st == "wave") { float d = (float)xx / W - ph * 1.4f + 0.2f; if (d >= 0) { float q = 1 - d / 0.15f; px(xx, yy, q <= 0 ? BLK : mixc(BLK, AMB, 0.25f + 0.75f * q)); } }
     else if (st == "fade") { int h = m1 - (int)((m1 - m0 + 2) * ph * 1.3f); px(xx, yy, yy > h + 1 ? c : yy >= h ? AMB : BLK); }   // wschód: logo i napis wyłaniają się od dołu, tło czarne
     else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < m0 || ay >= m1) px(ax, ay, RGB{90,90,96}); } } } }
-  if (o) text3C("BY MOWMIMEJT", 32, 43, GRY); else textC("BY MOWMIMEJT", W / 2, y1 + 6, 1, GRY);
   int yb = o ? 52 : 50; rect(8, yb, W - 16, 2, RGB{40,40,46}); rect(8, yb, lroundf((W - 16) * ph), 2, AMB); String v = FW_VERSION; if (o) v = v.substring(0, 14); text3C(v, W / 2, 57, GRY);
   if (st == "scan" && ph < 1) for (int yy = 0; yy < yb - 2; yy++) { if (sx >= 0 && sx < W) px(sx, yy, AMB); if (sx > 0 && sx <= W) px(sx - 1, yy, mixc(BLK, AMB, .45f)); } }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
@@ -787,6 +786,7 @@ static void transition(const String& id) {
 static void gauge(int x, int y, int w, float v, float mx, const float* z, const RGB* zc, int n) { for (int i = 0; i < n; i++) rect(x + lroundf(w * z[i] / mx), y, max(1, (int)lroundf(w * (z[i + 1] - z[i]) / mx) - 1), 4, mixc(zc[i], BLK, .45f)); arrow(x + lroundf(w * min(v, mx * .995f) / mx), y - 5, false, 4, WHT); }
 static float prH[36]; static int prN = 0;
 float pressDrop3h() { static uint32_t ht = 0; if (!isnan(sens.press) && (!ht || millis() - ht > 300000UL)) { ht = millis(); if (prN < 36) prH[prN++] = sens.press; else { memmove(prH, prH + 1, 35 * sizeof(float)); prH[35] = sens.press; } } return prN > 1 ? prH[0] - sens.press : 0; }   // 3 h co 5 min
+bool press3hOk() { return prN >= 36; }   // pełne 3 godziny od włączenia
 String pressJson() { String o = "["; for (int i = 0; i < prN; i++) { if (i) o += ','; o += String(prH[i], 1); } return o + "]"; }
 static void hPress() {
   if (!sens.bme || isnan(sens.press)) { noSensor("CZUJNIK BME688","BME688 SENSOR"); return; }

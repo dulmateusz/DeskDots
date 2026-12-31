@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0128.001
+
+- **Logo:** sama nazwa DeskDots, bez „by mowmimejt”, w panelu, przy logowaniu i na ekranach (startowy, tapeta z logo, wersja).
+- **Ustawienia ekranów:** bez paska z ikoną i nazwą grupy pod kafelkami. Przycisk „Zobacz ekrany” jest w wierszu tytułu.
+- **Ciśnienie:** podgląd na żywo pokazuje ostatnią godzinę, tak jak pozostałe czujniki, i nie zaczyna od zera po restarcie. „Zmiana w 3 godziny” pojawia się dopiero po trzech godzinach pomiarów.
+
 ## 26.003112.0120.001
 
 - **Szybkie ustawienia:** rozwinięta lista (np. czas przy Czuwaniu) i przesuwany suwak nie są już zamykane przez odświeżanie stanu urządzenia.

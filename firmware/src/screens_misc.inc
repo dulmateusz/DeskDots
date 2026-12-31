@@ -100,6 +100,6 @@ static void sChip() { float tc = temperatureRead(); RGB c = tc > 70 ? RED : tc >
 static void sVer2();
 static void sVer() { String v = FW_VERSION; if (one()) { textC(T("WERSJA","VERSION"), 32, 4, 1, GRY); text3C(v.substring(0, 9), 32, 18, WHT); text3C(v.substring(9), 32, 26, WHT); textC("DESKDOTS", 32, 42, 1, AMB); return; }
   sVer2(); }
-static void sVer2() { String v = FW_VERSION; if (!one()) { icChip(32, 32); int c = RF(); if (W > 128) { text3C(T("WERSJA","VERSION"), c, 14, GRY); textC(v, c, 27, 1, WHT); text3C("DESKDOTS BY MOWMIMEJT", c, 45, AMB); } else { text3C(T("WERSJA","VERSION"), c, 9, GRY); textC(v.substring(0, 9), c, 20, 1, WHT); textC(v.substring(9), c, 31, 1, WHT); text3C("DESKDOTS", c, 49, AMB); } return; }   // cały numer tą samą czcionką
-  info(T("WERSJA","VERSION"), GRY, icChip, v.substring(0, 9), WHT, v.substring(9), WHT, "DESKDOTS BY MOWMIMEJT", AMB); }
+static void sVer2() { String v = FW_VERSION; if (!one()) { icChip(32, 32); int c = RF(); if (W > 128) { text3C(T("WERSJA","VERSION"), c, 14, GRY); textC(v, c, 27, 1, WHT); text3C("DESKDOTS", c, 45, AMB); } else { text3C(T("WERSJA","VERSION"), c, 9, GRY); textC(v.substring(0, 9), c, 20, 1, WHT); textC(v.substring(9), c, 31, 1, WHT); text3C("DESKDOTS", c, 49, AMB); } return; }   // cały numer tą samą czcionką
+  info(T("WERSJA","VERSION"), GRY, icChip, v.substring(0, 9), WHT, v.substring(9), WHT, "DESKDOTS", AMB); }
 static void sLost() { sLink(2); }
