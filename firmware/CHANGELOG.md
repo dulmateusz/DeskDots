@@ -1,5 +1,13 @@
 # DeskDots – historia wersji
 
+## 26.1231.040
+
+- **Efekty przejścia i motywy jako kafelki:** każdy pokazuje na żywo swój efekt na miniaturach prawdziwych ekranów, przejścia także z wybraną szybkością. Kliknięcie zapisuje wybór od razu.
+- **Motyw:** nowa nazwa zamiast „Motyw świąteczny”. Działa na 36 ekranach zamiast 11: na zegarach, datach i prostych ekranach pogody.
+- **Ustawienia ekranu przed dodaniem:** opcje i godziny widać także wtedy, gdy ekranu nie ma jeszcze w pętli.
+- **Ekrany:** zębatka jest po prawej stronie i ma większe pole do kliknięcia.
+- **RSS:** grupa ekranów i zakładka w Ustawieniach ekranów nazywają się teraz „RSS” zamiast „Wiadomości”.
+
 ## 26.1231.039
 
 - **Ekrany czuwania w nowej kolejności:** najpierw zegary, potem kropki, na końcu linie i pozostałe. Usunięte „Kropla na wodzie” i „Wędrujący piksel”.

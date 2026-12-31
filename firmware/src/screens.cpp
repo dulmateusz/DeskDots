@@ -864,7 +864,7 @@ static void hRadar() {
 #include "screens_spotw.inc"
 #include "screens_uniw.inc"
 #include "screens_pres.inc"
-const Group GROUPS[] = {{"dash","Pulpity","Dashboards"},{"clk","Czas","Time"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"home","Odbiór odpadów","Waste"},{"sens","Pomiary i czujniki","Sensors"},{"fin","Finanse","Finance"},{"trans","Transport","Transport"},{"plane","Samoloty","Planes"},{"sport","Sport","Sport"},{"rss","Wiadomości i podcasty","News"},{"media","Media społecznościowe","Social media"},{"cd","Odliczanie","Countdown"},{"net","Stan urządzenia","Device status"},{"wall","Animacje i logo","Logo wallpapers"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sys","Ekrany systemowe","Startup"}};
+const Group GROUPS[] = {{"dash","Pulpity","Dashboards"},{"clk","Czas","Time"},{"date","Data","Date"},{"cal","Kalendarz","Calendar"},{"wx","Pogoda","Weather"},{"home","Odbiór odpadów","Waste"},{"sens","Pomiary i czujniki","Sensors"},{"fin","Finanse","Finance"},{"trans","Transport","Transport"},{"plane","Samoloty","Planes"},{"sport","Sport","Sport"},{"rss","RSS","RSS"},{"media","Media społecznościowe","Social media"},{"cd","Odliczanie","Countdown"},{"net","Stan urządzenia","Device status"},{"wall","Animacje i logo","Logo wallpapers"},{"spot","Spotify","Spotify"},{"uni","UniFi","UniFi"},{"sys","Ekrany systemowe","Startup"}};
 const int GROUP_COUNT = sizeof(GROUPS) / sizeof(GROUPS[0]);
 const Screen SCREENS[] = {
   {"m_spot","spot","Teraz gra","Now playing",mSpot},{"sp_big","spot","Duży tytuł utworu","Large title",spBig},{"sp_back","spot","Okładka w tle","Cover background",spBack},{"sp_vinyl","spot","Płyta winylowa","Vinyl record",spVinyl},{"sp_tape","spot","Kaseta magnetofonowa","Cassette",spTape},{"sp_wave","spot","Fala dźwięku","Track wave",spWave},{"sp_clock","spot","Zegar i muzyka","Clock & music",spClock},{"sp_next","spot","Teraz i następnie","Up next",spNext},
@@ -925,7 +925,8 @@ static void snow(const Thm& h) {
   for (int i = 0; i < flN; i++) { Flake& f = fl[i]; float p = i * 1.7f;
     if (!h.dir) { f.x += sinf(t / 900.0f + p) * .15f; f.y += cosf(t / 1100.0f + p) * .1f; } else { f.y += f.v * h.dir; f.x += sinf(f.y / 6 + p) * (h.big ? .35f : .15f); }
     if (f.y >= H) { f.y = 0; f.x = random(W); } if (f.y < 0) { f.y = H - 1; f.x = random(W); } if (f.x < 0) f.x += W; if (f.x >= W) f.x -= W;
-    int x = lroundf(f.x), y = lroundf(f.y); if (x < 0 || x >= W || y < 0 || y >= H) continue; int k = (y * W + x) * 3; if (fb[k] + fb[k + 1] + fb[k + 2] >= 30) continue;
+    int x = lroundf(f.x), y = lroundf(f.y); if (x < 0 || x >= W || y < 0 || y >= H) continue; int k = (y * W + x) * 3; if (fb[k] + fb[k + 1] + fb[k + 2] >= 75) continue;   // napisy i ikony zostają, ciemne tło może być zasłonięte
+   
     RGB c = mixc(BLK, h.c[i % h.n], h.tw ? .4f + .6f * fabsf(sinf(t / 400.0f + p)) : 1); if (h.heart) { px(x - 1, y, c); px(x + 1, y, c); px(x, y + 1, c); } else { px(x, y, c); if (h.big) px(x + 1, y, c); } }
 }
 static const Thm* thmNow() {   // wybrany motyw; „auto” według daty (liczone raz na minutę)
@@ -933,7 +934,7 @@ static const Thm* thmNow() {   // wybrany motyw; „auto” według daty (liczon
   if (s == "auto") { if (rev != cfgRev || millis() - at > 60000 || !at) { at = millis(); rev = cfgRev; aut = ""; if (timeOk) { int m = now.tm_mon + 1, d = now.tm_mday; int de = (int)(easterDn(now.tm_year + 1900) - today());
         aut = m == 12 || (m == 1 && d <= 6) ? ((m == 12 && d == 31) || (m == 1 && d == 1) ? "ny" : "xmas") : m == 2 && d >= 10 && d <= 14 ? "valentine" : de >= -1 && de <= 10 ? "easter" : (m == 10 && d >= 25) || (m == 11 && d == 1) ? "halloween" : m >= 3 && m <= 5 ? "spring" : m >= 6 && m <= 8 ? "summer" : m >= 9 && m <= 11 ? "autumn" : "none"; } else at = 0; } s = aut; }
   for (auto& h : THM) if (s == h.id) return &h; return nullptr; }
-static const char* SNOWY = "c_big,c_sec,c_ana,c_ampm,d_day,d_card,w_now,w_big,w_fc,h_temp,f_fx";
+static const char* SNOWY = "c_word,c_word2,c_grid,c_big,c_bar,c_sec,c_ana,c_roll,c_fill,c_rule,c_day,c_ampm,c_world,d_day,d_word,d_big,d_card,d_week,d_wk,d_mprog,d_year,d_season,d_trade,w_now,w_big,w_feel,w_part,w_tmrw,w_wknd,w_fc,w_sun,h_temp,h_comf,f_fx,k_first,t_logo";   // spokojne ekrany z wolnym miejscem; gęste wykresy i listy bez motywu
 
 // ---------- sterowanie bez telefonu (przyciski, gesty, stuknięcia) ----------
 int rotLive = 0, rotPos = 0; uint32_t rotSec = 0;   // ile pozycji ma teraz pętla (bez ukrytych i pustych; pogoda, kalendarz i samoloty mogą mieć po kilka)
