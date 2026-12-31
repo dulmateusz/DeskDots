@@ -23,12 +23,12 @@ Albo z PlatformIO: `pio run -t upload` w tym folderze.
 ## Panel zarządzania (przeglądarka)
 
 Opis zakładek jest w [głównym README](../README.md#panel-zarządzania-i-symulator). Najczęściej potrzebne:
-- **Ustawienia → Wygląd:** język, liczba paneli 1/2/3, jasność i kalibracja światła, tryb nocny, kolejność i obrót paneli, FM6126A.
+- **Ustawienia → Ogólne:** język, liczba paneli 1/2/3, jasność, tryb nocny, czuwanie, kolejność i obrót paneli, FM6126A.
+- **Czujniki → Światło:** zakres automatycznej jasności.
 - **Ustawienia → Aktualizacja:** instalacja nowej wersji z GitHuba albo z pliku `firmware.bin`.
-- **Ustawienia → Kopia ustawień:** przeniesienie wszystkiego na drugą płytkę jednym plikiem.
-- **Start → dziennik:** błędy, przyczyny restartów i wolna pamięć.
-
-Przyciskom UP i DOWN na płytce przypisuje się akcje w Czujnikach.
+- **Ustawienia → Kopia:** przeniesienie wszystkiego na drugą płytkę jednym plikiem.
+- **Ustawienia → Przyciski:** co robią przyciski UP i DOWN na płytce.
+- **Start → dziennik zdarzeń:** błędy, przyczyny restartów i wolna pamięć.
 
 ## Gdy coś wygląda źle
 
@@ -40,6 +40,7 @@ Przyciskom UP i DOWN na płytce przypisuje się akcje w Czujnikach.
 ## Budowanie
 
 `pio run` – panel WWW z `web/index.html` jest automatycznie pakowany do firmware (tools/embed_web.py).
+Żeby panel zajmował mniej pamięci, zainstaluj raz narzędzia: `npm install` w `tools/min` i `pip install zopfli`. Bez nich firmware też się zbuduje, tylko panel będzie większy.
 Podgląd ekranów bez płytki: `python3 host/build.py` (PC) i `python3 host/build.py wasm` (symulator).
 Pliki: `src/screens.cpp` i `src/screens_*.inc` ekrany, `src/data.cpp` pogoda/powietrze (Open-Meteo) i kursy (NBP), `src/net.cpp` WiFi i tryb konfiguracji,
 `src/web.cpp` panel WWW + API, `src/display.cpp` sterowanie panelami.

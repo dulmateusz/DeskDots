@@ -11,7 +11,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 
 ## Co potrafi
 
-**Ekrany** (253 w 17 grupach; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
+**Ekrany** (246 w 17 grupach, do tego ekrany startowe i systemowe; własna kolejność, godziny i czas wyświetlania, ten sam ekran można dodać kilka razy z innymi ustawieniami):
 - **Dashboard:** 8 gotowych plansz i 4 własne, układane z kafelków.
 - **Czas:** zegar cyfrowy, duży, analogowy, słowny (PL/EN), strefy czasowe i czas wybranego miasta, data, numer tygodnia, dzień roku, pora roku, imieniny.
 - **Pogoda** (Open-Meteo, a gdy nie odpowiada – MET Norway, CC BY 4.0; bez klucza): teraz, godzinowa, prognoza na kilka dni, kilka miejsc naraz.
@@ -36,7 +36,7 @@ Pokazuje czas, pogodę, kursy walut, dane z domu i czujników, powiadomienia i w
 | INA228 / INA237 / INA238 (także INA260) | pobór prądu, napięcie, zużycie kWh i koszt |
 | LIS3DH (na płytce) | stuknięcia i obrót |
 
-Historia czujników (od doby do 5 lat) z wykresami i eksportem CSV.
+**Archiwum pomiarów** (od doby do 5 lat) z wykresami i eksportem CSV: temperatura, wilgotność, CO₂, światło, obecność, ciśnienie, jakość powietrza i pobór prądu. Osobno zapisywany jest stan urządzenia: temperatura procesora, sygnał Wi-Fi, wolna pamięć i opóźnienia. Dane zostają po restarcie i aktualizacji i są w kopii zapasowej.
 
 **Sterowanie:** przyciski UP/DOWN na płytce, gesty, stuknięcia i panel w przeglądarce. Każdemu zdarzeniu można przypisać akcję: następny ekran, pauza, jasność, czuwanie.
 
@@ -68,15 +68,16 @@ Szczegóły i rozwiązywanie problemów: [firmware/README.md](firmware/README.md
 ## Panel zarządzania i symulator
 
 Panel jest wbudowany w firmware i działa pod adresem urządzenia, na komputerze i telefonie, po polsku i angielsku. Zakładki:
-- **Start** – podgląd na żywo, szybkie ustawienia, stan danych, historia czujników i dziennik,
+- **Start** – pogoda i najbliższe wydarzenia, odczyty czujników z wykresem doby, historia pomiarów, stan urządzenia i usług, dziennik zdarzeń,
 - **Kalendarz** – agenda z linków iCal,
 - **Ekrany** – co pokazywać; przycisk „Dodaj” i ustawienia każdego ekranu pod miniaturami,
 - **Kolejność ekranów** – kolejność, godziny, powielanie,
 - **Ustawienia ekranów** – miejsca, waluty, adresy i inne źródła danych,
 - **Powiadomienia** i **Ustawienia powiadomień**,
 - **Czujniki** i **Integracje** (osobno),
-- **Kopia ustawień**: jeden plik z ustawieniami, kontami (zaszyfrowane hasłem) i historią, do przeniesienia na drugą płytkę,
-- **Ustawienia** – wyświetlacz, WiFi, test, aktualizacja, system.
+- **Ustawienia** – zakładki: Ogólne (język, liczba paneli, jasność, czuwanie), Przyciski, Wi-Fi, Hasło, Test, Urządzenie (stan i wykresy), Kopia (jeden plik z ustawieniami, kontami zaszyfrowanymi hasłem i historią) i Aktualizacja.
+
+Nad każdą zakładką jest podgląd na żywo ze sterowaniem i szybkie ustawienia: jasność, czas ekranu, tryb nocny i czuwanie. Tę część można zwinąć do jednego paska.
 
 Panel można chronić hasłem. Hasła i klucze (UniFi, TomTom, YouTube, Spotify, Steam, Twitch) zostają w pamięci urządzenia i nigdy nie wracają do przeglądarki.
 
@@ -130,7 +131,7 @@ Numer wersji ma format `rr.00ddmm.ggmm.nnn` (rok, dzień, miesiąc, godzina, min
 |---|---|
 | `GET /api/status` | stan urządzenia i wersja (bez logowania) |
 | `GET /api/sensors` | bieżące odczyty czujników |
-| `GET /api/history` | historia czujników (też CSV) |
+| `GET /api/history` | archiwum pomiarów (też CSV) |
 | `GET /api/frame` | aktualna klatka ekranu |
 | `POST /api/notify?k=TOKEN` | powiadomienie z zewnątrz |
 | `POST /api/next`, `/api/pause`, `/api/sleep` | sterowanie ekranami |

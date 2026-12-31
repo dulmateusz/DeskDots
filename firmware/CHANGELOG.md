@@ -1,5 +1,13 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0100.001
+
+- **Góra panelu jest niższa:** przyciski są po lewej od ekranu, a szybkie ustawienia po prawej w zwartych wierszach.
+- **Góra panelu się zwija:** strzałka obok „Uśpij” zostawia jeden wąski pasek z miniaturą, nazwą ekranu i przyciskami. Panel pamięta wybór.
+- **Kolejność ekranów:** miniatury są dalej w prawo, więc długie nazwy mieszczą się w jednej linii. Podtytuł i czcionki jak na innych stronach.
+- Ustawienia powiadomień → UniFi: wyjaśnione, że jeden adres działa dla wszystkich zdarzeń, a gdzie skopiować osobny.
+- **Czuwanie** w szybkich ustawieniach: przy „Gdy nikogo nie ma” widać i można zmienić czas, po którym wyświetlacz gaśnie (od 30 s do godziny). Dokładny czas z sekundami zostaje w Czujniki → Obecność.
+
 ## 26.003112.0022.001
 
 - **Ustawienia ekranów, Ustawienia powiadomień i Kalendarz** w układzie Czujników: kafelki zakładek z lampkami i liczbą włączonych ekranów lub powiadomień, karty w jednym stylu.
