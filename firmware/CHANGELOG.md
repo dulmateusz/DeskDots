@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.035
+
+- **Pomiar CO₂ co 30 sekund** zamiast co 5, dzięki czemu czujnik SCD40 mniej się grzeje. Po włączeniu pierwszy odczyt jest nadal po kilku sekundach.
+- **Odczyt CO₂ po zapisie ustawień:** nie znika już do następnego pomiaru.
+
 ## 26.1231.034
 
 - **Nowy ekran czuwania „Zegar z kreskami”:** duża godzina na środku, nad nią data, a dookoła kreski, które wydłużają się z każdą sekundą i po minucie zaczynają od nowa.

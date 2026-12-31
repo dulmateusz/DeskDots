@@ -37,13 +37,15 @@ static void tslSetup();
 static float gasBase = 0;   // najwyższy opór gazu z ostatnich godzin = „czyste powietrze” (przybliżenie bez biblioteki Bosch BSEC)
 static bool cmd16(uint8_t a, uint16_t c) { Wire.beginTransmission(a); Wire.write(c >> 8); Wire.write(c & 0xFF); return Wire.endTransmission() == 0; }
 
+static bool scdSlow = false;   // SCD4x: po włączeniu co 5 s, a po pierwszym odczycie co 30 s (mniej się grzeje)
 void sensorsBegin() {
+  struct { bool on; int c; float t, h; uint32_t rd; } o{sens.scd, (int)sens.co2, sens.scdT, sens.scdH, sens.rd[1]};
   { bool l = sens.lis, a = sens.apds; sens = Sensors(); sens.lis = l; sens.apds = a; }   // LIS3DH i APDS9960 uruchamia inputBegin() – ponowne szukanie ich nie wyłącza
   if (cfg.i2cOn) {
     Wire.begin(16, 17); Wire.setClock(100000);
     sens.sht = ping(0x44); sens.bh = ping(0x23); sens.scd = ping(0x62);
     if (sens.bh) { Wire.beginTransmission(0x23); Wire.write(0x10); Wire.endTransmission(); }   // pomiar ciągły 1 lx
-    if (sens.scd) cmd16(0x62, 0x21B1);                                                           // pomiar okresowy co 5 s
+    if (sens.scd) { if (cmd16(0x62, 0x21B1) || !o.on) scdSlow = false; if (o.on) { sens.co2 = o.c; sens.scdT = o.t; sens.scdH = o.h; sens.rd[1] = o.rd; } }   // czujnik w trakcie pomiaru odrzuca to polecenie; ostatni odczyt zostaje po zapisie ustawień
     if (ping(0x29) && tsl.begin(&Wire)) { sens.tsl = true; tslSetup(); }                       // TSL2591 – światło
     if ((ping(0x77) && bme.begin(0x77, true)) || (ping(0x76) && bme.begin(0x76, true))) { sens.bme = true;   // BME688 – warunki
       bme.setTemperatureOversampling(BME680_OS_8X); bme.setHumidityOversampling(BME680_OS_2X); bme.setPressureOversampling(BME680_OS_4X); bme.setIIRFilterSize(BME680_FILTER_SIZE_3); }
@@ -103,7 +105,8 @@ static float hOffV = 0; static void readSht() {
 static void readBh() { if (Wire.requestFrom(0x23, 2) != 2) return; uint16_t v = (Wire.read() << 8) | Wire.read(); sens.lux = v / 1.2f; sens.rd[2] = millis(); }
 // SCD4x: samokalibracja i wysokość n.p.m. – czujnik przyjmuje je tylko po zatrzymaniu pomiaru (0,5 s), więc krok po kroku, bez czekania
 static bool scdSet(uint16_t c, uint16_t v) { uint8_t b[2] = {(uint8_t)(v >> 8), (uint8_t)v}, k = 0xFF; for (uint8_t x : b) { k ^= x; for (int i = 0; i < 8; i++) k = k & 0x80 ? (k << 1) ^ 0x31 : k << 1; } Wire.beginTransmission(0x62); Wire.write(c >> 8); Wire.write(c & 0xFF); Wire.write(b[0]); Wire.write(b[1]); Wire.write(k); return Wire.endTransmission() == 0; }
-static bool scdCfg() { static uint32_t rev = 0xFFFFFFFF, stopAt = 0; static int cur = -1, want = 0; if (stopAt) { if (millis() - stopAt < 600) return true; stopAt = 0; if (scdSet(0x2416, want >> 16) && (delay(2), scdSet(0x2427, want & 0xFFFF))) cur = want; delay(2); cmd16(0x62, 0x21B1); return true; }
+static bool scdCfg() { static uint32_t rev = 0xFFFFFFFF, stopAt = 0; static int cur = -1, want = 0; if (stopAt) { if (millis() - stopAt < 600) return true; stopAt = 0; if (scdSet(0x2416, want >> 16) && (delay(2), scdSet(0x2427, want & 0xFFFF))) cur = want; delay(2); cmd16(0x62, scdSlow ? 0x21AC : 0x21B1); return true; }
+  if (!scdSlow && sens.co2 > 0 && cur >= 0) { static uint32_t tryAt = 0; if (!tryAt || millis() - tryAt > 10000) { tryAt = millis() | 1; if (cmd16(0x62, 0x3F86)) { scdSlow = true; stopAt = millis() | 1; return true; } } }   // pierwszy odczyt już jest: dalej co 30 s
   if (rev == cfgRev) return false; rev = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); want = ((x["co2Asc"] | true) ? 1 : 0) << 16 | constrain((int)(x["alt"] | 20), 0, 3000); if (want == cur) return false; if (cmd16(0x62, 0x3F86)) stopAt = millis() | 1; return true; }
 static float scdOff = 0;   // własna korekta SCD4x (scdOff, dziesiąte °C); bez niej ta sama co SHT, jak dawniej
 static void readScd() {
