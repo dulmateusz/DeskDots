@@ -1,3 +1,4 @@
+#pragma GCC optimize("O2")   // rysowanie i wysyłanie obrazu: szybkość ważniejsza niż rozmiar
 #include "app.h"
 #include <ArduinoJson.h>
 #include <ESP32-HUB75-MatrixPanel-I2S-DMA.h>

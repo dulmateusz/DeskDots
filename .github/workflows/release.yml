@@ -19,7 +19,7 @@ jobs:
           path: ~/.platformio
           key: pio-${{ hashFiles('firmware/platformio.ini') }}
       - name: Instalacja PlatformIO
-        run: pip install platformio esptool
+        run: pip install platformio esptool zopfli && cd firmware/tools/min && npm install --silent   # terser i clean-css: mniejszy panel WWW
       - name: Budowanie
         working-directory: firmware
         run: pio run -e matrixportal_s3

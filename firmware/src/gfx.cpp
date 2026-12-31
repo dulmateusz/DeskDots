@@ -1,3 +1,4 @@
+#pragma GCC optimize("O2")   // rysowanie i wysyłanie obrazu: szybkość ważniejsza niż rozmiar
 #include "gfx.h"
 #include <functional>
 // czcionka 5x7 (bity od lewej), ta sama co w symulatorze

@@ -1,5 +1,13 @@
 # DeskDots – historia wersji
 
+## 26.1231.025
+
+- **Wykres na dobę i na 12 godzin:** jedno równe tło pod linią temperatury zamiast osobnego koloru dla dnia i nocy.
+- **Mniejszy program:** ponad 300 KB wolnego miejsca więcej na kolejne funkcje i aktualizacje.
+- **Stabilność:** większy zapas pamięci dla głównego programu, szybsze rysowanie obrazu.
+- **Dziennik:** pojedyncza nieudana odpowiedź serwera, który odpowiada co chwilę, nie jest już liczona jako błąd.
+- **Ostrzeżenia pogodowe:** „Jeszcze ponad 1 h” mieści się bez przewijania.
+
 ## 26.1231.024
 
 - **Odświeżanie po aktualizacji:** strona znowu wczytuje się sama po zakończeniu aktualizacji, także w innych otwartych kartach.

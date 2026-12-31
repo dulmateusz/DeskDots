@@ -2,6 +2,7 @@
 #include <Preferences.h>
 #include "app.h"
 #include <mbedtls/platform.h>
+SET_LOOP_TASK_STACK_SIZE(12 * 1024);   // domyślne 8 KB zostawiało niecałe 3 KB zapasu
 // bufory TLS (2 × 16 KB na połączenie) w PSRAM – w pamięci wewnętrznej brakowało na nie miejsca obok obrazu i WiFi
 static void* tlsCalloc(size_t n, size_t s) { void* p = n * s >= 512 ? heap_caps_calloc(n, s, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) : nullptr; return p ? p : heap_caps_calloc(n, s, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 void webLoop();

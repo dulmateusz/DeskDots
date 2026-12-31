@@ -36,10 +36,12 @@ void logLoop() {   // błędy zapisuje od razu (najwyżej raz na minutę), reszt
   static bool rd = false, tm_ = false; static uint32_t at = 0; if (!L) return; if (!rd) { rd = true; logLoad(); lAny = true; return; }
   if (!tm_ && time(nullptr) > 1600000000) { tm_ = true; LLock k; uint32_t b0 = (uint32_t)time(nullptr) - millis() / 1000; for (int q = 0; q < Ln; q++) if (L[q].t < 1600000000UL) L[q].t += b0; }   // wpisy sprzed ustawienia zegara dostają prawdziwą godzinę
   uint32_t m = millis(); if (tm_ && ((lNew && m - at > 60000UL) || (lAny && m - at > 3600000UL))) { at = m; logSave(); } }
-static uint32_t failAt[24];
+static uint32_t failAt[24]; static bool failSk[24];
 static int failIdx(const char* src) { for (int i = 0; i < failN; i++) if (!strcmp(failSrc[i], src)) return i; if (failN < 24) { strlcpy(failSrc[failN], src, 14); failOn[failN] = 0; return failN++; } return -1; }
 void devNetResult(const char* src, int code) {
   int i = failIdx(src); bool ok = code == 200 || code == 204 || code == 206;   // 204 = brak treści, np. w Spotify nic nie gra
+  // jedno potknięcie serwera, z którego dane przychodzą co chwilę, nie jest błędem – zapis dopiero, gdy nie uda się też drugi raz
+  if (i >= 0) { if (ok) failSk[i] = false; else if ((code < 0 || code >= 500) && !failOn[i] && !failSk[i] && okT[i] && nowT() - okT[i] < 300) { failSk[i] = true; return; } }
   if (!ok) { String sh = code < 0 ? String("Brak połączenia z serwerem") : code == 401 || code == 403 ? "Odmowa dostępu (HTTP " + String(code) + ")" : code == 429 ? String("Za dużo zapytań (HTTP 429)") : "Serwer odpowiedział błędem HTTP " + String(code), m = code < 0 ? sh + " (" + HTTPClient::errorToString(code) + ", wolna pamięć " + String(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024) + "/" + String(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024) + " KB)" : code == 401 || code == 403 ? sh + " – sprawdź klucz" : sh;
     devLog(2, src, m); if (i >= 0) { if (!failOn[i]) failAt[i] = millis() | 1; failOn[i] = 1; erT[i] = nowT(); strlcpy(failMsg[i], sh.c_str(), 64); } }
   else if (i >= 0) { okT[i] = nowT(); if (failOn[i]) { failOn[i] = 0; devLog(0, src, "Działa ponownie"); } }
