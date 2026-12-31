@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.039
+
+- **Ekrany czuwania w nowej kolejności:** najpierw zegary, potem kropki, na końcu linie i pozostałe. Usunięte „Kropla na wodzie” i „Wędrujący piksel”.
+- **Zapis od razu po kliknięciu:** ekran czuwania i jego opcje, ekran startowy oraz ekran podczas aktualizacji nie wymagają już przycisku „Zapisz”.
+
 ## 26.1231.038
 
 - **Ekrany czuwania jako kafelki:** każdy ma żywą miniaturę, w takim samym stylu jak ekran startowy. Kliknięcie wybiera ekran i pokazuje go na wyświetlaczu przez 10 sekund.
