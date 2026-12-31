@@ -1,5 +1,16 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0120.001
+
+- **Szybkie ustawienia:** rozwinięta lista (np. czas przy Czuwaniu) i przesuwany suwak nie są już zamykane przez odświeżanie stanu urządzenia.
+- **Jasność:** wiersz nazywa się „Jasność automatyczna” albo „Jasność ręczna”, zależnie od przełącznika. Napis „auto” usunięty.
+- **Menu:** bez plakietki „nowa wersja” przy Ustawieniach. O nowej wersji informuje kafelek na Starcie i zakładka Aktualizacja.
+- **Historia pomiarów:** wykres ma skalę z liniami i jednostką, a mała zmiana (np. 0,1°) nie rozciąga się już na całą wysokość. Dymek jest obok kursora, nie zasłania zakładek i w widoku godziny pokazuje godzinę.
+- **Historia pomiarów jest niższa:** minimum, średnia i maksimum są pod kreską, w jednym wierszu z okresem.
+- **Odczyty z czujników:** bez małych wykresów w kafelkach, bo powtarzały historię pod spodem.
+- **Podgląd na żywo czujników:** najechanie na wykres pokazuje wartość także wtedy, gdy jest dopiero kilka pomiarów.
+- **Podgląd ekranu:** kliknięcie w ekran zwija i rozwija górę panelu.
+
 ## 26.003112.0106.001
 
 - **Ekrany:** liczby na wyświetlaczu znów mają kropkę (22.4°), także kwoty.
