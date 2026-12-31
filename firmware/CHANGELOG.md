@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.022
+
+- **Kafelki z godziną:** bez ikony, bo nachodziła na większe cyfry.
+
 ## 26.1231.021
 
 - **Kafelki na ekranach:** temperatura (np. 21.7°), godziny i ciśnienie z czterema cyframi mają cyfry tej samej wielkości co pozostałe kafelki.
