@@ -1,5 +1,12 @@
 # DeskDots – historia wersji
 
+## 26.1231.016
+
+- **Korekta temperatury, wilgotności i światła:** jaśniejsze opisy, podpisane pole wartości referencyjnej, zawsze widoczna „Aktualna korekta” i przycisk „Przywróć pomiar bez korekty”. Wilgotność w punktach procentowych.
+- **Zakres komfortu:** panel pokazuje, jakich granic używa, a wykres ma zaznaczoną całą strefę, podpisany punkt „teraz” i cieńszą, wygładzoną linię ostatniej godziny.
+- **Temperatura i wilgotność:** dwa podpisane wykresy ze wspólną osią czasu.
+- **Progi wilgotności:** nazwy „Niska wilgotność: poniżej” i „Wysoka wilgotność: powyżej”.
+
 ## 26.1231.015
 
 - **Ocena oświetlenia** (dawniej „Czy światła jest dość?”): karta jest teraz wyżej, zaraz pod „Automatyczną jasnością”. Wybierasz pomieszczenie i aktywność, a zakres zależy od aktywności.
