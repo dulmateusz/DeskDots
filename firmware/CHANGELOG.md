@@ -1,5 +1,14 @@
 # DeskDots – historia wersji
 
+## 26.1231.015
+
+- **Ocena oświetlenia** (dawniej „Czy światła jest dość?”): karta jest teraz wyżej, zaraz pod „Automatyczną jasnością”. Wybierasz pomieszczenie i aktywność, a zakres zależy od aktywności.
+- **Czytelniejszy wynik:** aktualny pomiar, zalecany zakres, ocena, ile brakuje do granicy i czas pomiaru. Pasek ma skalę w luksach i wartość nad znacznikiem.
+- **Spokojniejszy odczyt:** ocena korzysta ze średniej z kilku pomiarów. Gdy czujnik nie odpowiada, panel to pisze zamiast pokazywać stary wynik.
+- **Lumeny osobno:** zamiast przełącznika jest kalkulator, ile lumenów powinny mieć lampy.
+- **Automatyczna jasność w parach:** ciemny pokój i jasny pokój mają po jednym wierszu: próg światła i jasność ekranu. „Sprawdź działanie” to osobna karta.
+- **Wykres jasności ekranu:** wrócił jako krzywa, z podpisanym punktem „teraz” oraz ciemnym i jasnym pokojem.
+
 ## 26.1231.014
 
 - **Kalendarz w panelu, wydarzenia od–do:** przy każdym wydarzeniu widać godzinę początku i końca, np. 16:30–17:15.
