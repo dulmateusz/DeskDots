@@ -32,4 +32,4 @@ static void uWan() { if (!uni.ok) { uniWait(); return; }
 static void camI(int cx, int cy) { rect(cx - 10, cy - 6, 16, 12, WHT); for (int j = 0; j < 8; j++) rect(cx + 6, cy - j / 2, 1, j + 1, WHT); disc(cx - 2, cy, 3, BLK); }
 static void nUpd2() { if (String(X()["updUrl"] | "") == "off") { nUpd(); return; }
   info(T("AKTUALIZACJA","UPDATE"), GRY, icShield, ext.updNew ? T("JEST NOWA","NEW VERSION") : T("AKTUALNA","UP TO DATE"), ext.updNew ? AMB : GRN, ext.updNew ? ext.updVer : String(FW_VERSION), WHT,
-    ext.updErr.length() ? String(T("BŁĄD ","ERROR ")) + ext.updErr : String(T("SPRAWDZANE CO DOBĘ","CHECKED DAILY")), GRY); }
+    ext.updErr.length() ? String(T("BŁĄD ","ERROR ")) + ext.updErr : String(T("CO GODZINĘ","EVERY HOUR")), GRY); }

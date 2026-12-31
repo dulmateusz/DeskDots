@@ -28,15 +28,16 @@ static void alerts() {
       bool dup = false; for (int i = 0; i < ext.alertN; i++) if (ext.alert[i].endsWith(msg)) dup = true; if (dup || !msg.length()) continue;
       bool mine = stop.length() && (nm.indexOf(stop.substring(0, min(8, (int)stop.length()))) >= 0); if (mine || ext.alertN < 4) ext.alert[ext.alertN++] = nm + ": " + msg; } }
   h.end(); }
-// wersja rr.00ddmm.ggmm.nnn → liczba do porównania (rok, miesiąc, dzień, godzina, minuta, numer)
-static uint64_t verKey(const String& v) { if (v.length() < 18) return 0; int rr = v.substring(0, 2).toInt(), dd = v.substring(5, 7).toInt(), mm = v.substring(7, 9).toInt(), hh = v.substring(10, 12).toInt(), mi = v.substring(12, 14).toInt(), n = v.substring(15).toInt();
-  return ((((((uint64_t)rr * 100 + mm) * 100 + dd) * 100 + hh) * 100 + mi) * 1000) + n; }
+// numer wersji → liczba do porównania; rr.mmdd.nnn (nowy) albo rr.00ddmm.ggmm.nnn (do 31.12.2026); tego samego dnia nowy format jest zawsze późniejszy
+static uint64_t verKey(const String& v) { int rr, a, b, n; auto day = [](int r, int m, int d) { return ((uint64_t)r * 10000 + m * 100 + d) * 100000000ULL; };
+  if (v.length() >= 18 && sscanf(v.c_str(), "%2d.%6d.%4d.%3d", &rr, &a, &b, &n) == 4) return day(rr, a % 100, a / 100) + b * 1000 + n;
+  if (v.length() == 11 && sscanf(v.c_str(), "%2d.%4d.%3d", &rr, &a, &n) == 3) return day(rr, a / 100, a % 100) + 50000000ULL + n; return 0; }
 volatile bool updSeen = false;   // ktoś otworzył panel: sprawdź nową wersję od razu (najwyżej co 5 min), poza tym co godzinę
 void updCheckNow(bool install) {
   String url = XE()["updUrl"] | ""; if (!url.length()) url = DEF_UPD; if (url == "off") { ext.updErr = "OFF"; return; } if (!url.length()) { ext.updErr = "NO URL"; return; } WiFiClientSecure sc; HTTPClient h; sc.setInsecure(); sc.setHandshakeTimeout(12); if (url.startsWith("https")) h.begin(sc, url); else h.begin(url);
   h.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS); h.setTimeout(8000); int c = hGET(h, "Aktualizacje"); if (c != 200) { ext.updErr = "HTTP " + String(c); h.end(); return; }
   JsonDocument d; if (hJson(h, d)) { ext.updErr = "JSON"; h.end(); return; } h.end();
-  ext.updVer = d["version"] | ""; ext.updUrl = d["url"] | ""; ext.updNew = verKey(ext.updVer) > verKey(FW_VERSION) && ext.updUrl.length(); ext.updErr = ""; ext.updAt = millis();
+  ext.updVer = d["ver"] | (d["version"] | ""); ext.updUrl = d["url"] | ""; ext.updNew = verKey(ext.updVer) > verKey(FW_VERSION) && ext.updUrl.length(); ext.updErr = ""; ext.updAt = millis();
   if (!install || !ext.updNew) return;
   httpUpdate.onProgress([](int cur, int tot) { otaPct = tot ? cur * 100 / tot : 0; static uint32_t f = 0; if (millis() - f > 60) { f = millis(); screensLoop(); displayFlush(); } });   // ekran aktualizacji też w trakcie
   httpUpdate.rebootOnUpdate(true);

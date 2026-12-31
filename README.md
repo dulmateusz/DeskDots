@@ -123,7 +123,7 @@ pio run -e matrixportal_s3          # kompilacja (panel WWW pakowany automatyczn
 pio run -e matrixportal_s3 -t upload
 ```
 
-Numer wersji ma format `rr.00ddmm.ggmm.nnn` (rok, dzień, miesiąc, godzina, minuta, numer kolejny). Jest w `firmware/src/app.h` (`FW_VERSION`), a historia zmian w [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
+Numer wersji ma format `rr.mmdd.nnn` (rok, miesiąc i dzień, numer wydania w danym dniu), np. `26.1231.008`. Następny numer ustawia `python firmware/tools/wersja.py`. Jest w `firmware/src/app.h` (`FW_VERSION`), a historia zmian w [`firmware/CHANGELOG.md`](firmware/CHANGELOG.md).
 
 ## API (skrót)
 

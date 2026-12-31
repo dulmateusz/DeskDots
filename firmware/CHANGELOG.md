@@ -1,5 +1,10 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.1231.008
+
+- **Nowy numer wersji:** rok, miesiąc i dzień, numer wydania w danym dniu, np. 26.1231.008. Urządzenie rozpoznaje też dawne numery.
+- **Ekrany z numerem wersji:** na jednym i dwóch panelach cały numer jest w jednej linii.
+
 ## 26.003112.0146.001
 
 - **Bluetooth radaru:** panel czyta z radaru, czy Bluetooth naprawdę działa, i pokazuje stan z adresem. Jeśli stan jest inny niż przełącznik, urządzenie ponawia polecenie i restartuje radar. Wynik jest w dzienniku.

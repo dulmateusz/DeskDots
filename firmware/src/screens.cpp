@@ -319,7 +319,7 @@ static void sBoot() {   // logo z kropek + napis; wyglądy: dots, logo, wave, pl
     else if (st == "wave") { float d = (float)xx / W - ph * 1.4f + 0.2f; if (d >= 0) { float q = 1 - d / 0.15f; px(xx, yy, q <= 0 ? BLK : mixc(BLK, AMB, 0.25f + 0.75f * q)); } }
     else if (st == "fade") { int h = m1 - (int)((m1 - m0 + 2) * ph * 1.3f); px(xx, yy, yy > h + 1 ? c : yy >= h ? AMB : BLK); }   // wschód: logo i napis wyłaniają się od dołu, tło czarne
     else { float r = ((xx * 73 + yy * 131) % 97) / 97.0f; if (r >= ph * 1.2f) { px(xx, yy, BLK); if (r < ph * 1.2f + 0.15f) { int ax = (xx * 17 + (int)(t / 40)) % W, ay = (yy * 29 + xx) % H; if (ay < m0 || ay >= m1) px(ax, ay, RGB{90,90,96}); } } } }
-  int yb = o ? 52 : 50; rect(8, yb, W - 16, 2, RGB{40,40,46}); rect(8, yb, lroundf((W - 16) * ph), 2, AMB); String v = FW_VERSION; if (o) v = v.substring(0, 14); text3C(v, W / 2, 57, GRY);
+  int yb = o ? 52 : 50; rect(8, yb, W - 16, 2, RGB{40,40,46}); rect(8, yb, lroundf((W - 16) * ph), 2, AMB); String v = FW_VERSION; text3C(v, W / 2, 57, GRY);
   if (st == "scan" && ph < 1) for (int yy = 0; yy < yb - 2; yy++) { if (sx >= 0 && sx < W) px(sx, yy, AMB); if (sx > 0 && sx <= W) px(sx - 1, yy, mixc(BLK, AMB, .45f)); } }
 static String fitT(String s, int w) { while (s.length() > 1 && tw(s, 1) > w) { int n = s.length() - 1; while (n > 1 && ((uint8_t)s[n] & 0xC0) == 0x80) n--; s = s.substring(0, n); } return s; }
 static String fit3(String s, int w);

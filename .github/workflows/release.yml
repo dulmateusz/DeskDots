@@ -1,5 +1,5 @@
 # Buduje firmware i publikuje wydanie (Release) z plikami dla aktualizacji automatycznej.
-# Uruchamia się po wypchnięciu tagu v* (np. v26.001512.1227.001) albo ręcznie w zakładce Actions.
+# Uruchamia się po wypchnięciu tagu v* (np. v26.1231.008) albo ręcznie w zakładce Actions.
 name: Wydanie firmware
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
           cat ../out/deskdots.json
       - name: Wersja
         id: v
-        run: echo "ver=$(python -c "import json;print(json.load(open('out/deskdots.json'))['version'])")" >> $GITHUB_OUTPUT
+        run: echo "ver=$(python -c "import json;print(json.load(open('out/deskdots.json'))['ver'])")" >> $GITHUB_OUTPUT
       - name: Publikacja wydania
         uses: softprops/action-gh-release@v2
         with:

@@ -8,4 +8,6 @@ log = (here / "CHANGELOG.md").read_text(encoding="utf-8")
 m = re.search(r"## " + re.escape(ver) + r"\n(.*?)(?=\n## |\Z)", log, re.S)
 (here.parent / "out").mkdir(exist_ok=True)
 (here.parent / "out" / "notes.md").write_text((m.group(1).strip() if m else "DeskDots " + ver) + "\n", encoding="utf-8")
-print(json.dumps({"version": ver, "url": f"https://github.com/{repo}/releases/download/v{ver}/firmware.bin"}, ensure_ascii=False))
+# "ver" czytają wersje od 26.1231.008; starsze znają tylko "version" w dawnym formacie, więc dostają numer z tą samą datą
+y, md, n = ver.split("."); old = f"{y}.00{md[2:]}{md[:2]}.2359.{n}"
+print(json.dumps({"version": old, "ver": ver, "url": f"https://github.com/{repo}/releases/download/v{ver}/firmware.bin"}, ensure_ascii=False))
