@@ -1,5 +1,6 @@
 // DeskDots – czuwanie (ekrany czuwania), szybkie akcje z panelu i historia czujników (doba / tydzień)
 #include "app.h"
+#include "font_mala.h"
 #include "gfx.h"
 
 bool sleepNow = false;                 // „Uśpij teraz” z panelu (do „Obudź” albo następnego ekranu)
@@ -33,7 +34,23 @@ static inline void pa(int x, int y, RGB c, float a) { a = constrain(a, 0.0f, 1.0
 static inline void pm(int x, int y, RGB c, float a) { if (x < 0 || y < 0 || x >= W || y >= H) return; a = constrain(a, 0.0f, 1.0f); uint8_t* p = fb + (y * W + x) * 3; p[0] = max(p[0], (uint8_t)(c.r * a)); p[1] = max(p[1], (uint8_t)(c.g * a)); p[2] = max(p[2], (uint8_t)(c.b * a)); }
 static void aa(float X, float Y, float r, RGB c, float a) { for (int y = (int)floorf(Y - r - 1); y <= Y + r + 1; y++) for (int x = (int)floorf(X - r - 1); x <= X + r + 1; x++) { float e = min(1.0f, r + .5f - hypotf(x - X, y - Y)); if (e > 0) pm(x, y, c, a * e); } }   // miękka kropka: porusza się płynnie, bez skoków o cały piksel
 static RGB LG_(int i) { return i % 2 ? RGB{130,130,136} : RGB{242,184,0}; }
-// to samo co sbFrame() w panelu: 15 ekranów czuwania, bardzo przygaszonych
+// napisy małymi literami (font_mala.h); y = góra liter wysokich
+static const LowG* lowG(uint16_t cp) { for (auto& g : LOWF) if (g.cp == cp) return &g; return nullptr; }
+static int lowT(const char* s, int x, int y, RGB c, bool draw = true) { int x0 = x; for (const uint8_t* p = (const uint8_t*)s; *p; ) { uint16_t cp = *p++; if (cp >= 0xC0 && *p) cp = (cp & 31) << 6 | (*p++ & 63); const LowG* g = lowG(cp); if (!g) continue;
+    if (draw) for (int j = 0; j < 10; j++) for (int i = 0; i < g->w; i++) if (g->r[j] >> (g->w - 1 - i) & 1) px(x + i, y - 1 + j, c); x += g->w + 1; } return max(0, x - x0 - 1); }
+static void lowC(const String& s, int cx, int y, RGB c) { int w = lowT(s.c_str(), 0, 0, c, false); lowT(s.c_str(), cx - w / 2, y, c); }
+// kilka części jedna pod drugą na środku; na wąskim wyświetlaczu dzielone na słowa
+static void lowRows(const String* P, int n, int cy, const RGB* C) { String L[6]; RGB K[6]; int m = 0; for (int i = 0; i < n && m < 6; i++) { String q = P[i]; if (!q.length()) continue; L[m] = ""; K[m] = C[i];
+    while (q.length()) { int p = q.indexOf(' '); String w = p < 0 ? q : q.substring(0, p); q = p < 0 ? String("") : q.substring(p + 1); String t = L[m].length() ? L[m] + " " + w : w; if (L[m].length() && lowT(t.c_str(), 0, 0, K[m], false) > W - 6 && m < 5) { m++; L[m] = w; K[m] = C[i]; } else L[m] = t; } m++; }
+  int st = m > 4 ? 11 : 13, y = cy - (m * st - (st - 7)) / 2; for (int i = 0; i < m; i++) lowC(L[i], W / 2, y + i * st, K[i]); }
+static String num60(int n, bool fem) { static const char* U[] = {"zero","jeden","dwa","trzy","cztery","pięć","sześć","siedem","osiem","dziewięć","dziesięć","jedenaście","dwanaście","trzynaście","czternaście","piętnaście","szesnaście","siedemnaście","osiemnaście","dziewiętnaście"}; static const char* T[] = {"","","dwadzieścia","trzydzieści","czterdzieści","pięćdziesiąt"};
+  static const char* UE[] = {"zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"}; static const char* TE[] = {"","","twenty","thirty","forty","fifty"}; bool en = cfg.lang == "en";
+  if (n < 20) return !en && fem && n == 1 ? "jedna" : !en && fem && n == 2 ? "dwie" : en ? UE[n] : U[n]; String s = en ? TE[n / 10] : T[n / 10]; if (n % 10) s += " " + String(!en && fem && n % 10 == 2 ? "dwie" : en ? UE[n % 10] : U[n % 10]); return s; }
+static void sayTime(int h, int m, String& a, String& b) { b = ""; if (cfg.lang == "en") { a = num60(h % 12 ? h % 12 : 12, false); b = m ? (m < 10 ? "oh " + num60(m, false) : num60(m, false)) : String("o'clock"); if (!m && !h) { a = "midnight"; b = ""; } return; }
+  static const char* H[] = {"północ","pierwsza","druga","trzecia","czwarta","piąta","szósta","siódma","ósma","dziewiąta","dziesiąta","jedenasta","dwunasta","trzynasta","czternasta","piętnasta","szesnasta","siedemnasta","osiemnasta","dziewiętnasta","dwudziesta","dwudziesta pierwsza","dwudziesta druga","dwudziesta trzecia"};
+  if (!h && m) { int u = m % 10; a = num60(m, true) + (m == 1 ? " minuta" : u > 1 && u < 5 && (m < 10 || m > 20) ? " minuty" : " minut"); b = "po północy"; return; } a = H[h]; if (m) b = (m < 10 ? "zero " : "") + num60(m, false); }
+static bool outT(String& s) { Weather& w = WX[0]; if (!w.ok) return false; static uint32_t rv = 0xFFFFFFFF; static bool f = false; if (rv != cfgRev && (rv = cfgRev, true)) { JsonDocument x; deserializeJson(x, cfg.extra); f = !strcmp(x["tUnit"] | "C", "F"); } s = String((int)lroundf(f ? w.t * 9 / 5 + 32 : w.t)) + "°"; return true; }
+// to samo co sbFrame() w panelu: 18 ekranów czuwania, bardzo przygaszonych
 void standbyDraw(const String& force) {
   sbCfg(); gClear(); const RGB O{242,184,0}; float s = millis() / 1000.0f; int cx = W / 2; const String k = force.length() ? force : !sleepNow && darkRoom() ? String("off") : sb.scr;
   if (k == "pixel") { float a = powf((sinf(s * PI * 0.8f) + 1) / 2, 1.6f); int X = W - 6, Y = 58;
@@ -54,6 +71,16 @@ void standbyDraw(const String& force) {
   else if (k == "snake") { for (int j = 15; j >= 0; j--) { float q = s * .4f - j * .055f; aa(cx + (W / 2 - 10) * sinf(q), 32 + 22 * sinf(q * 2.3f + 1), 1.7f - j * .07f, j % 2 ? RGB{130,130,136} : O, powf(1 - j / 16.0f, 1.3f)); } }   // łańcuszek kropek płynie po ekranie
   else if (k == "line") { float b = (sinf(s * .9f) + 1) / 2, w = (W / 2 - 14) * (.22f + .78f * b); for (int x = -(int)w; x <= (int)w; x++) if (!(x & 1)) pm(cx + x, 32, O, powf(1 - fabsf(x) / w, 1.4f) * (.35f + .6f * b)); }   // oddychająca linia z kropek
   else if (k == "fire") { for (int i = 0; i < 9; i++) { float a = max(0.0f, sinf(s * (.5f + i * .07f) + i)); aa(cx + (W / 2 - 8) * sinf(s * (.07f + i * .013f) + i * 2.1f), 32 + 24 * sinf(s * (.09f + i * .017f) + i * 1.3f), 1.2f, i % 3 ? O : RGB{200,200,206}, a * a); } }   // świetliki
+  else if (k == "words") { struct tm t; if (nowTm(&t)) { String P[2]; sayTime(t.tm_hour, t.tm_min, P[0], P[1]); const RGB C[2] = {RGB{150,150,156}, RGB{92,92,98}}; lowRows(P, 2, W > 64 ? 27 : 28, C);   // godzina słownie małymi literami, pod nią krótka oddychająca linia
+      float b = (sinf(s * .9f) + 1) / 2, w = 5 + 11 * b; for (int x = -(int)w; x <= (int)w; x++) if (!(x & 1)) pm(cx + x, W > 64 ? 52 : 61, O, powf(1 - fabsf(x) / (w + 1), 1.2f) * (.3f + .6f * b)); } }
+  else if (k == "date") { struct tm t; if (nowTm(&t)) { static const char* D[] = {"niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"}; static const char* DE[] = {"sunday","monday","tuesday","wednesday","thursday","friday","saturday"};
+      static const char* M[] = {"stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"}; static const char* ME[] = {"january","february","march","april","may","june","july","august","september","october","november","december"}; bool en = cfg.lang == "en";
+      String T, P[3]; P[0] = String(en ? DE[t.tm_wday] : D[t.tm_wday]); String d = en ? String(ME[t.tm_mon]) + " " + t.tm_mday : String(t.tm_mday) + " " + M[t.tm_mon]; if (W > 128) { P[0] += ", " + d; if (outT(T)) P[1] = (en ? "outside " : "na zewnątrz ") + T; } else { P[1] = d; if (outT(T)) P[2] = T; }
+      const RGB C[3] = {RGB{150,150,156}, W > 128 ? RGB{92,92,98} : RGB{150,150,156}, RGB{92,92,98}}; lowRows(P, 3, 25, C);   // data i temperatura, na dole linia minuty
+      struct timeval tv; gettimeofday(&tv, nullptr); int n = lroundf(((tv.tv_sec % 60) + tv.tv_usec / 1e6f) / 60 * (W - 24)); for (int x = 0; x < n; x++) pa(12 + x, 58, O, .3f); pa(12 + n, 58, O, 1); } }
+  else if (k == "day") { struct tm t; if (nowTm(&t)) { const int x0 = 10, x1 = W - 10; float p = (t.tm_hour * 60 + t.tm_min + t.tm_sec / 60.0f) / 1440, X = x0 + (x1 - x0) * p, b = (sinf(s * 1.2f) + 1) / 2;   // linia doby: kropka idzie od północy do północy, a z nią godzina i temperatura
+      for (int x = x0; x <= x1; x += 3) { if (x <= X) pa(x, 33, O, .34f); else pa(x, 33, RGB{130,130,136}, .3f); } aa(X, 33, 1.7f, O, .55f + .45f * b);
+      auto at = [&](const String& z, int y, RGB c) { int w = lowT(z.c_str(), 0, 0, c, false); lowT(z.c_str(), constrain((int)lroundf(X) - w / 2, 3, W - 3 - w), y, c); }; char c5[6]; snprintf(c5, 6, "%d:%02d", t.tm_hour, t.tm_min); at(c5, 18, RGB{150,150,156}); String T; if (outT(T)) at(T, 42, RGB{92,92,98}); } }
   // "off" – całkiem wygaszony (jasność 0)
 }
 
