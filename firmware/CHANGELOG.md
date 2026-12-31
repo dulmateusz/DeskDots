@@ -1,5 +1,11 @@
 # DeskDots by mowmimejt – historia wersji
 
+## 26.003112.0106.001
+
+- **Ekrany:** liczby na wyświetlaczu znów mają kropkę (22.4°), także kwoty.
+- **Start:** „Urządzenie i usługi” razem z pogodą są nad odczytami z czujników, a najbliższe wydarzenia zostały tylko w Kalendarzu.
+- **Historia pomiarów:** zakładki są w tej samej kolejności co kafelki czujników, pod wykresem widać nazwę czujnika, a przerwa w pomiarach jest przerwą w linii. Kafelki czujników nie są już klikane.
+
 ## 26.003112.0100.001
 
 - **Góra panelu jest niższa:** przyciski są po lewej od ekranu, a szybkie ustawienia po prawej w zwartych wierszach.

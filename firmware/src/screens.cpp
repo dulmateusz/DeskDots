@@ -41,7 +41,7 @@ static struct tm now; static bool timeOk = false; static int msec = 0;
 static bool xmasOn = false;   // motyw świąteczny teraz (ustawiane w screensLoop)
 static RGB clkCol() { return WARM; }
 static RGB tcol(float v) { return v <= 0 ? RGB{170,215,255} : RGB{255,200,120}; }
-static String nf(float v, int dec);   // liczba z przecinkiem po polsku
+static String nf(float v, int dec);   // liczba z kropką i spacjami tysięcy
 static String deg(float v) { return String((int)lroundf(v)) + "\xC2\xB0"; }
 static String dateShort() { return DS(now.tm_wday) + " " + pad2(now.tm_mday) + "." + pad2(now.tm_mon + 1); }
 static bool isLeap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }

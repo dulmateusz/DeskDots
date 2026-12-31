@@ -1,9 +1,9 @@
 // ======================= port z symulatora 26.001512: pogoda (+5), finanse (+14), samoloty (3) =======================
 // (dołączane do screens.cpp po screens_more.inc – korzysta z info(), ikon i funkcji pomocniczych)
-static String nf(float v, int dec) {   // 412 300 / 5,75 – spacje tysięcy, przecinek po polsku
+static String nf(float v, int dec) {   // 412 300 / 5.75 – spacje tysięcy, zawsze kropka (decyzja z 31.12)
   bool neg = v < 0; v = fabsf(v); String s = String(v, dec), ip = s, fp = ""; int d = s.indexOf('.'); if (d >= 0) { ip = s.substring(0, d); fp = s.substring(d + 1); }
   String o; for (int i = 0; i < (int)ip.length(); i++) { if (i && (ip.length() - i) % 3 == 0) o += ' '; o += ip[i]; }
-  if (fp.length()) o += (en() ? "." : ",") + fp; return (neg ? "-" : "") + o; }
+  if (fp.length()) o += "." + fp; return (neg ? "-" : "") + o; }
 static String pct(float v, int dec = 1) { return (v >= 0 ? "+" : "") + nf(v, dec) + "%"; }
 static int dec4(float v) { return v >= 10000 ? 0 : v >= 100 ? 1 : v >= 1 ? 2 : 4; }
 static void chartF(const float* v, int n, int x0, int y0, int x1, int y1, RGB c) { if (n < 2) return; float mn = v[0], mx = v[0]; for (int i = 1; i < n; i++) { mn = min(mn, v[i]); mx = max(mx, v[i]); }
