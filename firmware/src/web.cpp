@@ -217,7 +217,7 @@ static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis()
 // Wyłączanie WiFi w trakcie trwających połączeń potrafiło wysypać program i uruchomić urządzenie od nowa. Napis przez 20 s, potem ciemny ekran. UP albo DOWN uruchamia ponownie.
 RTC_NOINIT_ATTR static uint32_t offFlag; static const uint32_t OFF_MAGIC = 0x4F464621;
 static void powerDown() { histSave(); offFlag = OFF_MAGIC; delay(100); ESP.restart(); }
-void offMode() { bool on = offFlag == OFF_MAGIC && esp_reset_reason() == ESP_RST_SW; offFlag = 0; if (!on) return; extern void offScreen(); pinMode(PIN_BUTTON_UP, INPUT_PULLUP); pinMode(PIN_BUTTON_DOWN, INPUT_PULLUP); WiFi.mode(WIFI_OFF); offScreen(); displayFlush(); displaySetBrightness(25); statusLed(0, 0, 0); uint32_t t0 = millis(); bool dark = false;
+void offMode() { bool on = offFlag == OFF_MAGIC && esp_reset_reason() == ESP_RST_SW; offFlag = 0; if (!on) return; ledBoot(false); extern void offScreen(); pinMode(PIN_BUTTON_UP, INPUT_PULLUP); pinMode(PIN_BUTTON_DOWN, INPUT_PULLUP); WiFi.mode(WIFI_OFF); offScreen(); displayFlush(); displaySetBrightness(25); statusLed(0, 0, 0); uint32_t t0 = millis(); bool dark = false;
   for (;;) { delay(30); if (millis() - t0 > 1500 && (!digitalRead(PIN_BUTTON_UP) || !digitalRead(PIN_BUTTON_DOWN))) { delay(300); ESP.restart(); } if (!dark && millis() - t0 > 20000) { dark = true; memset(fb, 0, W * H * 3); displayFlush(); displaySetBrightness(0); } } }
 void webLoop() { memWatch(); if (facAt && millis() > facAt) { WiFi.disconnect(true); delay(100); histFormat(); nvs_flash_deinit(); nvs_flash_erase(); ESP.restart(); }
   if (offAt && millis() > offAt) powerDown();

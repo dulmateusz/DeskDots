@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.030
+
+- **Dioda na płytce:** podczas działania świeci stałym pomarańczowym, a miga na pomarańczowo tylko przy uruchamianiu. Odcień jest taki sam przy każdej jasności.
+- **Mniej ustawień:** usunięte „Pulsowanie podczas działania”.
+
 ## 26.1231.029
 
 - **Dioda na płytce:** brak Wi-Fi miga na niebiesko zamiast na żółto, żeby nie mylić go z pomarańczowym.

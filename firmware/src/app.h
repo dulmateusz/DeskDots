@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.1231.029"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
+#define FW_VERSION "26.1231.030"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -83,7 +83,7 @@ extern uint8_t* fb;            // bufor obrazu (PSRAM)
 void statusLed(uint8_t r, uint8_t g, uint8_t b);   // dioda RGB na płytce
 // stany diody (led.cpp); ta sama kolejność co LEDS w panelu
 enum { LED_BOOT, LED_WORK, LED_UPD, LED_CONN, LED_OK, LED_DONE, LED_AP, LED_LOST, LED_SENS, LED_FAIL, LED_ERR, LED_RESET, LED_SAVE, LED_BTN, LED_N };
-void ledLoop(); void ledEvent(int s); void ledTest(int s); void ledDone();
+void ledLoop(); void ledEvent(int s); void ledTest(int s); void ledDone(); void ledBoot(bool on);
 void memLog(const char* gdzie);
 size_t frameRle(uint8_t* out, size_t cap); extern uint32_t frameSeq;   // podgląd: obraz skompresowany (liczba, R, G, B)
 extern String wifiList; String wifiCollect(int n);

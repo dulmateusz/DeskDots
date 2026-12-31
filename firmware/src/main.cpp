@@ -63,7 +63,7 @@ void setup() {
   wdtRelax(); String crumb = crumbText();
   mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
   statusLed(30, 11, 0); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
-  loadSettings(); trashLoad(); { JsonDocument x; deserializeJson(x, cfg.extra); if (!(x["ledOn"] | true)) statusLed(0, 0, 0); }
+  loadSettings(); ledBoot(true); trashLoad();
   displayBegin(); memLog("po wyswietlaczu"); { extern void offMode(); offMode(); }   // „Wyłącz” z panelu
   parseLocs();
   sensorsBegin(); memLog("po czujnikach");
@@ -76,7 +76,7 @@ void setup() {
   netBegin(); memLog("po WiFi");
   webBegin(); memLog("po panelu WWW");
   inputBegin();
-  memLog("gotowe");
+  ledBoot(false); memLog("gotowe");
 }
 // płynność: klatki na sekundę i najdłuższa przerwa pętli (z ostatnich ok. 10 s) – pokazywane w panelu
 #ifdef DEV_MODE
