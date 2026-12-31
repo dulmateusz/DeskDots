@@ -1,5 +1,11 @@
 # DeskDots – historia wersji
 
+## 26.1231.028
+
+- **Dioda na płytce:** kolorowa dioda NeoPixel pokazuje 14 stanów urządzenia. Pomarańczowy = działa, zielony = udało się, niebieski = konfiguracja Wi-Fi, żółty = uwaga, czerwony = błąd, biały = potwierdzenie.
+- **Nowa karta w Ustawieniach:** włączanie diody, jasność, oddech podczas pracy i test każdego stanu.
+- **Poprawka:** nieudane wgranie pliku aktualizacji nie zostawia już ekranu aktualizacji na wyświetlaczu.
+
 ## 26.1231.027
 
 - **Płynność:** czujnik powietrza, harmonogram odpadów i ostrzeżenia IMGW nie czytają już całych ustawień przy każdej klatce.

@@ -223,9 +223,9 @@ void sensorsLoop() {
   if (sens.ina) { static uint32_t tI = 0, low = 0, lowMsg = 0; if (m - tI >= 1000) { float dt = tI ? (m - tI) / 3600000.0f : 0; tI = m;
       struct tm t; if (ts.synced && nowTm(&t)) { if (sens.whYday != t.tm_yday) { sens.whYday = t.tm_yday; sens.whDay = 0; } }
       if (!isnan(sens.pw)) sens.whDay += sens.pw * dt;
-      if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
+      if (sens.vbus > 1 && sens.vbus < inaLow()) { if (!low) low = m; sens.vLow = m - low > 10000; if (m - low > 10000 && (!lowMsg || m - lowMsg > 3600000UL)) { lowMsg = m;
           notifyShow(T("NISKIE NAPIĘCIE","LOW VOLTAGE"), String(sens.vbus, 2) + " V · " + T("SPRAWDŹ ZASILACZ","CHECK PSU"), "sys.power", sens.inaChip, true); devLog(1, "Zasilanie", "Napięcie spadło do " + String(sens.vbus, 2) + " V"); } }
-      else low = 0; } }
+      else { low = 0; sens.vLow = false; } } }
 }
 // podgląd „co widzi radar”: stan, odległości, energia, próg i tło w 9 strefach
 String ldLive() { ldLook = millis() | 1; JsonDocument d; int mv = ex("ldMove", 50), st = ex("ldStill", 40); d["ok"] = sens.ldOk; d["s"] = sens.ldState; d["d"] = sens.ldDist; d["md"] = sens.ldMDist; d["sd"] = sens.ldSDist; d["m"] = sens.ldMove; d["st"] = sens.ldStill; d["eng"] = ldEng; d["step"] = ldGs(); if (sens.rl >= 0) d["rl"] = sens.rl;

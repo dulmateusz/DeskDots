@@ -25,11 +25,6 @@ static void startAP() {
   netState = NS_AP; netSince = millis();
   Serial.printf("[WiFi] siec konfiguracyjna %s: %s, http://192.168.4.1\n", apSsid.c_str(), apOk ? "dziala" : "BLAD");
 }
-static void netLed() {   // stan na diodzie płytki – widać go także bez paneli
-  if (netState == NS_AP) { if (apOk) statusLed(0, 0, 40); else statusLed(40, 0, 0); }
-  else if (netState == NS_OK) { if (WiFi.status() != WL_CONNECTED) statusLed(30, 15, 0); else if (millis() - netSince < 15000) statusLed(0, 30, 0); else statusLed(0, 0, 0); }
-  else statusLed(30, 15, 0);
-}
 void netBegin() { apName();
   WiFi.persistent(false); WiFi.setHostname(cfg.host.c_str()); tStart = millis();
   if (!cfg.ssid.length()) { startAP(); return; }
@@ -37,7 +32,7 @@ void netBegin() { apName();
   WiFi.begin(cfg.ssid.c_str(), cfg.pass.c_str()); netState = NS_BOOT;
 }
 void netLoop() {
-  uint32_t m = millis(); netLed();
+  uint32_t m = millis();
   { static uint32_t apTry = 0; if (netState == NS_AP && !apOk && m - apTry > 10000) { apTry = m; memLog("ponawiam siec konfiguracyjna"); WiFi.mode(WIFI_OFF); delay(100); startAP(); } }
   if (netState == NS_BOOT && m - tStart > 2500) netState = NS_CONNECTING;
   if ((netState == NS_BOOT || netState == NS_CONNECTING) && WiFi.status() == WL_CONNECTED) {

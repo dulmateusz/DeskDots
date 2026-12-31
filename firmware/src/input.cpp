@@ -40,7 +40,7 @@ static void buttons() {
     if (m - tBoth > 10000) { cfg.ssid = ""; saveSettings(); histSave(); delay(200); ESP.restart(); } tUp = tDn = 0; return; }
   if (both) { if (!up && !dn) both = false; return; }
   auto handle = [&](bool p, uint32_t& t0, const char* kS, const char* dS, const char* kL, const char* dL) {
-    if (p && !t0) { t0 = m; rep = 0; }
+    if (p && !t0) { t0 = m; rep = 0; ledEvent(LED_BTN); }
     else if (p && m - t0 > 600 && m - rep > 300) { rep = m; screenAction(act(kL, dL)); }
     else if (!p && t0) { if (m - t0 <= 600 && m - t0 > 30) screenAction(act(kS, dS)); t0 = 0; } };
   handle(up, tUp, "bUp", "next", "bUpL", "bri+"); handle(dn, tDn, "bDn", "prev", "bDnL", "bri-");

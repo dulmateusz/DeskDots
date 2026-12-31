@@ -8,7 +8,7 @@
 
 #define FW_NAME    "DeskDots"
 #define DEV_MODE   // tryb deweloperski (podgląd stylów na urządzeniu); usunięcie tej linii wyłącza go w całości
-#define FW_VERSION "26.1231.027"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
+#define FW_VERSION "26.1231.028"   // rr.mmdd.nnn: rok, miesiąc i dzień, numer wydania w danym dniu (tools/wersja.py)
 
 // ---------- ustawienia (NVS) ----------
 struct Settings {
@@ -81,6 +81,9 @@ extern int W;                  // 64 * liczba paneli
 constexpr size_t FB_SIZE = 192 * 64 * 3;
 extern uint8_t* fb;            // bufor obrazu (PSRAM)
 void statusLed(uint8_t r, uint8_t g, uint8_t b);   // dioda RGB na płytce
+// stany diody (led.cpp); ta sama kolejność co LEDS w panelu
+enum { LED_BOOT, LED_WORK, LED_UPD, LED_CONN, LED_OK, LED_DONE, LED_AP, LED_LOST, LED_SENS, LED_FAIL, LED_ERR, LED_RESET, LED_SAVE, LED_BTN, LED_N };
+void ledLoop(); void ledEvent(int s); void ledTest(int s); void ledDone();
 void memLog(const char* gdzie);
 size_t frameRle(uint8_t* out, size_t cap); extern uint32_t frameSeq;   // podgląd: obraz skompresowany (liczba, R, G, B)
 extern String wifiList; String wifiCollect(int n);
@@ -169,7 +172,7 @@ struct Sensors {
   bool present = false; uint32_t lastMove = 0;
   int ldDist = 0, ldMove = 0, ldStill = 0; uint8_t ldState = 0; bool ldOk = false; bool ldAck = false; uint32_t ldAt = 0;
   int ldMDist = 0, ldSDist = 0, rl = -1;   // osobno odległość do ruchu i do osoby bez ruchu; rl = światło z radaru 0–255 (nie luksy)
-  uint8_t tapKind = 0; String actSrc, act; uint32_t actAt = 0; float accPk = 0; const char* gone = nullptr;   // ostatnia akcja (stuknięcie, gest, test), najmocniejszy ruch od ostatniego odczytu, czujnik bez odpowiedzi
+  uint8_t tapKind = 0; String actSrc, act; uint32_t actAt = 0; float accPk = 0; const char* gone = nullptr; bool vLow = false;   // ostatnia akcja (stuknięcie, gest, test), najmocniejszy ruch od ostatniego odczytu, czujnik bez odpowiedzi
   uint32_t rd[8] = {0};   // czas ostatniego odczytu: 0 SHT, 1 SCD, 2 TSL/BH, 3 BME, 4 APDS, 5 LIS, 6 LD, 7 INA
   int ldCal = -1; uint32_t ldCalStart = 0; uint8_t ldMaxM[9] = {0}, ldMaxS[9] = {0};   // kalibracja: -1 brak, 0–99 w toku (%), 100 gotowe   // LD2410C przez UART: cm, energia 0–100, 0=pusto 1=ruch 2=bezruch 3=oba
   float shtT = NAN, shtH = NAN, scdT = NAN, scdH = NAN, bmeT = NAN, bmeH = NAN; int ir = -1, full = -1;               // osobne odczyty każdego czujnika

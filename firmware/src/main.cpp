@@ -62,8 +62,8 @@ void setup() {
 #endif
   wdtRelax(); String crumb = crumbText();
   mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free); memBegin(); netWorker();
-  statusLed(12, 12, 12); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
-  loadSettings(); trashLoad();
+  statusLed(30, 11, 0); Serial.printf("\n[DeskDots] %s, reset %d\n", FW_VERSION, (int)esp_reset_reason()); memLog("start");
+  loadSettings(); trashLoad(); { JsonDocument x; deserializeJson(x, cfg.extra); if (!(x["ledOn"] | true)) statusLed(0, 0, 0); }
   displayBegin(); memLog("po wyswietlaczu"); { extern void offMode(); offMode(); }   // „Wyłącz” z panelu
   parseLocs();
   sensorsBegin(); memLog("po czujnikach");
@@ -93,7 +93,7 @@ SemaphoreHandle_t bigLock = nullptr;   // panel WWW działa na innym zadaniu –
 void loop() {
   if (bigLock) xSemaphoreTakeRecursive(bigLock, portMAX_DELAY);
   static uint32_t lastFrame = 0;
-  { PfT pf(PF_NET); netLoop(); webLoop(); inputLoop(); } if (!introOn) { static uint32_t nw = 0; dayLoop();
+  { PfT pf(PF_NET); netLoop(); webLoop(); inputLoop(); ledLoop(); } if (!introOn) { static uint32_t nw = 0; dayLoop();
     if (!netBusy() || millis() - nw > 20000UL) { PfT pf(PF_DATA); nw = millis(); dataLoop(); commuteLoop(); sportLoop(); socialLoop(); extrasLoop(); mediaLoop(); }   // nie pobieraj równocześnie z kolejką w tle (najwyżej 20 s czekania)
     { PfT pf(PF_SENS); sensorsLoop(); } { PfT pf(PF_UNI); trashLoop(); uniLoop(); alertsLoop(); calLoop(); } PfT pf(PF_BG); histLoop(); spotLoop(); pingLoop(); newsLoop(); }
   { static bool ok1 = false; if (!ok1 && millis() > 60000) { ok1 = true; Preferences p; p.begin("boots", false); p.putString("b", p.getString("b", "") + "."); p.end(); } }

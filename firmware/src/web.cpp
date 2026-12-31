@@ -144,7 +144,7 @@ void webBegin() {
   server.on("/api/screens", HTTP_GET, [](AsyncWebServerRequest* r) { r->send(200, "application/json", screensJson()); });
   server.on("/api/settings", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern volatile bool updSeen; updSeen = true; r->send(200, "application/json", settingsJson()); });
   server.on("/api/settings", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r);
-    bool rs = false; String b = body(r), pin0 = cfg.pin; bool ok = applySettingsJson(b, rs); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
+    bool rs = false; String b = body(r), pin0 = cfg.pin; bool ok = applySettingsJson(b, rs); if (ok) ledEvent(LED_SAVE); briLive = -1; if (b.length() > 80) dataRefreshNow();   // pojedynczy przełącznik nie pobiera wszystkiego od nowa
    
     AsyncWebServerResponse* res = r->beginResponse(ok ? 200 : 400, "application/json", String("{\"ok\":") + (ok ? "true" : "false") + ",\"restart\":" + (rs ? "true" : "false") + "}");
     if (cfg.pin.length() && cfg.pin != pin0) { tokenNew(); res->addHeader("Set-Cookie", tokenCookie(true)); }   // kto zmienił hasło, zostaje zalogowany; inne urządzenia logują się od nowa
@@ -183,6 +183,7 @@ void webBegin() {
   server.on("/api/spotify/art", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); uint8_t* b = spot.art && spot.artOk ? (uint8_t*)ps_malloc(12288) : nullptr; if (!b) { r->send(404); return; } memcpy(b, spot.art, 12288); std::shared_ptr<uint8_t> sp(b, free);
     r->send(r->beginResponse("application/octet-stream", 12288, [sp](uint8_t* o, size_t mx, size_t ix) -> size_t { size_t k = ix >= 12288 ? 0 : min(mx, (size_t)12288 - ix); memcpy(o, sp.get() + ix, k); return k; })); });
   server.on("/api/ping", HTTP_GET, [](AsyncWebServerRequest* r) { NEED_AUTH(r); r->send(200, "application/json", pingJson()); });
+  server.on("/api/led", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); ledTest(r->hasParam("s") ? (int)r->getParam("s")->value().toInt() : -1); r->send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/test", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); testBri = constrain(r->hasParam("b") ? (int)r->getParam("b")->value().toInt() : 40, 5, 100); strlcpy(testPat, r->hasParam("p") ? r->getParam("p")->value().c_str() : "", 10); testUntil = millis() + 300000UL; r->send(204); });
   server.on("/api/lux", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); extern volatile float luxSim; extern volatile uint32_t luxSimAt; extern volatile int briOut; if (r->hasParam("v")) { float v = r->getParam("v")->value().toFloat(); luxSimAt = millis(); luxSim = v < 0 ? -1 : min(v, 100000.0f); } r->send(200, "application/json", String("{\"bri\":") + (int)briOut + "}"); });
   server.on("/api/bri", HTTP_POST, [](AsyncWebServerRequest* r) { NEED_AUTH(r); int v = r->hasParam("v") ? r->getParam("v")->value().toInt() : -1; briLiveAt = millis(); briLive = v < 0 ? -1 : constrain(v, 0, 100); r->send(204); });
@@ -201,12 +202,12 @@ void webBegin() {
       if (!authed(r)) { r->send(401); return; } bool ok = !Update.hasError(); r->send(ok ? 200 : 500, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}"); if (ok) restartSoon(); },
     [](AsyncWebServerRequest* r, String fn, size_t idx, uint8_t* data, size_t len, bool final) {
       if (!authed(r)) return; if (!idx) { Update.begin(UPDATE_SIZE_UNKNOWN); otaPct = 0; } if (len) Update.write(data, len);
-      size_t tot = r->contentLength(); if (tot) otaPct = min(99, (int)((idx + len) * 100 / tot)); if (final) { Update.end(true); otaPct = 100; } });
+      size_t tot = r->contentLength(); if (tot) otaPct = min(99, (int)((idx + len) * 100 / tot)); if (final) { if (Update.end(true)) otaPct = 100; else { otaPct = -1; ledEvent(LED_FAIL); } } });   // nieudane wgranie: wróć do zwykłych ekranów
   server.onNotFound([](AsyncWebServerRequest* r) {                    // portal konfiguracji: każda strona prowadzi do panelu
     if (netState == NS_AP) r->redirect("http://192.168.4.1/"); else r->send(404, "text/plain", "404"); });
   server.begin();
 }
-static uint32_t facAt = 0;
+static uint32_t facAt = 0; bool resetting() { return facAt; }
 void factoryReset() { previewId = "s_reset"; previewUntil = millis() + 20000; facAt = millis() + 3500; }   // najpierw ekran i odpowiedź do panelu
 static void memWatch() { static uint32_t at = 0, said = 0; uint32_t m = millis(); if (m - at < 5000) return; at = m; size_t f = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
   static uint8_t rep = 0; if (rep < 2 && m > (rep ? 3600000UL : 300000UL)) { rep++; TaskHandle_t h = xTaskGetHandle("async_tcp");   // raport 5 min i godzinę po starcie: ile zostaje naprawdę
