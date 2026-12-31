@@ -1,5 +1,17 @@
 # DeskDots – historia wersji
 
+## 26.1231.017
+
+- **Ekrany z wydarzeniami od–do:** „Plan dnia”, „Jutro”, „Najbliższe wydarzenie” i powiadomienie pokazują też godzinę końca. Wydarzenia, które trwają kilka dni, są widoczne w każdym dniu.
+- **Dwa nowe ekrany kalendarza:** „Wydarzenia od–do” (oś 12 dni z paskami) oraz „Dziś – lista” (godziny, ikony i nazwy na całą szerokość). Włączysz je w Ekrany → Kalendarz.
+- **Kalendarz w panelu:** bez teł przy dniach, „Piątek” zamiast „Jutro”, godziny mieszczą się w jednym wierszu.
+- **CO₂:** jaśniejsze progi, a ekran „Kiedy wietrzyć” domyślnie korzysta z progu wietrzenia. Wykres godziny kończy się na „teraz”. Doszło podsumowanie 24 godzin: najwyższe i najniższe stężenie oraz czas powyżej progów.
+- **Powietrze:** osobne wykresy IAQ, czystości i ciśnienia oraz wybór: godzina, 24 godziny albo 7 dni. Widać zmianę ciśnienia w wybranym okresie.
+- **Ruch:** kąt na rysunku urządzenia, płynny obrót, godzina i akcja przy wykrytych zdarzeniach, dokładniejsze opisy.
+- **Kolejność ekranów:** nazwa grupy pogrubiona, nazwa ekranu zwykła.
+- **Suwaki:** przycisk przywracania ma napis „Domyślna”.
+- **Nazwy sekcji:** „Korekta wskazań” oraz „Historia i komfort”.
+
 ## 26.1231.016
 
 - **Korekta temperatury, wilgotności i światła:** jaśniejsze opisy, podpisane pole wartości referencyjnej, zawsze widoczna „Aktualna korekta” i przycisk „Przywróć pomiar bez korekty”. Wilgotność w punktach procentowych.
