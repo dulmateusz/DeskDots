@@ -1,5 +1,15 @@
 # DeskDots – historia wersji
 
+## 26.1231.012
+
+- **Czy światła jest dość:** nowa karta w Czujniki → Światło. Wybierasz pomieszczenie, a panel porównuje pomiar z zaleceniem. Przełącznik luksy albo lumeny (dla podanej powierzchni).
+- **Podgląd światła:** zamiast krzywej paski z jasnością ekranu teraz i przy typowym oświetleniu.
+- **Godziny pod wykresami:** zamiast „−60 min” i „−30 min” prawdziwa godzina, we wszystkich podglądach na żywo.
+- **Temperatura i wilgotność:** wykres komfortu dopasowuje skalę do pomiarów.
+- **Powietrze:** IAQ i czystość powietrza z ostatniej godziny na jednym wykresie.
+- **CO₂:** ostatnia godzina z prognozą pod paskiem, a obok ostatnie 24 godziny.
+- **Kalibracja wszędzie taka sama:** światło, temperatura, wilgotność i orientacja mają teraz kartę „Kalibracja” jak radar: stan, postęp, „Kalibruj”, „Usuń kalibrację” i „Pokaż na wyświetlaczu”.
+
 ## 26.1231.011
 
 - **Czujnik światła pokazuje ok. 4 razy więcej:** wzór na luksy ma nowy, stały mnożnik z porównania z telefonem przy czterech poziomach światła. Korekta zostaje na 100 % i ma zakres 25–400 %.

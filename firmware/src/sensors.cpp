@@ -81,6 +81,10 @@ static void readTsl() {
   float lux = full ? tsl.calculateLux(full, ir) : 0; if (lux > 0) lux *= TSL_CAL;                                                      // 0 = zupełnie ciemno
   if (lux >= 0 && (tc.use || !sens.bh)) { sens.lux = lux * tc.mul / 100.0f; sens.rd[2] = millis(); }
 }
+// czystość powietrza co minutę z ostatniej godziny, do wykresu w panelu (tylko w pamięci, po restarcie zbiera się od nowa)
+static int8_t clB[60]; static uint32_t clT = 0; static bool clOn = false; static int cleanNow();
+static void cleanTick() { if (!clOn) { memset(clB, -1, sizeof clB); clOn = true; } if (clT && millis() - clT < 60000) return; clT = millis() | 1; memmove(clB, clB + 1, 59); clB[59] = (int8_t)cleanNow(); }
+String cleanJson() { String o = "{\"step\":60,\"v\":["; for (int i = 0; i < 60; i++) { if (i) o += ','; if (!clOn || clB[i] < 0) o += "null"; else o += String((int)clB[i]); } return o + "]}"; }
 static void readBme() {
   static uint32_t started = 0; JsonDocument x; deserializeJson(x, cfg.extra); bool gasOn = x["bmeGas"] | true;
   if (!started) { bme.setGasHeater(gasOn ? 320 : 0, gasOn ? 150 : 0); started = bme.beginReading() ? millis() : 0; return; }
@@ -208,6 +212,7 @@ void sensorsLoop() {
   if (sens.mot && sens.present && millis() - sens.lastMove > (cfg.motion == "ld2410u" ? 3000UL : 60000UL)) sens.present = false;   // radar sam odczekuje „czas do pusto”, PIR potrzebuje podtrzymania
   { static uint32_t tG = 0; if (m - tG > 10000) { tG = m; sens.gone = sensorGone(); ldLightTick(); { extern float pressDrop3h(); pressDrop3h(); } } }
   if (sens.scd && scdCfg()) return;
+  if (sens.bme) cleanTick();
   if (m - tI2c > 5000) { tI2c = m; if (sens.sht) readSht(); if (sens.bh && !(sens.tsl && tc.use)) readBh(); if (sens.scd) readScd(); pickRoom(); }
   if (sens.tsl) { static uint32_t tL = 0; if (m - tL >= 200) { tL = m; readTsl(); } }
   if (sens.bme) readBme();
@@ -225,6 +230,7 @@ void sensorsLoop() {
 // podgląd „co widzi radar”: stan, odległości, energia, próg i tło w 9 strefach
 String ldLive() { ldLook = millis() | 1; JsonDocument d; int mv = ex("ldMove", 50), st = ex("ldStill", 40); d["ok"] = sens.ldOk; d["s"] = sens.ldState; d["d"] = sens.ldDist; d["md"] = sens.ldMDist; d["sd"] = sens.ldSDist; d["m"] = sens.ldMove; d["st"] = sens.ldStill; d["eng"] = ldEng; d["step"] = ldGs(); if (sens.rl >= 0) d["rl"] = sens.rl;
   for (int g = 0; g < 9; g++) { d["gm"][g] = ldGM[g]; d["gs"][g] = ldGS[g]; d["tm"][g] = ldThrV(g, true, mv); d["ts"][g] = ldThrV(g, false, st); if (ldBg) { d["bm"][g] = ldBgM[g]; d["bs"][g] = ldBgS[g]; } } String s; serializeJson(d, s); return s; }
+static int cleanNow() { return isnan(sens.gas) || gasBase <= 0 ? -1 : (int)min(100.0f, 100 * sens.gas / gasBase); }
 String sensorsJson() {
   JsonDocument d;
   d["ina"] = sens.ina; if (briLimited) d["lim"] = true; if (sens.ina) { d["inaChip"] = sens.inaChip; if (sens.noVbus) d["noVbus"] = true; if (!isnan(sens.pw)) d["pw"] = roundf(sens.pw * 100) / 100; if (!isnan(sens.vbus)) d["vbus"] = roundf(sens.vbus * 1000) / 1000; if (!isnan(sens.cur)) d["cur"] = roundf(sens.cur * 1000) / 1000; d["kwhD"] = roundf(sens.whDay) / 1000.0; }
@@ -243,7 +249,7 @@ String sensorsJson() {
   if (sens.prox >= 0) d["prox"] = sens.prox; if (sens.gestAt) { d["gest"] = sens.gest; d["gestAgo"] = (millis() - sens.gestAt) / 1000; }
   if (sens.tapKind) d["tapKind"] = sens.tapKind; if (sens.actAt) { d["act"] = sens.act; d["actSrc"] = sens.actSrc; d["actAgo"] = (millis() - sens.actAt) / 1000; } d["accPk"] = f1(sens.accPk); sens.accPk = 0; if (sens.gone) d["gone"] = sens.gone;
   { static const char* const K[8] = {"sht", "scd", "lux", "bme", "apds", "lis", "mot", "ina"}; for (int i = 0; i < 8; i++) if (sens.rd[i]) d["age"][K[i]] = (millis() - sens.rd[i]) / 1000; }
-  if (!isnan(sens.press)) { extern float pressDrop3h(); d["press"] = f1(sens.press); extern bool press3hOk(); if (press3hOk()) d["pd3"] = f1(pressDrop3h()); } if (!isnan(sens.gas) && gasBase > 0) d["clean"] = (int)min(100.0f, 100 * sens.gas / gasBase);
+  if (!isnan(sens.press)) { extern float pressDrop3h(); d["press"] = f1(sens.press); extern bool press3hOk(); if (press3hOk()) d["pd3"] = f1(pressDrop3h()); } { int c = cleanNow(); if (c >= 0) d["clean"] = c; }
   if (sens.ldCal >= 0) { d["ldCal"] = sens.ldCal; if (sens.ldCal < 100) d["ldCalLeft"] = (int)((CAL_WAIT + CAL_RUN - min(CAL_WAIT + CAL_RUN, (uint32_t)(millis() - sens.ldCalStart))) / 1000); if (ldCalBad) d["ldCalBad"] = true; } d["moveAgo"] = (millis() - sens.lastMove) / 1000;
   String s; serializeJson(d, s); return s;
 }
