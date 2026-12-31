@@ -18,7 +18,8 @@ static void job(void*) {
       Im& w = imN[imNC++]; w.n = x["nazwa_zdarzenia"] | "OSTRZEŻENIE"; w.lv = x["stopien"].as<String>().toInt(); if (w.lv < 1) w.lv = 1; w.a = lt(x["obowiazuje_od"] | ""); w.b = lt(x["obowiazuje_do"] | ""); } }
   h.end(); rdy = true; run = false; }
 // powiat: z ustawień albo według głównego miejsca pogody
-static String teryt() { JsonDocument x; deserializeJson(x, cfg.extra); String t = x["teryt"] | ""; t.trim(); if (t.length()) return t; String c = cfg.city; c.toLowerCase();
+static String terytNow(); static const String& teryt() { static String v; static uint32_t rv = 0xFFFFFFFF; if (rv != cfgRev) { rv = cfgRev; v = terytNow(); } return v; }
+static String terytNow() { JsonDocument x; deserializeJson(x, cfg.extra); String t = x["teryt"] | ""; t.trim(); if (t.length()) return t; String c = cfg.city; c.toLowerCase();
   static const char* const M[][2] = {{"gdynia","2262"},{"gda","2261"},{"sopot","2264"},{"warsz","1465"},{"krak","1261"},{"wroc","0264"},{"pozna","3064"},{"szczecin","3262"},{"lublin","0663"},{"katowice","2469"},{"bydgoszcz","0461"},{"toru","0463"},{"rzesz","1863"},{"olsztyn","2862"},{"kielce","2661"},{"opole","1661"}}; for (auto& m : M) if (c.startsWith(m[0])) return m[1]; return ""; }
 
 WxAl PSVAR(WxAl, [6], wxAl); int wxAlN = 0;

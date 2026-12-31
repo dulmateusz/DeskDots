@@ -799,7 +799,7 @@ bool press3hOk() { return prN >= 36; }   // pełne 3 godziny od włączenia
 String pressJson() { String o = "["; for (int i = 0; i < prN; i++) { if (i) o += ','; o += String(prH[i], 1); } return o + "]"; }
 static void hPress() {
   if (!sens.bme || isnan(sens.press)) { noSensor("CZUJNIK BME688","BME688 SENSOR"); return; }
-  float drop = pressDrop3h(); JsonDocument x; deserializeJson(x, cfg.extra); float lim = x["pDrop"] | 2.0f; bool chg = drop >= lim;
+  float drop = pressDrop3h(); XCache& x = X(); float lim = x["pDrop"] | 2.0f; bool chg = drop >= lim;
   String v = String((int)lroundf(sens.press)), sub = chg ? T("IDZIE ZMIANA","WEATHER CHANGING") : T("STABILNIE","STEADY"); RGB c = chg ? AMB : GRN;
   if (one()) { text3C(T("CIŚNIENIE","PRESSURE"), 32, 6, GRY); textC(v, 32, 16, 2, AMB); text3C("HPA", 32, 34, GRY); textC(sub, 32, 44, fitK(sub, 1, 62), c); return; }
   if (W > 128) { hPressW(); return; }
@@ -807,7 +807,7 @@ static void hPress() {
   int cc = RF(), w = rwF(), k = fitK(v, cfg.panels == 3 ? 3 : 2, w); textC(T("CIŚNIENIE","PRESSURE"), cc, 6, 1, GRY); textC(v, cc, 16, k, AMB); text3C("HPA", cc, 18 + 7 * k, GRY); textC(sub, cc, 27 + 7 * k, 1, c);
 }
 static void hVoc() {
-  if (!sens.bme || sens.iaq < 0) { noSensor("CZUJNIK BME688","BME688 SENSOR"); return; } int v = sens.iaq; JsonDocument x; deserializeJson(x, cfg.extra); int warn = x["iaqWarn"] | 150;
+  if (!sens.bme || sens.iaq < 0) { noSensor("CZUJNIK BME688","BME688 SENSOR"); return; } int v = sens.iaq; XCache& x = X(); int warn = x["iaqWarn"] | 150;
   RGB c = v < 50 ? GRN : v < 100 ? RGB{160,220,60} : v < warn ? AMB : RED; String sub = v < 50 ? T("ŚWIETNE","EXCELLENT") : v < 100 ? T("DOBRE","GOOD") : v < warn ? T("ŚREDNIE","FAIR") : T("PRZEWIETRZ","OPEN A WINDOW");
   static const float Z[] = {0, 50, 100, 150, 200, 300}; static const RGB ZC[] = {GRN, {160,220,60}, AMB, RED, {150,0,80}};
   if (one()) { text3C(T("POWIETRZE","AIR"), 32, 4, GRY); textC(String(v), 32, 14, 2, c); text3C("IAQ", 32, 32, GRY); textC(sub, 32, 42, fitK(sub, 1, 62), c); gauge(4, 58, 56, v, 300, Z, ZC, 5); return; }
@@ -818,7 +818,7 @@ static void hVoc() {
 static void hRadar() {
   if (!sens.ldOk) { noSensor("RADAR LD2410C (UART)","LD2410C RADAR (UART)"); return; } if (W > 128) { hRadarW(); return; } bool p = sens.ldState != 0; float d = sens.ldDist / 100.0f; RGB col = p ? GRN : GRY; int cx = 32, cy = 56, R = 44;
   for (int a = -150; a <= -30; a += 3) { float q = a * PI / 180; for (float f : {0.33f, 0.66f, 1.0f}) px(cx + cosf(q) * R * f, cy + sinf(q) * R * f, RGB{45,45,52}); }
-  if (p) { JsonDocument x; deserializeJson(x, cfg.extra); float gate = (x["ldRes"] | 0) ? (x["ldGateF"] | 1.6f) : (x["ldGate"] | 3.0f); float r = min((float)R, R * d / gate); disc(cx, cy - r, 3, (t / 400) % 2 ? GRN : mixc(GRN, WHT, .4f)); } disc(cx, cy, 2, AMB);
+  if (p) { XCache& x = X(); float gate = (x["ldRes"] | 0) ? (x["ldGateF"] | 1.6f) : (x["ldGate"] | 3.0f); float r = min((float)R, R * d / gate); disc(cx, cy - r, 3, (t / 400) % 2 ? GRN : mixc(GRN, WHT, .4f)); } disc(cx, cy, 2, AMB);
   String v = p ? nf(d, 1) + " M" : String(T("PUSTO","NOBODY"));
   if (one()) { textC(v, 32, 2, 1, col); return; }
   int c = RF(), w = rwF(); textC(T("PRZY BIURKU","AT THE DESK"), c, 4, 1, GRY); textC(v, c, 16, fitK(v, 2, w), col);

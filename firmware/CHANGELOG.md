@@ -1,5 +1,10 @@
 # DeskDots – historia wersji
 
+## 26.1231.027
+
+- **Płynność:** czujnik powietrza, harmonogram odpadów i ostrzeżenia IMGW nie czytają już całych ustawień przy każdej klatce.
+- **Ustawienia:** każda zapisana zmiana na pewno działa od razu, bez ponownego uruchamiania.
+
 ## 26.1231.026
 
 - **Płynność:** lista ekranów i ustawienia nie są już przeglądane od nowa przy każdej klatce.

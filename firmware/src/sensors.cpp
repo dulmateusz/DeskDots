@@ -32,7 +32,7 @@ static bool inaRead(float& a, float& v) {   // ampery i wolty
   else { if (!inaReg(0x04, 2, s) || !inaReg(0x05, 2, b)) return false; a = (int16_t)s * 5e-6f / 0.015f; v = b * 3.125e-3f; }
   a = fabsf(a); return true;   // przewody Vin+ i Vin− zamienione miejscami nie psują pomiaru
 }
-static float inaLow() { JsonDocument x; deserializeJson(x, cfg.extra); return x["vLow"] | 4.75f; }
+static float inaLow() { static float v = 4.75f; static uint32_t rv = 0xFFFFFFFF; if (rv != cfgRev) { rv = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); v = x["vLow"] | 4.75f; } return v; }
 static void tslSetup();
 static float gasBase = 0;   // najwyższy opór gazu z ostatnich godzin = „czyste powietrze” (przybliżenie bez biblioteki Bosch BSEC)
 static bool cmd16(uint8_t a, uint16_t c) { Wire.beginTransmission(a); Wire.write(c >> 8); Wire.write(c & 0xFF); return Wire.endTransmission() == 0; }
@@ -86,10 +86,10 @@ static int8_t clB[60]; static uint32_t clT = 0; static bool clOn = false; static
 static void cleanTick() { if (!clOn) { memset(clB, -1, sizeof clB); clOn = true; } if (clT && millis() - clT < 60000) return; clT = millis() | 1; memmove(clB, clB + 1, 59); clB[59] = (int8_t)cleanNow(); }
 String cleanJson() { String o = "{\"step\":60,\"v\":["; for (int i = 0; i < 60; i++) { if (i) o += ','; if (!clOn || clB[i] < 0) o += "null"; else o += String((int)clB[i]); } return o + "]}"; }
 static void readBme() {
-  static uint32_t started = 0; JsonDocument x; deserializeJson(x, cfg.extra); bool gasOn = x["bmeGas"] | true;
+  static uint32_t started = 0; static bool gasOn = true; static int bOff = -15; static uint32_t rv = 0xFFFFFFFF; if (rv != cfgRev) { rv = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); gasOn = x["bmeGas"] | true; bOff = x["bmeOff"] | -15; }   // ustawienia tylko po zmianie, nie przy każdej klatce
   if (!started) { bme.setGasHeater(gasOn ? 320 : 0, gasOn ? 150 : 0); started = bme.beginReading() ? millis() : 0; return; }
   if (millis() - started < 200) return; started = 0; if (!bme.endReading()) return;
-  float tOff = (int)(x["bmeOff"] | -15) / 10.0f; sens.press = bme.pressure / 100.0f; sens.bmeT = bme.temperature + tOff; sens.bmeH = bme.humidity; sens.rd[3] = millis();
+  float tOff = bOff / 10.0f; sens.press = bme.pressure / 100.0f; sens.bmeT = bme.temperature + tOff; sens.bmeH = bme.humidity; sens.rd[3] = millis();
   if (gasOn && bme.gas_resistance > 0) { float g = bme.gas_resistance / 1000.0f; sens.gas = g;
     gasBase = max(gasBase * 0.9995f, g);                                                       // powoli zapominaj stary maks
     float hs = 100 - min(100.0f, fabsf(bme.humidity - 40) * 2.5f), gs = min(100.0f, 100 * g / max(1.0f, gasBase));

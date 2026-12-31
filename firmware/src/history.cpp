@@ -33,7 +33,7 @@ static void push(Tier& t, uint32_t slot) {                // zamyka slot: zapis 
     else { *cell(t, t.head, m, 0) = has ? enc(g, t.mn[m]) : MISS; *cell(t, t.head, m, 1) = has ? enc(g, t.sum[m] / t.cnt[m]) : MISS; *cell(t, t.head, m, 2) = has ? enc(g, t.mx[m]) : MISS; } }
   t.head = (t.head + 1) % t.cap; if (t.n < t.cap) t.n++; t.last = slot; (t.off ? xDirty : dirty) = true;
 }
-static uint8_t cfgEvery() { JsonDocument x; deserializeJson(x, cfg.extra); return constrain((int)(x["histEvery"] | 5), 1, 30); }
+static uint8_t cfgEvery() { static uint8_t v = 5; static uint32_t rv = 0xFFFFFFFF; if (rv != cfgRev) { rv = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); v = constrain((int)(x["histEvery"] | 5), 1, 30); } return v; }
 
 // ---------- plik ----------
 static const uint32_t MAGIC = 0x44444833;   // "DDH3" (6 pomiarów)

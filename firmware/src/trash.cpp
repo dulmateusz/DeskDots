@@ -155,7 +155,7 @@ void trashLoop() {   // wyniki z zadania + odświeżanie raz w tygodniu (gmina p
     for (int i = 0; i < nN && trN < TR_MAX; i++) { trD[trN] = nD[i]; trF[trN] = nF[i]; trL[trN] = nL[i]; trN++; } nN = 0; trSort(); trSave(); cfgRev++; lastOk = millis(); }
   static uint32_t lastTry = 0; if (jobState == 1 || !ts.synced || WiFi.status() != WL_CONNECTED) return;
   if (cfg.on.indexOf("h_trash") < 0 && cfg.on.indexOf("x_") < 0) return;
-  JsonDocument x; deserializeJson(x, cfg.extra); if (!(x["trashAuto"] | true)) return;
+  static bool au = true; static uint32_t rv = 0xFFFFFFFF; if (rv != cfgRev) { rv = cfgRev; JsonDocument x; deserializeJson(x, cfg.extra); au = x["trashAuto"] | true; } if (!au) return;
   // co poniedziałek po 3:00; gdy brak terminów albo zaraz się skończą – 2 min po starcie. Zapisujemy tylko terminy Twoich adresów, nie cały plik.
   struct tm lt; if (!nowTm(&lt)) return; long day = time(nullptr) / 86400; static long doneDay = -1; uint32_t m = millis();
   bool monday = lt.tm_wday == 1 && lt.tm_hour >= 3 && doneDay != day && (!lastTry || m - lastTry > 3600000UL);

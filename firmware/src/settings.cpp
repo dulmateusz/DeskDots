@@ -85,7 +85,7 @@ void saveSettings() {
   if (cfg.extra.length() < 3500) pr.putString("x", cfg.extra);
   { static String was; if (was != cfg.extra && LittleFS.begin(true)) { File q = LittleFS.open("/x.tmp", "w"); if (q) { size_t n = q.print(cfg.extra); q.close(); if (n == cfg.extra.length()) { LittleFS.remove("/x.json"); if (LittleFS.rename("/x.tmp", "/x.json")) was = cfg.extra; } } } }
   pr.putUShort("ntpe", cfg.ntpEvery); pr.putFloat("toff", cfg.tOff);
-  pr.end();
+  pr.end(); cfgRev++;   // po zapisie: części programu, które zapamiętały ustawienia, czytają je jeszcze raz
 }
 
 String settingsJson(bool withSecrets) {
