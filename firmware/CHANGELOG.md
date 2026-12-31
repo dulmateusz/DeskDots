@@ -1,5 +1,9 @@
 # DeskDots – historia wersji
 
+## 26.1231.044
+
+- **Ekrany z Kreatora w panelu:** w Trybie dewelopera wczytujesz plik z Kreatora albo obraz PNG ekranu i od razu widzisz go na wyświetlaczu. Konsola przeglądarki nie jest już potrzebna. To nieruchome obrazy, najwyżej 15 naraz, które znikają po godzinie albo po restarcie.
+
 ## 26.1231.043
 
 - **6 nowych motywów:** Urodziny, Biało-czerwony, Gwiazdy, Deszcz, Bąbelki i Ogień. „Automatycznie” włącza biało-czerwony 2 i 3 maja oraz 11 listopada.
